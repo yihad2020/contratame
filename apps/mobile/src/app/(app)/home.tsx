@@ -1,13 +1,13 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { Alert, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { ChoiceCard } from '@/components/ui/ChoiceCard';
+import { AppIcon } from '@/components/ui/AppIcon';
+import { HomeActionBanner } from '@/components/ui/HomeActionBanner';
 import { MarketplaceHeader } from '@/components/ui/MarketplaceHeader';
 import { MarketplaceNav } from '@/components/ui/MarketplaceNav';
 import { Screen } from '@/components/ui/Screen';
 import { SectionHeader } from '@/components/ui/SectionHeader';
-import { ErrorMessage } from '@/components/ui/Typography';
 import { colors, radii, spacing, typography } from '@/constants/theme';
 import { useAuth } from '@/modules/auth/auth-context';
 import { getMyNotificationUnreadCount } from '@/modules/notification/notification-service';
@@ -66,58 +66,55 @@ export default function HomeScreen() {
           onPress: () => router.push('/(app)/notifications' as never),
         }}
         brand
-        eyebrow={`Hola, ${profile?.first_name ?? 'bienvenido'}`}
-        title="¿Qué quieres hacer hoy?"
-        subtitle="Servicios y oportunidades cerca de ti."
+        title={`Hola, ${profile?.first_name ?? 'bienvenido'}.`}
+        subtitle="¿Qué arreglamos hoy?"
       />}>
-      <View style={styles.choices}>
-        <Text style={styles.sectionLabel}>TU PRÓXIMO PASO</Text>
-        <ChoiceCard
-          description="Encuentra profesionales cerca de ti."
-          icon="search"
-          onPress={() => router.push('/(app)/explore' as never)}
-          title="Necesito un servicio"
-        />
-        <ChoiceCard
-          accent="green"
-          description={startingWorker ? 'Preparando tu perfil…' : workerLoading ? 'Cargando tu estado profesional…' : workerLoadError ?? workerCopy.description}
-          icon="tools"
-          onPress={() => void openWorkerProfile()}
-          title={workerLoadError ? 'Reintentar perfil profesional' : workerCopy.title}
-        />
-        {workerLoadError ? <ErrorMessage>{workerLoadError}</ErrorMessage> : null}
-      </View>
+      <HomeActionBanner
+        onExplore={() => router.push('/(app)/explore' as never)}
+        onWorkerPress={() => void openWorkerProfile()}
+        startingWorker={startingWorker}
+        workerDescription={startingWorker ? 'Preparando tu perfil…' : workerLoading ? 'Cargando tu estado profesional…' : workerCopy.description}
+        workerError={workerLoadError}
+        workerLoading={workerLoading}
+        workerTitle={workerLoadError ? 'Reintentar perfil profesional' : workerCopy.title}
+      />
       <View style={styles.profileSection}>
         <SectionHeader
           actionLabel="Editar"
           onAction={() => router.push('/(app)/profile')}
           title="Tu perfil"
         />
-        <View style={styles.profileSurface}>
-          <Text style={styles.profileName}>
-            {profile ? profile.first_name + ' ' + profile.last_name : 'Cuenta Contrátame!'}
-          </Text>
-          <Text numberOfLines={1} style={styles.email}>{user?.email}</Text>
-        </View>
+        <Pressable accessibilityRole="button" onPress={() => router.push('/(app)/profile')} style={({ pressed }) => [styles.profileSurface, pressed && styles.profilePressed]}>
+          <View style={styles.profileAvatar}><AppIcon name="account" color={colors.primary} /></View>
+          <View style={styles.profileCopy}>
+            <Text style={styles.profileName}>{profile ? profile.first_name + ' ' + profile.last_name : 'Cuenta Contrátame!'}</Text>
+            <Text numberOfLines={1} style={styles.email}>{user?.email}</Text>
+          </View>
+          <AppIcon name="chevronRight" color={colors.textSecondary} />
+        </Pressable>
       </View>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { gap: spacing.xl, paddingTop: spacing.xl },
-  choices: { gap: spacing.md },
-  sectionLabel: { color: colors.textSecondary, ...typography.overline },
+  screen: { gap: spacing.xxl, paddingTop: spacing.lg },
   profileSection: { gap: spacing.xs, marginTop: spacing.xs },
   profileSurface: {
-    gap: spacing.xs,
-    paddingHorizontal: spacing.lg,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingHorizontal: spacing.xs,
     paddingVertical: spacing.md,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
+    backgroundColor: colors.transparent,
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
     borderColor: colors.border,
-    borderRadius: radii.lg,
+    borderRadius: radii.sm,
   },
+  profileAvatar: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radii.pill, backgroundColor: colors.primarySoft },
+  profileCopy: { flex: 1, gap: spacing.xxs },
+  profilePressed: { backgroundColor: colors.surfaceMuted },
   profileName: { color: colors.text, ...typography.bodyStrong },
   email: { color: colors.textSecondary, ...typography.caption },
 });
