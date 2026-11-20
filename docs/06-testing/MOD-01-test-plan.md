@@ -97,3 +97,15 @@ Todos los controles disponibles deben pasar; cualquier integración que requiera
 | TEST-614 | `review-model.test.ts`: `reviewer_avatar_path` se descarta en anónimas | Jest | Pasa |
 
 Pruebas manuales pendientes: selector de fotos y recorte en Android real, subida diferida tras confirmar el correo, permisos denegados.
+
+## Ampliación IMP-031 — Acceso recordado y biometría (TEST-660..TEST-689)
+
+| ID | Escenario | Tipo | Estado |
+| --- | --- | --- | --- |
+| TEST-660..TEST-665 | `access-lock.test.ts`: periodo de gracia, sin re-bloqueo sin biometría/cuenta inactiva/bloqueo previo, clasificación de resultados nativos, cuándo ofrecer biometría, mensajes, sesión expirada vs. error de red | Jest | Pasa |
+| TEST-666..TEST-670 | `auth-storage.native.test.ts`: valor corrupto o sin clave → nulo y limpieza; sin recordar → solo memoria y purga de la copia antigua; con recordar → persistencia cifrada; desactivar/activar persistencia | Jest | Pasa |
+| TEST-671..TEST-678 | `device-security.test.ts`: cambio de firma biométrica, biometría ya no registrada, restos tras reinstalar, instalación limpia, borrar todo al desactivar/olvidar, mapeo de errores nativos, error nativo → `unavailable` | Jest | Pasa |
+| TEST-679..TEST-686 | `auth-access-lifecycle.test.tsx`: re-bloqueo tras la gracia y no antes; «inactive» no bloquea; cambio de biometría en primer plano y al iniciar; sesión expirada; cuenta suspendida; re-consulta del estado al desbloquear; cancelar conserva el bloqueo; «Usar contraseña» no desactiva biometría; almacenamiento en memoria elegido antes de crear la sesión; «Dejar de recordar» | Jest | Pasa |
+| TEST-687..TEST-689 | `BiometricUnlockScreen.test.tsx`: una sola solicitud automática y sin repetir tras cancelar; tras 3 fallos solo contraseña; bloqueo del sensor oculta la opción | Jest | Pasa |
+
+Pruebas manuales pendientes (NO REALIZADAS): Android real con huella registrada/eliminada, bloqueo del sensor por intentos, segundo plano > 30 s, reinstalación en iOS con llavero persistente, expiración real del refresh token.

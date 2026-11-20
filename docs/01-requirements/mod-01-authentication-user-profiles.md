@@ -154,3 +154,16 @@ La conveniencia local no debilitará la protección de credenciales. **Aceptaci�
 | RF-157 | Las fotos de otras personas solo se leen mediante URL firmadas de una hora. | Media |
 | RNF-091 | Bucket privado con RLS de Storage: subir solo en la carpeta propia y con ruta válida; sin UPDATE (objetos inmutables); borrar solo objetos propios que no sean el avatar vigente; leer solo el propio, como admin, el avatar vigente de un trabajador públicamente elegible o el de un cliente con una reseña con nombre en un perfil público. | Alta |
 | RNF-092 | Ninguna clave de servicio en el móvil; ninguna URL guardada en la base de datos; ningún avatar_path en reseñas anónimas (PostgreSQL y normalización móvil). | Alta |
+
+## Ampliación IMP-031 — Auditoría de acceso recordado y biometría (2026-11-21)
+
+| ID | Requisito | Prioridad |
+| --- | --- | --- |
+| RF-171 | «Recordar acceso» controla dónde vive la sesión: activado, se persiste cifrada; desactivado, vive solo en memoria y cualquier copia persistida se borra. Desactivarlo (al iniciar sesión o con «Dejar de recordar este dispositivo» en Mi perfil) borra correo recordado, atajo biométrico, firma biométrica y sesión guardada. | Alta |
+| RF-172 | Con biometría activa, la app se vuelve a bloquear al volver al primer plano tras ≥ 30 s en segundo plano. El estado «inactive» (diálogo biométrico del sistema) no cuenta, para evitar bucles. | Alta |
+| RF-173 | La pantalla de desbloqueo pide la biometría automáticamente una sola vez por bloqueo; tras cancelar no vuelve a pedirla sola; tras bloqueo del sensor, biometría no disponible o 3 fallos solo ofrece la contraseña. | Alta |
+| RF-174 | Sin hardware o sin biometría registrada, no se ofrece la opción. Si estaba activa y la biometría deja de estar registrada o cambia su firma (tipos y nivel), se desactiva y se exige la contraseña con un aviso. | Alta |
+| RF-175 | Una sesión expirada o revocada lleva a Iniciar sesión con aviso, nunca al bloqueo biométrico. Tras desbloquear se vuelve a consultar el estado de la cuenta; una cuenta suspendida nunca queda detrás del bloqueo. | Alta |
+| RF-176 | «Usar correo y contraseña» cierra la sesión local sin desactivar la biometría; la preferencia queda preseleccionada al iniciar sesión. | Media |
+| RNF-097 | Valores del llavero que sobreviven a una reinstalación (iOS) se detectan con un marcador en AsyncStorage y se borran; un valor de sesión cifrado corrupto o sin clave se elimina y se trata como «sin sesión». | Alta |
+| RNF-098 | La contraseña nunca se almacena; la biometría solo protege la apertura local de una sesión válida y no reemplaza RLS ni el estado de cuenta. | Alta |

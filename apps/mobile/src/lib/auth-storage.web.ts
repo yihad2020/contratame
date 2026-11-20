@@ -14,4 +14,6 @@ export const authStorage: AuthStorage = {
   async removeItem(key) {
     if (!isServer) await AsyncStorage.removeItem(key);
   },
+  // Web is not a supported release target; remembered access is native-only.
+  async setPersistence() {},
 };

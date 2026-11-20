@@ -6,17 +6,21 @@ import { AuthGlassScreen } from '@/components/brand/AuthGlassScreen';
 import { AppButton } from '@/components/ui/AppButton';
 import { FormField } from '@/components/ui/FormField';
 import { FormSection } from '@/components/ui/FormSection';
-import { Body, DisplayTitle, ErrorMessage } from '@/components/ui/Typography';
+import { Body, DisplayTitle, ErrorMessage, FeedbackMessage } from '@/components/ui/Typography';
 import { colors, radii, sizing, spacing, typography } from '@/constants/theme';
 import { useAuth } from '@/modules/auth/auth-context';
 import { LegalLinks } from '@/modules/legal/components/LegalLinks';
 
 export default function SignInScreen() {
-  const { biometricAvailable, biometricLabel, confirmBiometricSetup, rememberedEmail, rememberAccess: savedRememberAccess, signIn } = useAuth();
+  const {
+    biometricAvailable, biometricEnabled: savedBiometricEnabled, biometricLabel, clearSessionNotice, confirmBiometricSetup,
+    rememberedEmail, rememberAccess: savedRememberAccess, sessionNotice, signIn,
+  } = useAuth();
   const [email, setEmail] = useState(rememberedEmail ?? '');
   const [password, setPassword] = useState('');
   const [rememberAccess, setRememberAccess] = useState(savedRememberAccess);
-  const [enableBiometrics, setEnableBiometrics] = useState(false);
+  // IMP-031: keep the saved biometric preference after "Usar correo y contraseña".
+  const [enableBiometrics, setEnableBiometrics] = useState(savedBiometricEnabled && biometricAvailable);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -24,7 +28,7 @@ export default function SignInScreen() {
     setBusy(true);
     setError(null);
     try {
-      if (enableBiometrics) {
+      if (enableBiometrics && !savedBiometricEnabled) {
         const confirmed = await confirmBiometricSetup();
         if (!confirmed) {
           setError(`No se activó ${biometricLabel.toLocaleLowerCase('es-BO')}. Confirma tu identidad o desmarca la opción.`);
@@ -46,13 +50,14 @@ export default function SignInScreen() {
         <DisplayTitle>Bienvenido de nuevo</DisplayTitle>
         <Body muted>Inicia sesión para continuar.</Body>
       </View>
+      {sessionNotice ? <FeedbackMessage>{sessionNotice}</FeedbackMessage> : null}
       <FormSection plain>
         <FormField
           autoCapitalize="none"
           autoComplete="email"
           keyboardType="email-address"
           label="Correo electrónico"
-          onChangeText={setEmail}
+          onChangeText={(value) => { setEmail(value); if (sessionNotice) clearSessionNotice(); }}
           returnKeyType="next"
           value={email}
         />
@@ -75,7 +80,11 @@ export default function SignInScreen() {
               if (!next) setEnableBiometrics(false);
             }}
           />
-          <Text style={styles.preferenceHelp}>Guardamos tu sesión cifrada y tu correo. Tu contraseña nunca se almacena.</Text>
+          <Text style={styles.preferenceHelp}>
+            {rememberAccess
+              ? 'Guardamos tu sesión cifrada y tu correo en este dispositivo. Tu contraseña nunca se almacena.'
+              : 'Sin esta opción, tu sesión se borra al cerrar la app y no guardamos tu correo.'}
+          </Text>
           {biometricAvailable ? (
             <PreferenceToggle
               checked={enableBiometrics}

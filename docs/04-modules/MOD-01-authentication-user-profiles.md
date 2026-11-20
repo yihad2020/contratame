@@ -72,6 +72,8 @@ sesión válida → bloqueo local → huella/biometría correcta → rutas prote
 
 La aplicación no guarda la contraseña. La biometría protege la apertura local de una sesión que Supabase todavía considera válida; no crea una identidad alternativa ni reemplaza RLS, el estado de cuenta o la autenticación del servidor. El cierre explícito elimina el atajo biométrico.
 
+**IMP-031 (auditoría):** sin «Recordar acceso» la sesión vive solo en memoria (`RememberAwareAuthStorage`); el bloqueo vuelve tras 30 s en segundo plano; la pantalla de desbloqueo pide una sola vez y cae a la contraseña tras cancelar, bloqueo del sensor, indisponibilidad o 3 fallos; un cambio de biometría, una reinstalación con restos en el llavero o una sesión expirada exigen la contraseña con aviso; «Usar correo y contraseña» ya no desactiva la biometría. Reglas puras en `src/modules/auth/access-lock.ts`. Limitación: `expo-local-authentication` no detecta una huella nueva del mismo tipo.
+
 ### Perfil propio
 
 - Estado: RPC mínima para conocer el estado propio después de confirmar el correo.
