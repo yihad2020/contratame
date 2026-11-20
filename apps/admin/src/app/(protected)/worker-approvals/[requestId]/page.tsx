@@ -25,7 +25,7 @@ export default async function ApprovalDetailPage({ params, searchParams }: {
 
       <section className="detail-card"><h2>Trabajador y envío</h2><dl className="data-grid"><div><dt>Nombre</dt><dd>{account.first_name} {account.last_name}</dd></div><div><dt>Solicitud</dt><dd>{request.id}</dd></div><div><dt>Estado actual del perfil</dt><dd>{workerStatus}</dd></div><div><dt>Fecha de envío</dt><dd>{formatDate(request.submitted_at)}</dd></div></dl></section>
 
-      <section className="detail-card"><h2>Perfil profesional</h2><p>{snapshot.professional_profile?.bio ?? 'Sin biografía en la instantánea.'}</p><p className="muted">Experiencia: {snapshot.professional_profile?.years_experience ?? '—'} años</p></section>
+      <section className="detail-card"><h2>Perfil laboral</h2><p>{snapshot.professional_profile?.bio ?? 'Sin biografía en la instantánea.'}</p><p className="muted">Experiencia: {snapshot.professional_profile?.years_experience ?? '—'} años</p></section>
 
       <section className="detail-card"><h2>Servicios</h2><div className="item-list">{(snapshot.services ?? []).map((service, index) => <article className="list-item" key={`${service.title}-${index}`}><div><strong>{service.title ?? 'Servicio'}</strong><p>{service.category_name ?? 'Categoría no disponible'} · {pricingLabel(service.pricing_type)}{service.price_bob != null ? ` · Bs ${service.price_bob}` : ''}</p></div>{service.description ? <p>{service.description}</p> : null}</article>)}</div></section>
 

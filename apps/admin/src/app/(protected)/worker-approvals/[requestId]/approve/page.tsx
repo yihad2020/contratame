@@ -12,7 +12,7 @@ export default async function ApprovePage({ params }: { params: Promise<{ reques
       <Link className="back-link" href={`/worker-approvals/${request.id}`}>← Volver a la solicitud</Link>
       <section className="confirmation-card">
         <p className="eyebrow">CONFIRMAR DECISIÓN</p>
-        <h1>Aprobar perfil profesional</h1>
+        <h1>Aprobar perfil laboral</h1>
         <p><strong>{account.first_name} {account.last_name}</strong></p>
         <p>Este trabajador podrá ser visible en Contrátame! después de la aprobación.</p>
         {canAct ? <form action={approveRequest}><input name="requestId" type="hidden" value={request.id} /><div className="button-row"><Link className="button secondary" href={`/worker-approvals/${request.id}`}>Cancelar</Link><button className="button success" type="submit">Confirmar aprobación</button></div></form> : <p className="alert neutral">Esta solicitud ya no puede procesarse.</p>}
