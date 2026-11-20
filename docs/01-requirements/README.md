@@ -46,3 +46,5 @@ MOD-11 continúa con requisitos funcionales `RF-097` a `RF-106` y no funcionales
 MOD-12 continúa con requisitos funcionales `RF-107` a `RF-121` y no funcionales `RNF-070` a `RNF-078`.
 
 MOD-13 continúa con requisitos funcionales `RF-122` a `RF-135` y no funcionales `RNF-079` a `RNF-086`.
+
+MOD-14 continúa con requisitos funcionales `RF-158` a `RF-170` y no funcionales `RNF-093` a `RNF-096`.

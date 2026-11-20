@@ -1,0 +1,117 @@
+classDiagram
+direction LR
+
+class Resena {
+  <<actual: reviews>>
+  uuid id PK
+  uuid contratacion_id FK, UQ
+  smallint calificacion_global
+  text comentario
+}
+class DimensionCalificacion {
+  <<propuesta: rating_dimensions>>
+  uuid id PK
+  text codigo UQ
+  text nombre
+  boolean activa
+  integer orden
+}
+class PuntajeDimension {
+  <<propuesta: review_dimension_scores>>
+  uuid resena_id PK, FK
+  uuid dimension_id PK, FK
+  smallint puntaje
+}
+class RespuestaResena {
+  <<propuesta: review_responses>>
+  uuid id PK
+  uuid resena_id FK, UQ
+  uuid autor_perfil_id FK
+  text contenido
+  text estado_moderacion
+}
+class ReporteUsuario {
+  <<actual: user_reports>>
+  uuid id PK
+  uuid denunciante_id FK
+  uuid denunciado_id FK
+  uuid contratacion_id FK
+  text motivo
+  text estado
+}
+class EvidenciaReporte {
+  <<propuesta: report_evidence>>
+  uuid id PK
+  uuid reporte_id FK
+  uuid cargado_por FK
+  text ruta_storage
+  text tipo_mime
+  bigint tamano_bytes
+}
+class CasoSoporte {
+  <<superada: support_tickets IMP-030>>
+  uuid id PK
+  uuid solicitante_id FK
+  uuid contratacion_id FK
+  uuid reporte_id FK
+  text categoria
+  text prioridad
+  text estado
+  uuid asignado_a FK
+}
+class MensajeSoporte {
+  <<superada: support_ticket_messages IMP-030>>
+  uuid id PK
+  uuid caso_id FK
+  uuid autor_id FK
+  text contenido
+  boolean interno
+}
+class AdjuntoSoporte {
+  <<superada: sin adjuntos IMP-030>>
+  uuid id PK
+  uuid caso_id FK
+  uuid mensaje_id FK
+  text ruta_storage
+  text tipo_mime
+}
+class CategoriaAyuda {
+  <<propuesta: help_categories>>
+  uuid id PK
+  text slug UQ
+  text nombre
+  boolean activa
+}
+class ArticuloAyuda {
+  <<propuesta: help_articles>>
+  uuid id PK
+  uuid categoria_id FK
+  text tipo
+  text titulo
+  text contenido
+  text estado
+  integer version
+}
+class Perfil {
+  <<actual: profiles>>
+  uuid id PK
+  text estado_cuenta
+}
+class Contratacion {
+  <<actual: bookings>>
+  uuid id PK
+  text estado
+}
+
+Resena "1" *-- "0..*" PuntajeDimension : detalla
+DimensionCalificacion "1" -- "0..*" PuntajeDimension : define
+Resena "1" -- "0..1" RespuestaResena : recibe
+ReporteUsuario "1" *-- "0..*" EvidenciaReporte : respalda
+Perfil "1" -- "0..*" CasoSoporte : abre
+Contratacion "0..1" -- "0..*" CasoSoporte : contextualiza
+ReporteUsuario "0..1" -- "0..*" CasoSoporte : vincula
+CasoSoporte "1" *-- "0..*" MensajeSoporte : contiene
+CasoSoporte "1" *-- "0..*" AdjuntoSoporte : adjunta
+MensajeSoporte "0..1" -- "0..*" AdjuntoSoporte : acompana
+CategoriaAyuda "1" *-- "0..*" ArticuloAyuda : organiza
+

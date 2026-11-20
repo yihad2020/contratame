@@ -97,6 +97,10 @@ describe('MOD-11 notification model', () => {
       notification_type: 'worker_profile_approved',
       navigation_target_type: 'worker_profile', navigation_target_id: targetId,
     }))).toEqual({ pathname: '/(app)/worker-onboarding/status' });
+    expect(notificationRoute(notification({
+      notification_type: 'support_ticket_updated',
+      navigation_target_type: 'support_ticket', navigation_target_id: targetId,
+    }))).toEqual({ pathname: '/(app)/support/[ticketId]', params: { ticketId: targetId } });
     expect(normalizeNotification({ ...notification(), navigation_target_type: '../admin' })?.navigation_target_type).toBeNull();
     expect(normalizeNotification({ ...notification(), navigation_target_type: 'worker_profile', navigation_target_id: 'not-a-uuid' })?.navigation_target_type).toBeNull();
   });

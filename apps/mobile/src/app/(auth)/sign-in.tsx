@@ -1,19 +1,22 @@
 import { Link } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AuthGlassScreen } from '@/components/brand/AuthGlassScreen';
 import { AppButton } from '@/components/ui/AppButton';
 import { FormField } from '@/components/ui/FormField';
 import { FormSection } from '@/components/ui/FormSection';
 import { Body, DisplayTitle, ErrorMessage } from '@/components/ui/Typography';
-import { colors, spacing, typography } from '@/constants/theme';
+import { colors, radii, sizing, spacing, typography } from '@/constants/theme';
 import { useAuth } from '@/modules/auth/auth-context';
+import { LegalLinks } from '@/modules/legal/components/LegalLinks';
 
 export default function SignInScreen() {
-  const { signIn } = useAuth();
-  const [email, setEmail] = useState('');
+  const { biometricAvailable, biometricLabel, confirmBiometricSetup, rememberedEmail, rememberAccess: savedRememberAccess, signIn } = useAuth();
+  const [email, setEmail] = useState(rememberedEmail ?? '');
   const [password, setPassword] = useState('');
+  const [rememberAccess, setRememberAccess] = useState(savedRememberAccess);
+  const [enableBiometrics, setEnableBiometrics] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -21,7 +24,14 @@ export default function SignInScreen() {
     setBusy(true);
     setError(null);
     try {
-      await signIn(email, password);
+      if (enableBiometrics) {
+        const confirmed = await confirmBiometricSetup();
+        if (!confirmed) {
+          setError(`No se activó ${biometricLabel.toLocaleLowerCase('es-BO')}. Confirma tu identidad o desmarca la opción.`);
+          return;
+        }
+      }
+      await signIn(email, password, { rememberAccess, enableBiometrics });
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'No se pudo iniciar sesión.');
     } finally {
@@ -55,6 +65,29 @@ export default function SignInScreen() {
           secureTextEntry
           value={password}
         />
+        <View style={styles.preferences}>
+          <PreferenceToggle
+            checked={rememberAccess}
+            label="Recordar acceso en este dispositivo"
+            onPress={() => {
+              const next = !rememberAccess;
+              setRememberAccess(next);
+              if (!next) setEnableBiometrics(false);
+            }}
+          />
+          <Text style={styles.preferenceHelp}>Guardamos tu sesión cifrada y tu correo. Tu contraseña nunca se almacena.</Text>
+          {biometricAvailable ? (
+            <PreferenceToggle
+              checked={enableBiometrics}
+              label={`Ingresar con ${biometricLabel.toLocaleLowerCase('es-BO')}`}
+              onPress={() => {
+                const next = !enableBiometrics;
+                setEnableBiometrics(next);
+                if (next) setRememberAccess(true);
+              }}
+            />
+          ) : null}
+        </View>
         {error ? <ErrorMessage>{error}</ErrorMessage> : null}
         <AppButton
           disabled={!email.trim() || !password}
@@ -67,7 +100,24 @@ export default function SignInScreen() {
         ¿No tienes cuenta?{' '}
         <Link href="/(auth)/sign-up" style={styles.link}>Crear cuenta</Link>
       </Text>
+      <LegalLinks />
     </AuthGlassScreen>
+  );
+}
+
+function PreferenceToggle({ checked, label, onPress }: { checked: boolean; label: string; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked }}
+      onPress={onPress}
+      style={({ pressed }) => [styles.preferenceRow, pressed && styles.preferencePressed]}
+    >
+      <View style={[styles.checkbox, checked && styles.checkboxChecked]}>
+        {checked ? <Text style={styles.checkmark}>✓</Text> : null}
+      </View>
+      <Text style={styles.preferenceLabel}>{label}</Text>
+    </Pressable>
   );
 }
 
@@ -76,4 +126,28 @@ const styles = StyleSheet.create({
   eyebrow: { color: colors.primary, ...typography.overline },
   accountPrompt: { color: colors.textSecondary, textAlign: 'center', ...typography.body },
   link: { color: colors.primary, fontWeight: '700' },
+  preferences: { gap: spacing.xs },
+  preferenceRow: {
+    minHeight: sizing.touchTarget,
+    borderRadius: radii.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.sm,
+  },
+  preferencePressed: { backgroundColor: colors.primarySoft },
+  checkbox: {
+    width: 24,
+    height: 24,
+    borderRadius: radii.sm,
+    borderWidth: 2,
+    borderColor: colors.borderStrong,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.surface,
+  },
+  checkboxChecked: { backgroundColor: colors.primary, borderColor: colors.primary },
+  checkmark: { color: colors.white, fontSize: 16, fontWeight: '800' },
+  preferenceLabel: { color: colors.text, flex: 1, ...typography.label },
+  preferenceHelp: { color: colors.textSecondary, marginHorizontal: spacing.sm, ...typography.caption },
 });

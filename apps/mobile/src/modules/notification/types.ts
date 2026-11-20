@@ -39,4 +39,5 @@ export type NotificationRoute =
   | { pathname: '/(app)/request/[requestId]'; params: { requestId: string } }
   | { pathname: '/(app)/booking/[bookingId]'; params: { bookingId: string } }
   | { pathname: '/(app)/chat/[conversationId]'; params: { conversationId: string } }
-  | { pathname: '/(app)/worker-onboarding/status' };
+  | { pathname: '/(app)/worker-onboarding/status' }
+  | { pathname: '/(app)/support/[ticketId]'; params: { ticketId: string } };

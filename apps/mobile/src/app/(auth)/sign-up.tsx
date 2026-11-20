@@ -17,6 +17,7 @@ import {
   type RegistrationInput,
   type ValidationErrors,
 } from '@/modules/auth/validation';
+import { LegalLinks } from '@/modules/legal/components/LegalLinks';
 
 const empty: RegistrationInput = {
   firstName: '',
@@ -128,6 +129,7 @@ export default function SignUpScreen() {
         ¿Ya tienes una cuenta?{' '}
         <Link href="/(auth)/sign-in" style={styles.link}>Iniciar sesión</Link>
       </Text>
+      <LegalLinks />
     </AuthGlassScreen>
   );
 }

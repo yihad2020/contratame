@@ -92,7 +92,10 @@ export function notificationRoute(notification: AppNotification): NotificationRo
     // The status screen re-reads the caller's own worker profile; the id is not trusted.
     return { pathname: '/(app)/worker-onboarding/status' };
   }
-  // support_ticket routes are enabled by the Help module (MOD-14).
+  if (notification.navigation_target_type === 'support_ticket') {
+    // MOD-14: the detail RPC only returns tickets owned by the caller.
+    return { pathname: '/(app)/support/[ticketId]', params: { ticketId: id } };
+  }
   return null;
 }
 
