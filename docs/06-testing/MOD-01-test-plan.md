@@ -78,3 +78,22 @@ git diff --check
 ## 5. Criterio de salida
 
 Todos los controles disponibles deben pasar; cualquier integración que requiera credenciales, entrega real de email, proyecto remoto o Docker debe quedar explícitamente pendiente. Ninguna revisión estática sustituye las pruebas reales de RLS y Auth.
+
+## Ampliación IMP-029 — Foto de perfil (TEST-580..TEST-614)
+
+| ID | Caso | Tipo | Estado |
+| --- | --- | --- | --- |
+| TEST-580..TEST-585 | Bucket privado, límite 2 MB, MIME permitidos, SECURITY DEFINER, sin acceso anon a RPC/ayudantes, sin política UPDATE | pgTAP | Escrito, NO EJECUTADO |
+| TEST-586..TEST-587 | Fixture: reseña con nombre (A) y anónima (B) | pgTAP | Escrito, NO EJECUTADO |
+| TEST-588..TEST-592 | Ruta de otra carpeta, objeto inexistente y URL rechazados; reemplazo devuelve la ruta anterior | pgTAP | Escrito, NO EJECUTADO |
+| TEST-593..TEST-595 | Subida a carpeta ajena denegada; propia permitida; avatar vigente no borrable | pgTAP | Escrito, NO EJECUTADO |
+| TEST-596..TEST-606 | Lectura por terceros: trabajador público sí, avatar reemplazado no, reseñador con nombre sí, cliente solo anónimo no; `reviewer_avatar_path` null en anónimas; proyección de trabajadores acotada | pgTAP | Escrito, NO EJECUTADO |
+| TEST-607..TEST-608 | `clear_my_avatar` devuelve y borra la ruta | pgTAP | Escrito, NO EJECUTADO |
+| TEST-609 | `avatar-model.test.ts`: validación MIME/tamaño/dimensión, recorte, rutas propias, iniciales | Jest | Pasa |
+| TEST-610 | `avatar-service.test.ts`: subida, limpieza del anterior, rollback, no borrar rutas ajenas, tamaño, URL firmadas en caché | Jest | Pasa |
+| TEST-611 | `pending-avatar.test.ts`: solo mismo correo, una vez, caducidad y datos corruptos | Jest | Pasa |
+| TEST-612 | `UserAvatar.test.tsx`: iniciales, imagen firmada, error de carga, URL denegada, vista previa local | Jest | Pasa |
+| TEST-613 | `ReviewCard.test.tsx`: avatar en reseña con nombre, nunca en anónima | Jest | Pasa |
+| TEST-614 | `review-model.test.ts`: `reviewer_avatar_path` se descarta en anónimas | Jest | Pasa |
+
+Pruebas manuales pendientes: selector de fotos y recorte en Android real, subida diferida tras confirmar el correo, permisos denegados.

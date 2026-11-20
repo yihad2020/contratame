@@ -100,8 +100,8 @@ select ok(not exists (select 1
 select is((select count(*)::integer
   from public.get_public_worker_reputation('e7100000-0000-4000-8000-000000000010', 0, 10) reputation,
   jsonb_array_elements(reputation.reviews) review,
-  lateral jsonb_object_keys(review) key), 12,
-  'each review entry has exactly six allowlisted keys');
+  lateral jsonb_object_keys(review) key), 14,
+  'each review entry has exactly seven allowlisted keys (reviewer_avatar_path added by IMP-029)');
 select is((select review_count from public.get_public_worker_reputation('e7100000-0000-4000-8000-000000000010', 0, 10)),
   2::bigint, 'anonymous reviews still count in the aggregate');
 

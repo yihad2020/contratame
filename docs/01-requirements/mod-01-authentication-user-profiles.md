@@ -4,7 +4,7 @@
 
 **Módulo:** `MOD-01`  
 **Estado:** Aprobado para la primera implementación  
-**Implementación:** `IMP-001`
+**Implementación:** `IMP-001`, `IMP-023`
 
 ## 1. Reglas aprobadas
 
@@ -81,6 +81,12 @@ El backend y la aplicación impedirán el acceso protegido a anónimos, correos 
 
 **Aceptación:** solo se admiten `active`, `suspended`, `deactivated`; el usuario normal no cambia estados ni roles; `suspended` y `deactivated` conservan la sesión Auth si existe, pero no pueden leer/actualizar funciones protegidas; ante perfil ausente se falla de forma cerrada.
 
+### RF-011 — Recordar el acceso y desbloquearlo con biometría
+
+La aplicación Android permitirá recordar opcionalmente el acceso y proteger la restauración de una sesión válida con la biometría configurada en el dispositivo.
+
+**Aceptación:** la opción es explícita; solo se ofrece biometría cuando existe hardware compatible y una credencial biométrica enrolada; se recuerda el correo y la sesión cifrada de Supabase, pero nunca la contraseña; al reabrir una sesión recordada con biometría activa no se montan rutas protegidas antes de verificar la identidad; cancelar o fallar permite usar correo y contraseña; cerrar sesión revoca la sesión local y desactiva el atajo biométrico; plataformas o equipos sin biometría continúan con el flujo convencional.
+
 ## 3. Requisitos no funcionales y aceptación
 
 ### RNF-001 — Seguridad por defecto
@@ -109,7 +115,11 @@ Se usará el stack congelado sin servicios duplicados. **Aceptación:** Expo Rou
 
 ### RNF-007 — Trazabilidad y verificabilidad
 
-Los cambios conservarán trazabilidad. **Aceptación:** `RF-001..010` y `RNF-001..007` se relacionan con `MOD-01`, `TEST-001..025` e `IMP-001`; fallos o validaciones no ejecutables quedan explícitos.
+Los cambios conservarán trazabilidad. **Aceptación:** `RF-001..011` y `RNF-001..008` se relacionan con `MOD-01`, sus pruebas automatizadas y `IMP-001`/`IMP-023`; fallos o validaciones no ejecutables quedan explícitos.
+
+### RNF-008 — Protección local del acceso recordado
+
+La conveniencia local no debilitará la protección de credenciales. **Aceptación:** no se persiste la contraseña; la sesión mantiene el cifrado nativo de `LargeSecureStore`; las preferencias locales usan SecureStore con acceso restringido al dispositivo desbloqueado; la biometría es una puerta local adicional y no reemplaza la validación de sesión, estado de cuenta, RLS ni Supabase Auth.
 
 ## 4. Decisiones que permanecen pendientes o fuera del módulo
 
@@ -118,7 +128,7 @@ Los cambios conservarán trazabilidad. **Aceptación:** `RF-001..010` y `RNF-001
 - Alta, cambio administrativo, reactivación y eliminación/anonimización de cuentas.
 - Duración de suspensión y mensajes/contacto de soporte específicos.
 - Avatar y políticas de Supabase Storage.
-- Proveedores OAuth, teléfono como autenticador y MFA.
+- Proveedores OAuth, teléfono como autenticador y MFA remoto. La biometría local no se considera un segundo factor del servidor.
 - Lectura/autogestión de `user_roles` y cualquier panel administrativo.
 - Estrategia E2E definitiva y ambiente remoto de pruebas.
 
@@ -127,4 +137,20 @@ Los cambios conservarán trazabilidad. **Aceptación:** `RF-001..010` y `RNF-001
 | Requisitos | Módulo | Pruebas | Implementación |
 |---|---|---|---|
 | `RF-001..RF-010` | `MOD-01` | `TEST-001..TEST-025` | `IMP-001` |
+| `RF-011` | `MOD-01` | Pruebas unitarias móviles y validación Android | `IMP-023` |
 | `RNF-001..RNF-007` | `MOD-01` | `TEST-001..TEST-025` | `IMP-001` |
+| `RNF-008` | `MOD-01` | Pruebas unitarias móviles y validación Android | `IMP-023` |
+
+## Ampliación IMP-029 — Foto de perfil (2026-11-21)
+
+| ID | Requisito | Prioridad |
+| --- | --- | --- |
+| RF-151 | El usuario puede elegir una foto JPEG, PNG o WebP (original ≤ ~10 MB, lado menor ≥ 128 px). La app la recorta en cuadrado, la reduce a 512 × 512 y la comprime a JPEG (≤ 2 MB) antes de subirla, con vista previa, progreso y errores claros. | Alta |
+| RF-152 | La foto se sube a `avatars/<auth.uid()>/<uuid>.jpg`; `set_my_avatar` guarda solo la ruta en `profiles.avatar_path` y devuelve la ruta anterior, que se borra después del éxito. Si guardar la ruta falla, se borra el objeto nuevo. | Alta |
+| RF-153 | El usuario puede quitar su foto (`clear_my_avatar`); se borra el objeto anterior y se muestran las iniciales. | Media |
+| RF-154 | En el registro la foto es opcional. Como la confirmación de correo deja la cuenta sin sesión, la foto preparada queda solo en el dispositivo (máx. 7 días, ligada al correo) y se sube en la primera sesión activa. | Media |
+| RF-155 | La foto se muestra en Inicio, Mi perfil, perfil público del trabajador, tarjetas de Explorar y reseñas con nombre. Nunca en reseñas anónimas. | Alta |
+| RF-156 | Sin foto, foto no disponible o URL firmada denegada → iniciales sobre el color de marca. | Media |
+| RF-157 | Las fotos de otras personas solo se leen mediante URL firmadas de una hora. | Media |
+| RNF-091 | Bucket privado con RLS de Storage: subir solo en la carpeta propia y con ruta válida; sin UPDATE (objetos inmutables); borrar solo objetos propios que no sean el avatar vigente; leer solo el propio, como admin, el avatar vigente de un trabajador públicamente elegible o el de un cliente con una reseña con nombre en un perfil público. | Alta |
+| RNF-092 | Ninguna clave de servicio en el móvil; ninguna URL guardada en la base de datos; ningún avatar_path en reseñas anónimas (PostgreSQL y normalización móvil). | Alta |

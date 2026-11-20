@@ -9,6 +9,9 @@ import { FormSection } from '@/components/ui/FormSection';
 import { Body, DisplayTitle, ErrorMessage } from '@/components/ui/Typography';
 import { colors, spacing, typography } from '@/constants/theme';
 import { useAuth } from '@/modules/auth/auth-context';
+import type { PreparedAvatar } from '@/modules/avatar/avatar-service';
+import { SignUpAvatarPicker } from '@/modules/avatar/components/SignUpAvatarPicker';
+import { savePendingAvatar } from '@/modules/avatar/pending-avatar';
 import {
   validateRegistration,
   type RegistrationInput,
@@ -30,6 +33,7 @@ export default function SignUpScreen() {
   const [errors, setErrors] = useState<ValidationErrors>({});
   const [failure, setFailure] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [photo, setPhoto] = useState<PreparedAvatar | null>(null);
 
   function change(field: keyof RegistrationInput, value: string) {
     setForm((current) => ({ ...current, [field]: value }));
@@ -47,6 +51,7 @@ export default function SignUpScreen() {
     setBusy(true);
     try {
       await signUp(form);
+      if (photo) await savePendingAvatar(form.email, photo).catch(() => undefined);
     } catch (cause) {
       setFailure(cause instanceof Error ? cause.message : 'No se pudo crear la cuenta.');
     } finally {
@@ -84,6 +89,9 @@ export default function SignUpScreen() {
           placeholder="+591 70000000"
           value={form.phone}
         />
+      </FormSection>
+      <FormSection label="Foto de perfil" plain>
+        <SignUpAvatarPicker name={`${form.firstName} ${form.lastName}`.trim()} onChange={setPhoto} value={photo} />
       </FormSection>
       <FormSection label="Cuenta" plain>
         <FormField

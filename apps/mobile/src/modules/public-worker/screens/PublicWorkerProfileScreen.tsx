@@ -4,11 +4,14 @@ import { ActivityIndicator, Image, ScrollView, StyleSheet, Text, View } from 're
 
 import { AppButton } from '@/components/ui/AppButton';
 import { AppIcon } from '@/components/ui/AppIcon';
+import { IconButton } from '@/components/ui/IconButton';
 import { MarketplaceHeader } from '@/components/ui/MarketplaceHeader';
 import { MarketplaceNav } from '@/components/ui/MarketplaceNav';
 import { Screen } from '@/components/ui/Screen';
 import { ErrorMessage, FeedbackMessage } from '@/components/ui/Typography';
 import { colors, radii, sizing, spacing, typography } from '@/constants/theme';
+import { UserAvatar } from '@/modules/avatar/components/UserAvatar';
+import { useWorkerAvatarPaths } from '@/modules/avatar/use-worker-avatars';
 import { favoriteFailureMessage } from '@/modules/favorite/favorite-errors';
 import {
   addWorkerFavorite,
@@ -29,6 +32,7 @@ import type {
 import { ReviewCard } from '@/modules/review/components/ReviewCard';
 import { formatAverageRating } from '@/modules/review/review-model';
 import { weekdayLabels } from '@/modules/worker/types';
+import { WORKER_VERIFIED_LABEL } from '@/modules/verification/verification-model';
 
 type LoadState =
   | { kind: 'loading' }
@@ -42,7 +46,7 @@ export function PublicWorkerProfileScreen({ workerIdParam }: { workerIdParam: st
     <Screen
       contentStyle={styles.screen}
       footer={<MarketplaceNav active="explore" />}
-      header={<MarketplaceHeader back={() => router.back()} eyebrow="PROFESIONAL" title="Perfil público" subtitle="Información profesional y zona de servicio." />}
+      header={<MarketplaceHeader back={() => router.back()} eyebrow="Trabajador" title="Perfil" subtitle="Experiencia, servicios y zona pública" />}
     >
       {workerId
         ? <ValidPublicWorkerProfile key={workerId} workerId={workerId} />
@@ -81,7 +85,7 @@ function LoadingProfile() {
   return (
     <View accessibilityRole="progressbar" style={styles.stateCard}>
       <ActivityIndicator color={colors.primary} size="large" />
-      <Text style={styles.stateTitle}>Cargando perfil profesional…</Text>
+      <Text style={styles.stateTitle}>Cargando perfil laboral…</Text>
       <Text style={styles.muted}>Estamos consultando la información pública vigente.</Text>
     </View>
   );
@@ -93,8 +97,8 @@ function UnavailableProfile({ validId }: { validId: boolean }) {
       <View style={styles.stateIcon}><AppIcon name="briefcase" color={colors.primary} size={sizing.iconLg} /></View>
       <Text style={styles.stateTitle}>Perfil no disponible</Text>
       <Text style={styles.muted}>{validId
-        ? 'Este profesional ya no está disponible públicamente o el perfil no existe.'
-        : 'El identificador del profesional no es válido.'}</Text>
+        ? 'Este trabajador ya no está disponible públicamente o el perfil no existe.'
+        : 'El identificador del trabajador no es válido.'}</Text>
       <AppButton label="Volver a Explorar" variant="secondary" onPress={() => router.replace('/(app)/explore' as never)} />
     </View>
   );
@@ -112,26 +116,30 @@ function ErrorProfile({ message, retry }: { message: string; retry: () => void }
 
 function ReadyProfile({ value }: { value: PublicWorkerProfileLoad }) {
   const { profile } = value;
-  const initials = profile.display_name.split(/\s+/).map((part) => part[0]).join('').slice(0, 2).toUpperCase();
+  const avatarPaths = useWorkerAvatarPaths([profile.worker_id]);
   return (
     <>
       <View style={styles.hero}>
-        <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.avatar}>
-          <Text style={styles.initials}>{initials}</Text>
-        </View>
-        <View style={styles.heroCopy}>
-          <Text style={styles.name}>{profile.display_name}</Text>
-          {profile.is_verified ? <View style={styles.verified}><AppIcon name="check" color={colors.success} size={sizing.iconSm} /><Text style={styles.verifiedText}>Verificado por Contrátame</Text></View> : null}
-          <View style={styles.locationRow}>
-            <AppIcon name="location" color={colors.green} size={sizing.iconSm} />
-            <Text style={styles.location}>{profile.public_area_label}, {profile.city}, {profile.department}</Text>
+        <View style={styles.heroTop}>
+          <UserAvatar name={profile.display_name} path={avatarPaths[profile.worker_id]} size={72} testID="public-worker-avatar" />
+          <View style={styles.heroCopy}>
+            <Text style={styles.name}>{profile.display_name}</Text>
+            {profile.is_verified ? <View style={styles.verified}><AppIcon name="certification" color={colors.success} size={sizing.iconSm} /><Text style={styles.verifiedText}>{WORKER_VERIFIED_LABEL}</Text></View> : null}
+            <View style={styles.locationRow}>
+              <AppIcon name="location" color={colors.green} size={sizing.iconSm} />
+              <Text style={styles.location}>{profile.public_area_label}, {profile.city}, {profile.department}</Text>
+            </View>
           </View>
-          <Text style={styles.radius}>Radio de servicio: {formatServiceRadius(profile.service_radius_m)}</Text>
+        </View>
+        <View style={styles.heroMeta}>
+          <View style={styles.metaPill}><AppIcon name="briefcase" color={colors.primary} size={sizing.iconSm} /><Text style={styles.metaPillText}>{profile.years_experience === null ? 'Experiencia no indicada' : `${profile.years_experience} años de experiencia`}</Text></View>
+          <View style={styles.metaPill}><AppIcon name="location" color={colors.success} size={sizing.iconSm} /><Text style={styles.metaPillText}>{formatServiceRadius(profile.service_radius_m)}</Text></View>
         </View>
         {profile.professional_bio ? <Text style={styles.bio}>{profile.professional_bio}</Text> : null}
-        <Text style={styles.experience}>{profile.years_experience === null
-          ? 'Experiencia no indicada'
-          : `${profile.years_experience} años de experiencia`}</Text>
+        <View style={styles.contextActions}>
+          <FavoriteControl workerId={profile.worker_id} />
+          <IconButton accessibilityLabel="Reportar perfil" icon="report" tone="neutral" onPress={() => router.push({ pathname: '/(app)/worker/[workerId]/report', params: { workerId: profile.worker_id } } as never)} />
+        </View>
       </View>
 
       <Section title="Servicios">
@@ -154,7 +162,7 @@ function ReadyProfile({ value }: { value: PublicWorkerProfileLoad }) {
             <View style={[styles.detailIcon, styles.greenIcon]}><AppIcon name="time" color={colors.success} size={sizing.iconSm} /></View>
             <Text style={styles.detailTitle}>{weekdayLabels[available.day_of_week]} · {available.start_time}–{available.end_time}</Text>
           </View>
-        )) : <Text style={styles.muted}>El profesional no publicó horarios recurrentes.</Text>}
+        )) : <Text style={styles.muted}>El trabajador no publicó horarios recurrentes.</Text>}
       </Section>
 
       <Section title="Portafolio">
@@ -165,7 +173,7 @@ function ReadyProfile({ value }: { value: PublicWorkerProfileLoad }) {
           <ScrollView horizontal contentContainerStyle={styles.portfolio} showsHorizontalScrollIndicator={false}>
             {profile.portfolio.map((item) => <PortfolioCard key={`${item.portfolio_item_id}:${item.signed_url ?? 'missing'}`} item={item} />)}
           </ScrollView>
-        ) : <Text style={styles.muted}>Este profesional todavía no publicó trabajos en su portafolio.</Text>}
+        ) : <Text style={styles.muted}>Este trabajador todavía no publicó trabajos en su portafolio.</Text>}
       </Section>
       <Section title="Reseñas">
         <Text style={styles.reputation}>{formatAverageRating(value.reputation.average_rating, value.reputation.review_count)}</Text>
@@ -176,15 +184,8 @@ function ReadyProfile({ value }: { value: PublicWorkerProfileLoad }) {
           <Text style={styles.muted}>Se muestran las {value.reputation.reviews.length} reseñas más recientes.</Text>
         ) : null}
       </Section>
-      <FavoriteControl workerId={profile.worker_id} />
       <AppButton
-        icon="report"
-        label="Reportar perfil"
-        variant="ghost"
-        onPress={() => router.push({ pathname: '/(app)/worker/[workerId]/report', params: { workerId: profile.worker_id } } as never)}
-      />
-      <AppButton
-        icon="send"
+        icon="calendar"
         label="Solicitar servicio"
         onPress={() => router.push({ pathname: '/(app)/worker/[workerId]/request', params: { workerId: profile.worker_id } } as never)}
       />
@@ -230,8 +231,8 @@ function FavoriteControl({ workerId }: { workerId: string }) {
         : await addWorkerFavorite(workerId);
       setIsFavorite(result.isFavorite);
       setNotice(result.isFavorite
-        ? 'Profesional agregado a tus favoritos.'
-        : 'Profesional eliminado de tus favoritos.');
+        ? 'Trabajador agregado a tus favoritos.'
+        : 'Trabajador eliminado de tus favoritos.');
     } catch (cause) {
       setFailure(favoriteFailureMessage(cause));
     } finally {
@@ -240,7 +241,7 @@ function FavoriteControl({ workerId }: { workerId: string }) {
     }
   }
 
-  if (loading) return <AppButton disabled icon="heart" label="Consultando favorito…" variant="secondary" onPress={() => {}} />;
+  if (loading) return <IconButton accessibilityLabel="Consultando favorito" disabled icon="heartOutline" onPress={() => {}} />;
   if (failure && isFavorite === null) {
     return (
       <View style={styles.favoriteFeedback}>
@@ -256,13 +257,7 @@ function FavoriteControl({ workerId }: { workerId: string }) {
     <View style={styles.favoriteFeedback}>
       {notice ? <FeedbackMessage>{notice}</FeedbackMessage> : null}
       {failure ? <ErrorMessage>{failure}</ErrorMessage> : null}
-      <AppButton
-        icon="heart"
-        label={isFavorite ? 'Quitar de favoritos' : 'Agregar a favoritos'}
-        loading={busy}
-        variant="secondary"
-        onPress={() => void toggle()}
-      />
+      <IconButton accessibilityLabel={isFavorite ? 'Quitar de favoritos' : 'Agregar a favoritos'} active={isFavorite === true} disabled={busy} icon={isFavorite ? 'heart' : 'heartOutline'} onPress={() => void toggle()} />
     </View>
   );
 }
@@ -287,27 +282,28 @@ function PortfolioCard({ item }: { item: PublicWorkerPortfolioItem }) {
 }
 
 const styles = StyleSheet.create({
-  screen: { gap: spacing.md, paddingTop: spacing.xl },
+  screen: { gap: spacing.xl, paddingTop: spacing.lg },
   stateCard: { minHeight: 260, gap: spacing.md, alignItems: 'stretch', justifyContent: 'center', padding: spacing.xl, borderWidth: 1, borderColor: colors.border, borderRadius: radii.xl, backgroundColor: colors.surface },
   stateIcon: { width: 64, height: 64, alignSelf: 'center', alignItems: 'center', justifyContent: 'center', borderRadius: radii.pill, backgroundColor: colors.primarySoft },
   stateTitle: { color: colors.navy, textAlign: 'center', ...typography.title },
-  hero: { gap: spacing.md, padding: spacing.lg, borderWidth: 1, borderColor: colors.border, borderRadius: radii.xl, backgroundColor: colors.surface },
-  avatar: { width: 72, height: 72, alignItems: 'center', justifyContent: 'center', borderRadius: radii.pill, backgroundColor: colors.primarySoft, borderWidth: 2, borderColor: colors.primary },
-  initials: { color: colors.primary, ...typography.title },
-  heroCopy: { gap: spacing.xs },
+  hero: { gap: spacing.md, paddingHorizontal: spacing.xs, paddingBottom: spacing.lg, borderBottomWidth: 1, borderColor: colors.border, backgroundColor: colors.transparent },
+  heroTop: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  heroCopy: { flex: 1, gap: spacing.xs },
   name: { color: colors.navy, ...typography.title },
   verified: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderRadius: radii.pill, backgroundColor: colors.successSoft },
   verifiedText: { color: colors.success, ...typography.caption, fontWeight: '700' },
   locationRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.xs },
   location: { flex: 1, color: colors.textSecondary, ...typography.label },
-  radius: { color: colors.success, ...typography.label },
+  heroMeta: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  metaPill: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderRadius: radii.pill, backgroundColor: colors.surfaceMuted },
+  metaPillText: { color: colors.textSecondary, ...typography.caption },
+  contextActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: spacing.sm, paddingTop: spacing.sm, borderTopWidth: 1, borderTopColor: colors.border },
   bio: { color: colors.text, ...typography.body },
-  experience: { color: colors.primary, ...typography.label },
-  section: { gap: spacing.md, padding: spacing.lg, borderWidth: 1, borderColor: colors.border, borderRadius: radii.xl, backgroundColor: colors.surface },
-  sectionTitle: { color: colors.navy, ...typography.section },
+  section: { gap: spacing.md, paddingHorizontal: spacing.xs, paddingTop: spacing.md, paddingBottom: spacing.lg, borderTopWidth: 2, borderTopColor: colors.ink, backgroundColor: colors.transparent },
+  sectionTitle: { color: colors.textSecondary, ...typography.overline, textTransform: 'uppercase' },
   detailRow: { minHeight: sizing.touchTarget, flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md, paddingTop: spacing.md, borderTopWidth: 1, borderTopColor: colors.border },
-  detailIcon: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center', borderRadius: radii.md, backgroundColor: colors.primarySoft },
-  greenIcon: { backgroundColor: colors.greenSoft },
+  detailIcon: { width: 28, height: 38, alignItems: 'flex-start', justifyContent: 'center' },
+  greenIcon: { backgroundColor: colors.transparent },
   detailCopy: { flex: 1, gap: spacing.xs },
   detailTitle: { flex: 1, color: colors.text, ...typography.bodyStrong },
   category: { color: colors.primary, ...typography.caption, fontWeight: '700' },
@@ -319,5 +315,5 @@ const styles = StyleSheet.create({
   portfolioImage: { width: 220, aspectRatio: 4 / 3, borderRadius: radii.lg, backgroundColor: colors.surfaceMuted },
   imageFallback: { alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.border },
   portfolioTitle: { color: colors.text, ...typography.label },
-  favoriteFeedback: { gap: spacing.sm },
+  favoriteFeedback: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: spacing.sm },
 });

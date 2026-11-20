@@ -1,6 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import { colors, spacing, typography } from '@/constants/theme';
+import { UserAvatar } from '@/modules/avatar/components/UserAvatar';
 import { formatRating, formatReviewDate } from '@/modules/review/review-model';
 import type { BookingReview, PublicReview } from '@/modules/review/types';
 
@@ -23,7 +24,14 @@ export function ReviewCard(props: Props) {
         </Text>
         <Text style={styles.date}>{formatReviewDate(review.created_at)}</Text>
       </View>
-      {identity ? <Text style={styles.identity}>{identity}</Text> : null}
+      {identity && 'reviewer_display_name' in review ? (
+        <View style={styles.reviewer}>
+          {review.is_anonymous ? null : (
+            <UserAvatar name={review.reviewer_display_name} path={review.reviewer_avatar_path} size={32} testID="review-avatar" />
+          )}
+          <Text style={styles.identity}>{identity}</Text>
+        </View>
+      ) : identity ? <Text style={styles.identity}>{identity}</Text> : null}
       <Text style={styles.comment}>{review.comment ?? 'Sin comentario.'}</Text>
     </View>
   );
@@ -34,6 +42,7 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm },
   stars: { color: colors.warning, ...typography.bodyStrong },
   date: { color: colors.textSecondary, ...typography.caption },
+  reviewer: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   identity: { color: colors.navy, ...typography.label },
   comment: { color: colors.text, ...typography.body },
 });

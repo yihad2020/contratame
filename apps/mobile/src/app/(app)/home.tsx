@@ -10,6 +10,7 @@ import { Screen } from '@/components/ui/Screen';
 import { SectionHeader } from '@/components/ui/SectionHeader';
 import { colors, radii, spacing, typography } from '@/constants/theme';
 import { useAuth } from '@/modules/auth/auth-context';
+import { UserAvatar } from '@/modules/avatar/components/UserAvatar';
 import { HomeAttentionBanner } from '@/modules/notification/components/HomeAttentionBanner';
 import { useHomeAttention } from '@/modules/notification/use-home-attention';
 import { PerspectiveSwitch } from '@/modules/perspective/components/PerspectiveSwitch';
@@ -96,7 +97,7 @@ export default function HomeScreen() {
           title="Tu perfil"
         />
         <Pressable accessibilityRole="button" onPress={() => router.push('/(app)/profile')} style={({ pressed }) => [styles.profileSurface, pressed && styles.profilePressed]}>
-          <View style={styles.profileAvatar}><AppIcon name="account" color={colors.primary} /></View>
+          <UserAvatar name={profile ? `${profile.first_name} ${profile.last_name}` : 'Contrátame'} path={profile?.avatar_path} size={44} testID="home-profile-avatar" />
           <View style={styles.profileCopy}>
             <Text style={styles.profileName}>{profile ? profile.first_name + ' ' + profile.last_name : 'Cuenta Contrátame!'}</Text>
             <Text numberOfLines={1} style={styles.email}>{user?.email}</Text>
@@ -123,7 +124,6 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     borderRadius: radii.sm,
   },
-  profileAvatar: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radii.pill, backgroundColor: colors.primarySoft },
   profileCopy: { flex: 1, gap: spacing.xxs },
   profilePressed: { backgroundColor: colors.surfaceMuted },
   profileName: { color: colors.text, ...typography.bodyStrong },

@@ -1,28 +1,33 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Alert, StyleSheet, Text, View } from 'react-native';
 
 import { AppButton } from '@/components/ui/AppButton';
-import { AppIcon } from '@/components/ui/AppIcon';
+import { IconButton } from '@/components/ui/IconButton';
 import { MarketplaceHeader } from '@/components/ui/MarketplaceHeader';
 import { MarketplaceNav } from '@/components/ui/MarketplaceNav';
 import { FormField } from '@/components/ui/FormField';
 import { FormSection } from '@/components/ui/FormSection';
 import { Screen } from '@/components/ui/Screen';
+import { SettingsRow } from '@/components/ui/SettingsRow';
 import { ErrorMessage, FeedbackMessage } from '@/components/ui/Typography';
-import { colors, radii, sizing, spacing, typography } from '@/constants/theme';
+import { colors, spacing, typography } from '@/constants/theme';
 import { useAuth } from '@/modules/auth/auth-context';
+import { AvatarEditor } from '@/modules/avatar/components/AvatarEditor';
+import { UserAvatar } from '@/modules/avatar/components/UserAvatar';
 import { validateProfileInput, type ValidationErrors } from '@/modules/auth/validation';
+import { profileMenuGroups } from '@/modules/profile/profile-menu';
 import { updateOwnProfile } from '@/modules/profile/profile-service';
 
 export default function ProfileScreen() {
-  const { profile, user, replaceProfile, signOut } = useAuth();
+  const { profile, user, replaceProfile, reloadProfile, signOut } = useAuth();
   const [firstName, setFirstName] = useState(profile?.first_name ?? '');
   const [lastName, setLastName] = useState(profile?.last_name ?? '');
   const [phone, setPhone] = useState(profile?.phone ?? '');
   const [errors, setErrors] = useState<ValidationErrors>({});
   const [message, setMessage] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [editing, setEditing] = useState(false);
 
   function clearError(field: 'firstName' | 'lastName' | 'phone') {
     setErrors((current) => ({ ...current, [field]: undefined }));
@@ -44,6 +49,7 @@ export default function ProfileScreen() {
       setLastName(checked.value.lastName);
       setPhone(checked.value.phone);
       setMessage({ tone: 'success', text: 'Tus datos se actualizaron correctamente.' });
+      setEditing(false);
     } catch (cause) {
       setMessage({
         tone: 'error',
@@ -55,94 +61,59 @@ export default function ProfileScreen() {
   }
 
   return (
-    <Screen contentStyle={styles.screen} footer={<MarketplaceNav active="profile" />} header={<MarketplaceHeader brand title="Mi perfil" subtitle="Tu cuenta y datos personales" />}>
+    <Screen contentStyle={styles.screen} footer={<MarketplaceNav active="profile" />} header={<MarketplaceHeader brand title="Mi perfil" subtitle="Cuenta, actividad y trabajo" />}>
       <View style={styles.summary}>
-        <View style={styles.avatar}><AppIcon color={colors.primary} name="account" size={30} /></View>
+        <UserAvatar name={profile ? `${profile.first_name} ${profile.last_name}` : 'Contrátame'} path={profile?.avatar_path} size={58} testID="profile-summary-avatar" />
         <View style={styles.summaryCopy}>
           <Text style={styles.summaryName}>{profile ? `${profile.first_name} ${profile.last_name}` : 'Cuenta Contrátame!'}</Text>
           <Text numberOfLines={1} style={styles.summaryEmail}>{user?.email}</Text>
         </View>
+        <IconButton accessibilityLabel="Editar datos personales" icon="edit" onPress={() => setEditing(true)} />
       </View>
-      <FormSection label="Cuenta">
-        <View style={styles.metadataRow}>
-          <View style={styles.metadataIcon}>
-            <AppIcon color={colors.textSecondary} name="mail" size={sizing.iconMd} />
-          </View>
-          <View style={styles.metadataCopy}>
-            <Text style={styles.metadataLabel}>Correo electrónico</Text>
-            <Text numberOfLines={1} selectable style={styles.metadataValue}>{user?.email}</Text>
-            <Text style={styles.metadataHelper}>No editable</Text>
-          </View>
-        </View>
-      </FormSection>
-      <FormSection label="Información personal">
-        <FormField
-          autoComplete="given-name"
-          error={errors.firstName}
-          label="Nombre"
-          onChangeText={(value) => {
-            setFirstName(value);
-            clearError('firstName');
-          }}
-          value={firstName}
-        />
-        <FormField
-          autoComplete="family-name"
-          error={errors.lastName}
-          label="Apellido"
-          onChangeText={(value) => {
-            setLastName(value);
-            clearError('lastName');
-          }}
-          value={lastName}
-        />
-        <FormField
-          error={errors.phone}
-          keyboardType="phone-pad"
-          label="Teléfono (opcional)"
-          onChangeText={(value) => {
-            setPhone(value);
-            clearError('phone');
-          }}
-          placeholder="+591 70000000"
-          value={phone}
-        />
-      </FormSection>
-      {message?.tone === 'success' ? <FeedbackMessage>{message.text}</FeedbackMessage> : null}
-      {message?.tone === 'error' ? <ErrorMessage>{message.text}</ErrorMessage> : null}
-      <AppButton icon="check" label="Guardar cambios" loading={busy} onPress={() => void submit()} />
-      <FormSection label="Perfil profesional">
-        <AppButton icon="check" label="Certificación profesional" onPress={() => router.push('/(app)/certification' as never)} variant="secondary" />
-      </FormSection>
-      <FormSection label="Guardados">
-        <AppButton icon="heart" label="Mis favoritos" onPress={() => router.push('/(app)/favorites' as never)} variant="secondary" />
-        <AppButton icon="report" label="Mis reportes" onPress={() => router.push('/(app)/reports' as never)} variant="secondary" />
-      </FormSection>
-      <FormSection label="Cuenta">
-        <AppButton icon="logout" label="Cerrar sesión" onPress={() => void signOut()} variant="ghost" />
-      </FormSection>
+      {editing ? (
+        <FormSection label="Información personal">
+          {profile ? (
+            <AvatarEditor
+              avatarPath={profile.avatar_path}
+              name={`${profile.first_name} ${profile.last_name}`}
+              onChanged={reloadProfile}
+              profileId={profile.id}
+            />
+          ) : null}
+          <FormField autoComplete="given-name" error={errors.firstName} label="Nombre" onChangeText={(value) => { setFirstName(value); clearError('firstName'); }} value={firstName} />
+          <FormField autoComplete="family-name" error={errors.lastName} label="Apellido" onChangeText={(value) => { setLastName(value); clearError('lastName'); }} value={lastName} />
+          <FormField error={errors.phone} keyboardType="phone-pad" label="Teléfono (opcional)" onChangeText={(value) => { setPhone(value); clearError('phone'); }} placeholder="+591 70000000" value={phone} />
+          {message?.tone === 'error' ? <ErrorMessage>{message.text}</ErrorMessage> : null}
+          <AppButton icon="check" label="Guardar cambios" loading={busy} onPress={() => void submit()} />
+          <AppButton label="Cancelar" disabled={busy} onPress={() => setEditing(false)} variant="ghost" />
+        </FormSection>
+      ) : message?.tone === 'success' ? <FeedbackMessage>{message.text}</FeedbackMessage> : null}
+
+      {profileMenuGroups.map((group) => (
+        <AccountGroup key={group.key} label={group.label}>
+          {group.rows.map((row) => <SettingsRow key={row.key} icon={row.icon} title={row.title} subtitle={row.subtitle} onPress={() => router.push(row.href as never)} />)}
+        </AccountGroup>
+      ))}
+      <AccountGroup label="Cuenta">
+        <SettingsRow icon="edit" title="Datos personales" subtitle="Foto, nombre, apellido y teléfono" onPress={() => setEditing(true)} />
+        <SettingsRow icon="mail" title="Correo electrónico" subtitle={user?.email ?? 'Correo de tu cuenta'} />
+        <SettingsRow danger icon="logout" title="Cerrar sesión" onPress={() => Alert.alert('Cerrar sesión', '¿Quieres salir de Contrátame?', [{ text: 'Cancelar', style: 'cancel' }, { text: 'Cerrar sesión', style: 'destructive', onPress: () => void signOut() }])} />
+      </AccountGroup>
     </Screen>
   );
 }
 
+function AccountGroup({ label, children }: { label: string; children: React.ReactNode }) {
+  return <View style={styles.group}><Text style={styles.groupLabel}>{label}</Text><View style={styles.groupSurface}>{children}</View></View>;
+}
+
 const styles = StyleSheet.create({
   screen: { gap: spacing.lg, paddingTop: spacing.xl },
-  summary: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, backgroundColor: colors.surface, padding: spacing.lg, borderRadius: radii.xl, borderWidth: 1, borderColor: colors.border },
-  avatar: { width: 58, height: 58, borderRadius: radii.pill, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' },
+  summary: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, backgroundColor: colors.transparent, paddingHorizontal: spacing.xs, paddingVertical: spacing.lg, borderTopWidth: 2, borderBottomWidth: 1, borderColor: colors.border, borderTopColor: colors.ink },
   summaryCopy: { flex: 1, gap: spacing.xs },
   summaryName: { color: colors.text, ...typography.section },
   summaryEmail: { color: colors.textSecondary, ...typography.caption },
-  metadataRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  metadataIcon: {
-    width: 40,
-    height: 40,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: radii.md,
-    backgroundColor: colors.surfaceMuted,
-  },
-  metadataCopy: { flex: 1, gap: spacing.xxs },
-  metadataLabel: { color: colors.textSecondary, ...typography.caption },
-  metadataValue: { color: colors.text, ...typography.bodyStrong },
-  metadataHelper: { color: colors.textSecondary, ...typography.caption },
+  group: { gap: spacing.sm },
+  groupLabel: { paddingHorizontal: spacing.xs, color: colors.textSecondary, ...typography.overline },
+  groupSurface: { overflow: 'hidden', borderTopWidth: 2, borderTopColor: colors.ink, backgroundColor: colors.transparent },
 });

@@ -53,12 +53,15 @@ describe('MOD-09 review model', () => {
       average_rating: '4',
       review_count: '2',
       reviews: [
-        { review_id: 'a', rating: 5, comment: 'Bien', is_anonymous: true, reviewer_display_name: 'Bruno P.', created_at: '2026-09-30T12:00:00Z' },
-        { review_id: 'b', rating: 3, comment: 'Ok', is_anonymous: false, reviewer_display_name: '  Carla   V. ', created_at: '2026-10-01T12:00:00Z' },
+        { review_id: 'a', rating: 5, comment: 'Bien', is_anonymous: true, reviewer_display_name: 'Bruno P.', reviewer_avatar_path: 'e9000000-0000-4000-8000-000000000002/a1000000-0000-4000-8000-000000000004.jpg', created_at: '2026-09-30T12:00:00Z' },
+        { review_id: 'b', rating: 3, comment: 'Ok', is_anonymous: false, reviewer_display_name: '  Carla   V. ', reviewer_avatar_path: 'e9000000-0000-4000-8000-000000000001/a1000000-0000-4000-8000-000000000003.jpg', created_at: '2026-10-01T12:00:00Z' },
       ],
     });
     expect(reputation.reviews.find((review) => review.review_id === 'a')?.reviewer_display_name).toBe(ANONYMOUS_REVIEWER_LABEL);
     expect(reputation.reviews.find((review) => review.review_id === 'b')?.reviewer_display_name).toBe('Carla V.');
+    expect(reputation.reviews.find((review) => review.review_id === 'a')?.reviewer_avatar_path).toBeNull();
+    expect(reputation.reviews.find((review) => review.review_id === 'b')?.reviewer_avatar_path)
+      .toBe('e9000000-0000-4000-8000-000000000001/a1000000-0000-4000-8000-000000000003.jpg');
     expect(publicReviewerLabel(false, undefined)).toBe('Cliente de Contrátame!');
     expect(publicReviewerLabel(false, 'x'.repeat(200))).toBe('Cliente de Contrátame!');
   });

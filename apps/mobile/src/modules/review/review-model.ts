@@ -1,3 +1,4 @@
+import { isAvatarPath } from '@/modules/avatar/avatar-model';
 import type { BookingStatus } from '@/modules/booking/types';
 import type { ServiceRequestPerspective } from '@/modules/service-request/types';
 import type {
@@ -110,6 +111,7 @@ function normalizePublicReviews(value: unknown): PublicReview[] {
       comment: typeof row.comment === 'string' ? row.comment : null,
       is_anonymous: isAnonymous,
       reviewer_display_name: publicReviewerLabel(isAnonymous, row.reviewer_display_name),
+      reviewer_avatar_path: !isAnonymous && isAvatarPath(row.reviewer_avatar_path) ? row.reviewer_avatar_path : null,
       created_at: row.created_at,
     }];
   }).sort((left, right) => right.created_at.localeCompare(left.created_at)

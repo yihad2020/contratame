@@ -1,9 +1,9 @@
 # MOD-01 — Autenticación y perfiles de usuario
 
 **Estado:** Primera implementación  
-**Requisitos:** `RF-001..RF-010`, `RNF-001..RNF-007`  
+**Requisitos:** `RF-001..RF-011`, `RNF-001..RNF-008`  
 **Pruebas:** `TEST-001..TEST-025`  
-**Registro:** `IMP-001`
+**Registro:** `IMP-001`, `IMP-023`
 
 ## 1. Objetivo y responsabilidades
 
@@ -12,6 +12,7 @@ MOD-01 proporciona la base previa a toda funcionalidad de trabajador:
 - registro e inicio de sesión por correo/contraseña con Supabase Auth;
 - confirmación y reenvío de correo;
 - cierre y restauración de sesión móvil;
+- acceso recordado opcional y bloqueo biométrico local en dispositivos compatibles;
 - aprovisionamiento automático del perfil general;
 - lectura del perfil propio y edición controlada de nombre, apellido y teléfono;
 - evaluación cerrada de correo confirmado, perfil existente y estado de cuenta;
@@ -59,6 +60,18 @@ confirmada + deactivated ─► pantalla bloqueada
 
 La navegación expresa el estado, pero PostgreSQL/RLS sigue siendo la frontera de autorización.
 
+### Acceso recordado y biometría local
+
+```text
+login válido + recordar acceso → sesión Supabase cifrada + correo en SecureStore
+                    └─ biometría opcional confirmada
+                                  ↓ próxima apertura
+sesión válida → bloqueo local → huella/biometría correcta → rutas protegidas
+                             └→ usar contraseña → cierre local → login
+```
+
+La aplicación no guarda la contraseña. La biometría protege la apertura local de una sesión que Supabase todavía considera válida; no crea una identidad alternativa ni reemplaza RLS, el estado de cuenta o la autenticación del servidor. El cierre explícito elimina el atajo biométrico.
+
 ### Perfil propio
 
 - Estado: RPC mínima para conocer el estado propio después de confirmar el correo.
@@ -73,6 +86,7 @@ La navegación expresa el estado, pero PostgreSQL/RLS sigue siendo la frontera d
 |---|---|
 | `apps/mobile/src/app` | Rutas Expo Router y estados visibles. |
 | `modules/auth` | Sesión, deep link, validación y evaluación de acceso. |
+| `modules/auth/device-security.*` | Preferencias protegidas, disponibilidad y desafío biométrico nativo, con degradación web. |
 | `modules/profile` | Lectura de perfil y RPC de actualización. |
 | `lib/supabase.ts` y `lib/auth-storage.*` | Cliente público; sesión nativa cifrada mediante `LargeSecureStore` y adaptador web separado. |
 | `supabase/config.toml` | Confirmación por correo y contraseña mínima local. |
@@ -89,6 +103,8 @@ La navegación expresa el estado, pero PostgreSQL/RLS sigue siendo la frontera d
 - Un JWT todavía válido no evita el bloqueo por estado: la base consulta `profiles.account_status` en cada operación protegida.
 - No se usa el mecanismo de ban de Auth para representar `suspended` o `deactivated`.
 - En Android/iOS, el patrón oficial `LargeSecureStore` guarda el valor cifrado en AsyncStorage y solo la clave AES-256 en Expo SecureStore, evitando almacenar directamente sesiones grandes en SecureStore. Web conserva un adaptador AsyncStorage explícito.
+- Las preferencias de acceso recordado se guardan en SecureStore; solo contienen correo y banderas. La contraseña nunca se persiste.
+- Una sesión con biometría activa queda detrás de un bloqueo local antes de montar la navegación protegida.
 
 ## 6. Fuera de alcance
 
@@ -104,3 +120,8 @@ Perfiles y aprobación de trabajadores; servicios, ubicación y portafolio; bús
 ## 8. Decisiones todavía pendientes
 
 Permanecen pendientes solo los comportamientos enumerados en la sección 4 del documento de requisitos. No deben bloquear ni expandir esta primera implementación.
+
+## Ampliación IMP-029 — Foto de perfil (RF-151..RF-157)
+
+- Migración `20261121040000_profile_avatars.sql`: bucket privado `avatars` (2 MB, JPEG/PNG/WebP); `private.avatar_path_pattern`, `private.can_read_avatar_object`; políticas `avatars_objects_select_allowed`, `avatars_objects_insert_owner`, `avatars_objects_delete_owner_unused`; RPC `set_my_avatar(text)`, `clear_my_avatar()`, `get_worker_avatar_paths(uuid[])`; `get_public_worker_reputation` agrega `reviewer_avatar_path`.
+- Móvil: `src/modules/avatar/` (`avatar-model`, `avatar-service`, `pending-avatar`, `use-avatar-url`, `use-worker-avatars`, `UserAvatar`, `AvatarEditor`, `SignUpAvatarPicker`, `PendingAvatarUploader`). Usa `expo-image-picker` y `expo-image-manipulator` ya instalados; sin dependencias nuevas.

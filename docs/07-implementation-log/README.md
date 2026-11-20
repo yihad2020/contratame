@@ -30,3 +30,4 @@
 - `IMP-026-home-actionable-notification.md` — Aviso accionable único en Inicio, `quote_sent`, avisos de aprobación y destinos seguros ampliados.
 - `IMP-027-review-identity-choice.md` — Reseñas con nombre («Nombre I.») o anónimas, calculadas en PostgreSQL; contrato de moderación.
 - `IMP-028-customer-worker-perspective.md` — Modo cliente por defecto, modo trabajador solo para trabajadores aprobados y perspectiva única en Solicitudes y Mis trabajos.
+- `IMP-029-profile-avatar.md` — Foto de perfil en bucket privado con RLS, recorte y compresión, subida diferida desde el registro e iniciales de respaldo.

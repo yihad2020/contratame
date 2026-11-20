@@ -10,6 +10,8 @@ import { MarketplaceNav } from '@/components/ui/MarketplaceNav';
 import { Screen } from '@/components/ui/Screen';
 import { ErrorMessage, FeedbackMessage } from '@/components/ui/Typography';
 import { colors, radii, sizing, spacing, typography } from '@/constants/theme';
+import { useWorkerAvatarPaths } from '@/modules/avatar/use-worker-avatars';
+import { CategoryBannerCarousel } from '@/modules/marketplace/components/CategoryBannerCarousel';
 import { MarketplaceFilters } from '@/modules/marketplace/components/MarketplaceFilters';
 import { MarketplaceResultCard } from '@/modules/marketplace/components/MarketplaceResultCard';
 import { marketplaceFailureMessage } from '@/modules/marketplace/marketplace-errors';
@@ -40,6 +42,7 @@ export function ExploreScreen() {
   const [applied, setApplied] = useState<AppliedFilters>(initialFilters);
   const [categories, setCategories] = useState<MarketplaceCategory[]>([]);
   const [results, setResults] = useState<MarketplaceResult[]>([]);
+  const avatarPaths = useWorkerAvatarPaths(results.map((result) => result.worker_id));
   const [totalCount, setTotalCount] = useState(0);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [failure, setFailure] = useState<string | null>(null);
@@ -64,7 +67,7 @@ export function ExploreScreen() {
       setTotalCount((current) => next[0]?.total_count ?? (reset ? 0 : current));
     } catch (cause) {
       if (request !== requestRef.current) return;
-      const message = marketplaceFailureMessage(cause, 'No pudimos buscar profesionales. Inténtalo nuevamente.', 'search');
+      const message = marketplaceFailureMessage(cause, 'No pudimos buscar trabajadores. Inténtalo nuevamente.', 'search');
       if (reset) setFailure(message); else setPageFailure(message);
     } finally {
       if (request === requestRef.current) {
@@ -83,7 +86,7 @@ export function ExploreScreen() {
       })
       .catch((cause) => {
         if (request !== requestRef.current) return;
-        setFailure(marketplaceFailureMessage(cause, 'No pudimos buscar profesionales. Inténtalo nuevamente.', 'initial search'));
+        setFailure(marketplaceFailureMessage(cause, 'No pudimos buscar trabajadores. Inténtalo nuevamente.', 'initial search'));
       })
       .finally(() => {
         if (request === requestRef.current) setLoading(false);
@@ -143,7 +146,7 @@ export function ExploreScreen() {
         ...value,
         location: { latitude: current.coords.latitude, longitude: current.coords.longitude },
       }));
-      setLocationNotice('Ubicación lista. Aplicaremos el radio de atención de cada profesional; puedes agregar un límite en filtros.');
+      setLocationNotice('Ubicación lista. Aplicaremos el radio de atención de cada trabajador; puedes agregar un límite en filtros.');
     } catch (cause) {
       setLocationNotice(marketplaceFailureMessage(cause, 'No pudimos obtener tu ubicación. Puedes seguir explorando normalmente.', 'current location'));
     } finally {
@@ -153,12 +156,13 @@ export function ExploreScreen() {
   }
 
   const hasMore = results.length < totalCount;
+  const selectedCategory = categories.find((category) => category.id === applied.categoryId) ?? null;
 
   return (
     <Screen
       contentStyle={styles.screen}
       footer={<MarketplaceNav active="explore" />}
-      header={<MarketplaceHeader brand title="Explorar" subtitle="Encuentra profesionales aprobados para tu servicio." />}
+      header={<MarketplaceHeader brand title="Explorar" subtitle="Trabajadores aprobados cerca de ti" />}
     >
       <View style={styles.searchRow}>
         <View style={[styles.searchShell, errors.query && styles.searchError]}>
@@ -194,30 +198,21 @@ export function ExploreScreen() {
       <View style={styles.categories}>
         <Text style={styles.sectionTitle}>Categorías</Text>
         {categoryFailure ? <ErrorMessage>{categoryFailure}</ErrorMessage> : null}
-        <View style={styles.categoryWrap}>
-          {categories.map((category) => {
-            const selected = draft.categoryId === category.id;
-            return (
-              <Pressable key={category.id} accessibilityRole="button" accessibilityState={{ selected }} onPress={() => selectCategory(category.id)} style={[styles.categoryChip, selected && styles.categorySelected]}>
-                <Text style={[styles.categoryLabel, selected && styles.categoryLabelSelected]}>{category.name}</Text>
-              </Pressable>
-            );
-          })}
-        </View>
+        <CategoryBannerCarousel categories={categories} selectedCategoryId={draft.categoryId} onSelect={selectCategory} />
       </View>
       {filtersVisible ? <MarketplaceFilters draft={draft} errors={errors} busy={loading} onChange={setDraft} onApply={applyFilters} onClear={clearFilters} /> : null}
       <View style={styles.resultsHeader}>
         <View>
-          <Text style={styles.sectionTitle}>Profesionales</Text>
+          <Text style={styles.sectionTitle}>{selectedCategory ? `Trabajadores de ${selectedCategory.name}` : 'Trabajadores'}</Text>
           {!loading && !failure ? <Text style={styles.resultCount}>{totalCount} resultado{totalCount === 1 ? '' : 's'}</Text> : null}
         </View>
         <Pressable accessibilityLabel="Actualizar resultados" accessibilityRole="button" onPress={() => void loadPage(applied, 0, true)} style={({ pressed }) => [styles.refresh, pressed && styles.pressed]}><AppIcon name="refresh" color={colors.primary} size={sizing.iconMd} /></Pressable>
       </View>
-      {loading && results.length === 0 ? <View style={styles.loading}><ActivityIndicator color={colors.primary} /><Text style={styles.loadingText}>Buscando profesionales…</Text></View> : null}
+      {loading && results.length === 0 ? <View style={styles.loading}><ActivityIndicator color={colors.primary} /><Text style={styles.loadingText}>Buscando trabajadores…</Text></View> : null}
       {failure ? <View style={styles.state}><ErrorMessage>{failure}</ErrorMessage><AppButton label="Reintentar" onPress={() => void loadPage(applied, 0, true)} /></View> : null}
-      {!loading && !failure && results.length === 0 ? <View style={styles.empty}><Text style={styles.emptyTitle}>No encontramos profesionales con estos filtros.</Text><Text style={styles.emptyCopy}>Prueba otra categoría, zona o rango de precio.</Text><AppButton label="Limpiar filtros" variant="secondary" onPress={clearFilters} /></View> : null}
+      {!loading && !failure && results.length === 0 ? <View style={styles.empty}><Text style={styles.emptyTitle}>No encontramos trabajadores con estos filtros.</Text><Text style={styles.emptyCopy}>Prueba otra categoría, zona o rango de precio.</Text><AppButton label="Limpiar filtros" variant="secondary" onPress={clearFilters} /></View> : null}
       <View style={styles.resultList}>
-        {results.map((result) => <MarketplaceResultCard key={result.worker_id} result={result} onOpen={() => router.push({ pathname: '/(app)/worker/[workerId]', params: { workerId: result.worker_id } } as never)} />)}
+        {results.map((result) => <MarketplaceResultCard avatarPath={avatarPaths[result.worker_id]} key={result.worker_id} result={result} onOpen={() => router.push({ pathname: '/(app)/worker/[workerId]', params: { workerId: result.worker_id } } as never)} />)}
       </View>
       {pageFailure ? <View style={styles.state}><ErrorMessage>{pageFailure}</ErrorMessage><AppButton label="Reintentar página" variant="secondary" onPress={() => void loadPage(applied, results.length, false)} /></View> : null}
       {hasMore ? <AppButton label="Cargar más" variant="secondary" loading={loadingPage} onPress={() => void loadPage(applied, results.length, false)} /> : null}
@@ -237,12 +232,7 @@ const styles = StyleSheet.create({
   quickActions: { flexDirection: 'row', gap: spacing.sm },
   quickAction: { flex: 1 },
   categories: { gap: spacing.sm },
-  sectionTitle: { color: colors.navy, ...typography.section },
-  categoryWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  categoryChip: { minHeight: sizing.touchTarget, justifyContent: 'center', paddingHorizontal: spacing.md, borderRadius: radii.pill, borderWidth: 1, borderColor: colors.borderStrong, backgroundColor: colors.surface },
-  categorySelected: { backgroundColor: colors.primarySoft, borderColor: colors.primary },
-  categoryLabel: { color: colors.textSecondary, ...typography.label },
-  categoryLabelSelected: { color: colors.primary },
+  sectionTitle: { color: colors.textSecondary, ...typography.overline, textTransform: 'uppercase' },
   resultsHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   resultCount: { color: colors.textSecondary, ...typography.caption },
   refresh: { width: sizing.touchTarget, height: sizing.touchTarget, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primarySoft },
@@ -252,5 +242,5 @@ const styles = StyleSheet.create({
   empty: { gap: spacing.md, padding: spacing.xl, borderWidth: 1, borderColor: colors.border, borderRadius: radii.xl, backgroundColor: colors.surface, alignItems: 'stretch' },
   emptyTitle: { color: colors.text, textAlign: 'center', ...typography.section },
   emptyCopy: { color: colors.textSecondary, textAlign: 'center', ...typography.body },
-  resultList: { gap: spacing.md },
+  resultList: { borderTopWidth: 2, borderTopColor: colors.ink },
 });
