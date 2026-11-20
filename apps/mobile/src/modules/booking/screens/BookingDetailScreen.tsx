@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import { AppButton } from '@/components/ui/AppButton';
+import { AppIcon } from '@/components/ui/AppIcon';
 import { MarketplaceHeader } from '@/components/ui/MarketplaceHeader';
 import { MarketplaceNav } from '@/components/ui/MarketplaceNav';
 import { Screen } from '@/components/ui/Screen';
@@ -96,7 +97,7 @@ function ReadyBooking({ detail, review, onChanged }: { detail: BookingDetail; re
           <View style={styles.headingCopy}>
             <Text style={styles.title}>{detail.service_title}</Text>
             <Text style={styles.counterpart}>
-              {detail.perspective === 'customer' ? 'Profesional' : 'Cliente'}: {counterpart}
+              {detail.perspective === 'customer' ? 'Trabajador' : 'Cliente'}: {counterpart}
             </Text>
           </View>
           <StatusBadge label={bookingStatusLabels[detail.booking_status]} tone={statusTone(detail.booking_status)} />
@@ -109,10 +110,11 @@ function ReadyBooking({ detail, review, onChanged }: { detail: BookingDetail; re
         <DetailRow label="Descripción de la solicitud" value={detail.job_description} />
         <DetailRow label="Zona" value={detail.job_area_label} />
         <DetailRow label="Dirección exacta privada" value={detail.address_text ?? 'No indicada'} />
-        <DetailRow label="Coordenadas privadas" value={`${detail.exact_latitude.toFixed(5)}, ${detail.exact_longitude.toFixed(5)}`} />
+        <DetailRow label="Ubicación exacta" value="Compartida de forma privada entre los participantes" />
       </DetailSection>
 
       <DetailSection title="Estado del servicio">
+        <BookingProgress status={detail.booking_status} />
         <DetailRow label="Inicio real" value={detail.started_at ? formatBookingDateTime(detail.started_at) : 'Pendiente'} />
         <DetailRow label="Finalización solicitada" value={detail.completion_requested_at ? formatBookingDateTime(detail.completion_requested_at) : 'Pendiente'} />
         <DetailRow label="Finalización confirmada" value={detail.completed_at ? formatBookingDateTime(detail.completed_at) : 'Pendiente'} />
@@ -133,12 +135,12 @@ function ReadyBooking({ detail, review, onChanged }: { detail: BookingDetail; re
 
       {review ? (
         <DetailSection title="Reseña del servicio">
-          <ReviewCard review={review} />
+          <ReviewCard review={review} variant={detail.perspective === 'customer' ? 'own' : 'participant'} />
           <FeedbackMessage tone="info">La reseña enviada es de solo lectura.</FeedbackMessage>
         </DetailSection>
       ) : canCreateBookingReview(detail.perspective, detail.booking_status, review) ? (
         <DetailSection title="Reseña del servicio">
-          <Text style={styles.value}>Tu experiencia ayuda a construir una reputación real del profesional.</Text>
+          <Text style={styles.value}>Tu experiencia ayuda a construir una reputación real del trabajador.</Text>
           <AppButton
             label="Calificar servicio"
             icon="edit"
@@ -153,6 +155,31 @@ function ReadyBooking({ detail, review, onChanged }: { detail: BookingDetail; re
         onPress={() => router.push({ pathname: '/(app)/booking/[bookingId]/report', params: { bookingId: detail.booking_id } } as never)}
       />
     </>
+  );
+}
+
+const lifecycle: BookingStatus[] = ['scheduled', 'in_progress', 'completion_pending', 'completed'];
+
+function BookingProgress({ status }: { status: BookingStatus }) {
+  if (status === 'cancelled') return <FeedbackMessage tone="info">Esta contratación fue cancelada.</FeedbackMessage>;
+  const currentIndex = lifecycle.indexOf(status);
+  return (
+    <View accessibilityLabel={`Progreso: ${bookingStatusLabels[status]}`} style={styles.progress}>
+      {lifecycle.map((step, index) => {
+        const reached = index <= currentIndex;
+        return (
+          <View key={step} style={styles.progressItem}>
+            <View style={styles.progressRail}>
+              <View style={[styles.progressMarker, reached && styles.progressMarkerReached]}>
+                {reached ? <AppIcon name="check" color={colors.white} size={14} /> : <Text style={styles.progressNumber}>{index + 1}</Text>}
+              </View>
+              {index < lifecycle.length - 1 ? <View style={[styles.progressLine, index < currentIndex && styles.progressLineReached]} /> : null}
+            </View>
+            <Text style={[styles.progressLabel, reached && styles.progressLabelReached]}>{bookingStatusLabels[step]}</Text>
+          </View>
+        );
+      })}
+    </View>
   );
 }
 
@@ -216,9 +243,10 @@ function actionHelp(action: BookingAction) {
   return 'Confirma únicamente cuando el trabajo acordado esté finalizado.';
 }
 
-function statusTone(status: BookingStatus): 'success' | 'warning' | 'danger' {
+function statusTone(status: BookingStatus): 'success' | 'warning' | 'danger' | 'info' {
   if (status === 'completed') return 'success';
   if (status === 'cancelled') return 'danger';
+  if (status === 'in_progress' || status === 'completion_pending') return 'info';
   return 'warning';
 }
 
@@ -226,19 +254,29 @@ const styles = StyleSheet.create({
   screen: { gap: spacing.lg, paddingTop: spacing.xl },
   state: { minHeight: 260, gap: spacing.md, justifyContent: 'center', padding: spacing.xl, borderWidth: 1, borderColor: colors.border, borderRadius: radii.xl, backgroundColor: colors.surface },
   muted: { color: colors.textSecondary, textAlign: 'center', ...typography.body },
-  hero: { gap: spacing.md, padding: spacing.lg, borderWidth: 1, borderColor: colors.border, borderRadius: radii.xl, backgroundColor: colors.surface },
+  hero: { gap: spacing.md, paddingHorizontal: spacing.xs, paddingBottom: spacing.lg, borderBottomWidth: 1, borderColor: colors.border, backgroundColor: colors.transparent },
   headingRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
   headingCopy: { flex: 1, gap: spacing.xs },
   title: { color: colors.navy, ...typography.title },
   counterpart: { color: colors.primary, ...typography.label },
   price: { color: colors.success, ...typography.title },
   schedule: { color: colors.text, ...typography.bodyStrong },
-  section: { gap: spacing.md, padding: spacing.lg, borderWidth: 1, borderColor: colors.border, borderRadius: radii.xl, backgroundColor: colors.surface },
+  section: { gap: spacing.md, paddingHorizontal: spacing.xs, paddingTop: spacing.md, paddingBottom: spacing.lg, borderTopWidth: 2, borderTopColor: colors.ink, backgroundColor: colors.transparent },
   sectionTitle: { color: colors.navy, ...typography.section },
   row: { gap: spacing.xs, paddingTop: spacing.md, borderTopWidth: 1, borderTopColor: colors.border },
   label: { color: colors.textSecondary, ...typography.caption },
   value: { color: colors.text, ...typography.bodyStrong },
   action: { gap: spacing.md, paddingTop: spacing.sm },
+  progress: { flexDirection: 'row', paddingBottom: spacing.sm },
+  progressItem: { flex: 1, alignItems: 'center', gap: spacing.sm },
+  progressRail: { width: '100%', flexDirection: 'row', alignItems: 'center' },
+  progressMarker: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center', borderRadius: radii.pill, borderWidth: 1, borderColor: colors.borderStrong, backgroundColor: colors.surface },
+  progressMarkerReached: { borderColor: colors.primary, backgroundColor: colors.primary },
+  progressLine: { flex: 1, height: 2, backgroundColor: colors.border },
+  progressLineReached: { backgroundColor: colors.primary },
+  progressNumber: { color: colors.textSecondary, ...typography.caption, fontWeight: '700' },
+  progressLabel: { minHeight: 36, color: colors.textSecondary, textAlign: 'center', fontSize: 11, lineHeight: 16, fontWeight: '600' },
+  progressLabelReached: { color: colors.primary },
   historyItem: { flexDirection: 'row', gap: spacing.md, paddingVertical: spacing.sm },
   historyMarker: { width: 10, height: 10, marginTop: 5, borderRadius: radii.pill, backgroundColor: colors.primary },
   historyCopy: { flex: 1, gap: spacing.xs },

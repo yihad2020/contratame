@@ -7,7 +7,7 @@ select plan(60);
 
 -- Frozen entity and controlled contracts.
 select has_table('public', 'reviews', 'reviews table materializes the frozen entity');
-select columns_are('public', 'reviews', array['id','booking_id','rating','comment','created_at','updated_at'],
+select columns_are('public', 'reviews', array['id','booking_id','rating','comment','created_at','updated_at','is_anonymous'],
   'reviews contains exactly the frozen columns');
 select col_type_is('public', 'reviews', 'rating', 'smallint', 'rating uses the frozen smallint type');
 select col_type_is('public', 'reviews', 'comment', 'text', 'comment uses nullable text without an invented length limit');
@@ -18,26 +18,26 @@ select ok(exists (select 1 from pg_constraint where conrelid = 'public.reviews':
     and contype = 'c' and conname = 'reviews_rating_check'),
   'database check enforces the 1 to 5 scale');
 select ok((select relrowsecurity from pg_class where oid = 'public.reviews'::regclass), 'reviews has RLS enabled');
-select ok(to_regprocedure('public.create_booking_review(uuid,smallint,text)') is not null
+select ok(to_regprocedure('public.create_booking_review(uuid,smallint,text,boolean)') is not null
     and to_regprocedure('public.get_my_booking_review(uuid)') is not null
     and to_regprocedure('public.get_public_worker_reputation(uuid,integer,integer)') is not null,
   'all MOD-09 RPCs exist');
 select ok((select bool_and(prosecdef) from pg_proc where oid in (
-    'public.create_booking_review(uuid,smallint,text)'::regprocedure,
+    'public.create_booking_review(uuid,smallint,text,boolean)'::regprocedure,
     'public.get_my_booking_review(uuid)'::regprocedure,
     'public.get_public_worker_reputation(uuid,integer,integer)'::regprocedure
   )), 'all MOD-09 RPCs are SECURITY DEFINER');
 select is((select count(*)::integer from pg_proc procedure, unnest(procedure.proconfig) setting
     where procedure.oid in (
-      'public.create_booking_review(uuid,smallint,text)'::regprocedure,
+      'public.create_booking_review(uuid,smallint,text,boolean)'::regprocedure,
       'public.get_my_booking_review(uuid)'::regprocedure,
       'public.get_public_worker_reputation(uuid,integer,integer)'::regprocedure
     ) and setting = 'search_path=""'), 3, 'all MOD-09 RPCs pin an empty search_path');
-select ok(has_function_privilege('authenticated', 'public.create_booking_review(uuid,smallint,text)', 'EXECUTE')
+select ok(has_function_privilege('authenticated', 'public.create_booking_review(uuid,smallint,text,boolean)', 'EXECUTE')
     and has_function_privilege('authenticated', 'public.get_my_booking_review(uuid)', 'EXECUTE')
     and has_function_privilege('authenticated', 'public.get_public_worker_reputation(uuid,integer,integer)', 'EXECUTE'),
   'authenticated may execute only the controlled review contracts');
-select ok(not has_function_privilege('anon', 'public.create_booking_review(uuid,smallint,text)', 'EXECUTE')
+select ok(not has_function_privilege('anon', 'public.create_booking_review(uuid,smallint,text,boolean)', 'EXECUTE')
     and not has_function_privilege('anon', 'public.get_my_booking_review(uuid)', 'EXECUTE')
     and not has_function_privilege('anon', 'public.get_public_worker_reputation(uuid,integer,integer)', 'EXECUTE'),
   'anonymous clients cannot execute review contracts');
@@ -50,10 +50,10 @@ select ok(exists (select 1 from pg_trigger where tgrelid = 'public.reviews'::reg
   'submitted reviews have a database immutability trigger');
 select ok(not exists (
   select 1 from pg_proc procedure, unnest(procedure.proargnames) argument_name
-  where procedure.oid = 'public.create_booking_review(uuid,smallint,text)'::regprocedure
+  where procedure.oid = 'public.create_booking_review(uuid,smallint,text,boolean)'::regprocedure
     and argument_name in ('p_customer_id','p_worker_id','p_status','p_completed_at')
 ), 'create signature accepts no actor worker or completion state');
-select ok(position('FOR UPDATE' in upper(pg_get_functiondef('public.create_booking_review(uuid,smallint,text)'::regprocedure))) > 0,
+select ok(position('FOR UPDATE' in upper(pg_get_functiondef('public.create_booking_review(uuid,smallint,text,boolean)'::regprocedure))) > 0,
   'review creation locks the booking before validation and insert');
 
 -- Confirmed customers, inactive identities and two workers.

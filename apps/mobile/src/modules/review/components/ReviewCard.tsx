@@ -1,10 +1,20 @@
 import { StyleSheet, Text, View } from 'react-native';
 
-import { colors, radii, spacing, typography } from '@/constants/theme';
+import { colors, spacing, typography } from '@/constants/theme';
 import { formatRating, formatReviewDate } from '@/modules/review/review-model';
-import type { PublicReview } from '@/modules/review/types';
+import type { BookingReview, PublicReview } from '@/modules/review/types';
 
-export function ReviewCard({ review }: { review: PublicReview }) {
+type Props =
+  | { review: PublicReview; variant?: 'public' }
+  | { review: BookingReview; variant: 'own' | 'participant' };
+
+export function ReviewCard(props: Props) {
+  const { review } = props;
+  const identity = 'reviewer_display_name' in review
+    ? review.reviewer_display_name
+    : props.variant === 'own'
+      ? review.is_anonymous ? 'Publicada como «Usuario anónimo»' : 'Publicada con tu nombre'
+      : null;
   return (
     <View style={styles.card}>
       <View style={styles.header}>
@@ -13,15 +23,17 @@ export function ReviewCard({ review }: { review: PublicReview }) {
         </Text>
         <Text style={styles.date}>{formatReviewDate(review.created_at)}</Text>
       </View>
+      {identity ? <Text style={styles.identity}>{identity}</Text> : null}
       <Text style={styles.comment}>{review.comment ?? 'Sin comentario.'}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { gap: spacing.sm, padding: spacing.md, borderWidth: 1, borderColor: colors.border, borderRadius: radii.lg, backgroundColor: colors.surfaceMuted },
+  card: { gap: spacing.sm, paddingHorizontal: spacing.xs, paddingVertical: spacing.md, borderBottomWidth: 1, borderColor: colors.border, backgroundColor: colors.transparent },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm },
   stars: { color: colors.warning, ...typography.bodyStrong },
   date: { color: colors.textSecondary, ...typography.caption },
+  identity: { color: colors.navy, ...typography.label },
   comment: { color: colors.text, ...typography.body },
 });

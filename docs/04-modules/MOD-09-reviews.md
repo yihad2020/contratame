@@ -46,3 +46,10 @@ Edición/eliminación, respuestas, fotos, múltiples categorías, votos útiles,
 La migración se aplicó mediante reset local junto con MOD-01..08. Las nueve suites pgTAP aprobaron **537 aserciones** y MOD-09 aprobó **60/60**. TypeScript, ESLint, Jest (**11 suites / 130 pruebas**), Expo Doctor (**21/21**), verificación de dependencias Expo, export web, lint de esquemas y `git diff --check` aprobaron.
 
 El dry-run del proyecto vinculado lista únicamente `20261001020000_mod09_reviews.sql` y no realizó cambios remotos. La verificación manual Android/Supabase real permanece diferida.
+
+## Ampliación IMP-027 — Identidad de la reseña
+
+- Formulario: selector «Mostrar mi nombre» / «Publicar como anónimo» con explicación breve; predeterminado con nombre.
+- `ReviewCard` muestra `reviewer_display_name` en el perfil público; al autor le indica cómo se publicó.
+- Contratos: `create_booking_review(uuid, smallint, text, boolean)`, `get_my_booking_review` (+`is_anonymous`), `get_public_worker_reputation` (+`reviewer_display_name`, `is_anonymous`), `get_admin_review_identity(uuid)`.
+- Ver `ADR-002`.

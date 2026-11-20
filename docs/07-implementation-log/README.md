@@ -28,3 +28,4 @@
 - `IMP-024-business-model-verification-premium.md` — Formaliza verificación gratuita, Premium v2 a Bs 50 mensuales y retiro futuro del módulo histórico de certificación pagada.
 - `IMP-025-free-worker-verification.md` — Verificación gratuita del trabajador derivada de la aprobación; retiro de la certificación pagada de la interfaz y cierre no destructivo de `certification_memberships`.
 - `IMP-026-home-actionable-notification.md` — Aviso accionable único en Inicio, `quote_sent`, avisos de aprobación y destinos seguros ampliados.
+- `IMP-027-review-identity-choice.md` — Reseñas con nombre («Nombre I.») o anónimas, calculadas en PostgreSQL; contrato de moderación.
