@@ -12,6 +12,8 @@ import { colors, radii, spacing, typography } from '@/constants/theme';
 import { useAuth } from '@/modules/auth/auth-context';
 import { HomeAttentionBanner } from '@/modules/notification/components/HomeAttentionBanner';
 import { useHomeAttention } from '@/modules/notification/use-home-attention';
+import { PerspectiveSwitch } from '@/modules/perspective/components/PerspectiveSwitch';
+import { usePerspective } from '@/modules/perspective/perspective-context';
 import type { WorkerProfile } from '@/modules/worker/types';
 import { workerFailureMessage } from '@/modules/worker/worker-errors';
 import { getWorkerCardCopy } from '@/modules/worker/validation';
@@ -24,7 +26,8 @@ export default function HomeScreen() {
   const [workerLoadError, setWorkerLoadError] = useState<string | null>(null);
   const [startingWorker, setStartingWorker] = useState(false);
   const startingWorkerRef = useRef(false);
-  const attention = useHomeAttention(user?.id ?? null);
+  const { perspective, refreshEligibility } = usePerspective();
+  const attention = useHomeAttention(user?.id ?? null, perspective);
 
   useFocusEffect(useCallback(() => {
     let active = true;
@@ -34,8 +37,9 @@ export default function HomeScreen() {
       .then((result) => { if (active) setWorker(result); })
       .catch((cause) => { if (active) setWorkerLoadError(workerFailureMessage(cause, 'No se pudo consultar tu perfil laboral. Toca la tarjeta para reintentar.', 'load worker status')); })
       .finally(() => { if (active) setWorkerLoading(false); });
+    void refreshEligibility();
     return () => { active = false; };
-  }, []));
+  }, [refreshEligibility]));
 
   const workerCopy = getWorkerCardCopy(worker?.approval_status ?? null);
 
@@ -67,6 +71,7 @@ export default function HomeScreen() {
         title={`Hola, ${profile?.first_name ?? 'bienvenido'}.`}
         subtitle="¿Qué arreglamos hoy?"
       />}>
+      <PerspectiveSwitch />
       <HomeAttentionBanner
         attention={attention.attention}
         failure={attention.failure}

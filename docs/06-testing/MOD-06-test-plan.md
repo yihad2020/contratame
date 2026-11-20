@@ -102,3 +102,17 @@ Reset, las seis suites pgTAP, TypeScript, lint, Jest, Expo Doctor, alineación, 
 | Supabase real / Android | No ejecutado; diferido a validación de integración y dispositivo. |
 
 La implementación no se marca como validada remotamente mientras el dry-run y las comprobaciones reales permanezcan pendientes.
+
+## Ampliación IMP-028 — Perspectiva (TEST-560..TEST-579)
+
+| ID | Caso | Tipo | Estado |
+| --- | --- | --- | --- |
+| TEST-560..TEST-563 | Contrato de elegibilidad: existe, SECURITY DEFINER, sin EXECUTE para anon, sin argumentos del cliente | pgTAP | Escrito, NO EJECUTADO |
+| TEST-564..TEST-566 | Cliente sin perfil laboral: no elegible; ve sus solicitudes enviadas; bandeja de trabajador vacía | pgTAP | Escrito, NO EJECUTADO |
+| TEST-567..TEST-571 | Aprobado elegible con su propio worker_id; borrador, pendiente y rechazado no elegibles | pgTAP | Escrito, NO EJECUTADO |
+| TEST-572..TEST-573 | Trabajador aprobado: ve lo recibido solo en modo trabajador | pgTAP | Escrito, NO EJECUTADO |
+| TEST-574..TEST-577 | Trabajador suspendido pierde elegibilidad, bandeja y trabajos de trabajador; cuenta suspendida no consulta elegibilidad | pgTAP | Escrito, NO EJECUTADO |
+| TEST-578 | `perspective-model.test.ts`: modo cliente por defecto, preferencia sin elegibilidad, filas mal formadas, textos sin términos prohibidos | Jest | Pasa |
+| TEST-579 | `perspective-context.test.tsx`: cliente, trabajador aprobado, no aprobado con preferencia guardada, error de red, revalidación en primer plano tras suspensión, selector solo para aprobados | Jest | Pasa |
+
+Pruebas manuales pendientes: cambio de modo en un dispositivo real, enlace a un aviso de trabajador estando en modo cliente, suspensión del perfil laboral con la app abierta.

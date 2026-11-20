@@ -178,3 +178,16 @@ MOD-06 deberá reconocer exclusivamente `pending`, `quoted`, `accepted`, `reject
 ## 4. Fuera de alcance y pendientes preservados
 
 Quedan fuera cotizaciones/revisiones y aceptación, booking y ciclo de trabajo, cancelación, reseñas, chat/mensajes, UI o push de notificaciones, favoritos, certificación y pagos. Permanecen pendientes la política de cancelaciones, disputas, no-show, retención y proveedor de push. El modelo no contiene una prohibición de auto-contratación; MOD-06 no inventa una. Tampoco existe una operación administrativa aprobada para leer ubicaciones exactas de solicitudes, por lo que no se agrega.
+
+## Ampliación IMP-028 — Perspectiva cliente / trabajador (2026-11-21)
+
+| ID | Requisito | Prioridad |
+| --- | --- | --- |
+| RF-146 | Toda cuenta usa la app en modo cliente por defecto. El modo trabajador solo está disponible si PostgreSQL informa, mediante `get_my_worker_mode_eligibility()`, una cuenta activa y confirmada con perfil laboral `approved`. Una preferencia guardada en el dispositivo nunca concede el modo trabajador por sí sola. | Alta |
+| RF-147 | Los trabajadores aprobados tienen un único selector intencional de modo en Inicio, con el modo actual visible. «Necesito un servicio» sigue siempre visible y destacado, también en modo trabajador. | Alta |
+| RF-148 | Solicitudes y Mis trabajos muestran una sola perspectiva a la vez, la del modo actual; se retira el par de pestañas «Como cliente / Como trabajador». En modo trabajador se listan solo las solicitudes y trabajos del perfil laboral aprobado del usuario autenticado. | Alta |
+| RF-149 | El modo elegido se recuerda localmente por cuenta, pero se revalida al iniciar la sesión, al volver a Inicio y al volver la app a primer plano. Si la elegibilidad falla, es desconocida o se revoca (rechazo, suspensión, cuenta suspendida), la app vuelve al modo cliente. | Alta |
+| RF-150 | Los enlaces a detalles (avisos, enlaces directos) se resuelven en el servidor según la participación real del usuario: el detalle muestra la perspectiva autorizada o falla de forma segura con el mensaje genérico existente. | Media |
+| RNF-090 | La rama `worker` de `list_my_service_requests` y `list_my_bookings` exige `private.is_current_user_eligible_worker()`; manipular el estado local no da acceso a la bandeja de trabajador. | Alta |
+
+Decisión conservadora: las RPC de detalle y de acción siguen autorizando por participación, para que un trabajador suspendido pueda abrir por enlace un trabajo en curso que ya aceptó, sin recuperar la bandeja de trabajador.

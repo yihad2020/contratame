@@ -10,6 +10,8 @@ import { Screen } from '@/components/ui/Screen';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { ErrorMessage } from '@/components/ui/Typography';
 import { colors, radii, sizing, spacing, typography } from '@/constants/theme';
+import { usePerspective } from '@/modules/perspective/perspective-context';
+import { perspectiveCopy } from '@/modules/perspective/perspective-model';
 import { bookingFailureMessage } from '@/modules/booking/booking-errors';
 import {
   bookingStatusLabels,
@@ -22,7 +24,8 @@ import type { BookingListItem, BookingStatus } from '@/modules/booking/types';
 import type { ServiceRequestPerspective } from '@/modules/service-request/types';
 
 export function BookingsScreen() {
-  const [perspective, setPerspective] = useState<ServiceRequestPerspective>('customer');
+  const { perspective, canUseWorkerMode } = usePerspective();
+  const loadedPerspectiveRef = useRef<ServiceRequestPerspective | null>(null);
   const [items, setItems] = useState<BookingListItem[]>([]);
   const [totalCount, setTotalCount] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -33,7 +36,16 @@ export function BookingsScreen() {
 
   const load = useCallback(async (currentPerspective: ServiceRequestPerspective, offset: number, reset: boolean) => {
     const request = ++requestRef.current;
-    if (reset) { setLoading(true); setFailure(null); } else { setLoadingPage(true); setPageFailure(null); }
+    if (reset) {
+      setLoading(true);
+      setFailure(null);
+      if (loadedPerspectiveRef.current !== currentPerspective) {
+        loadedPerspectiveRef.current = currentPerspective;
+        setItems([]);
+        setTotalCount(0);
+        setPageFailure(null);
+      }
+    } else { setLoadingPage(true); setPageFailure(null); }
     try {
       const next = await listMyBookings(currentPerspective, offset);
       if (request !== requestRef.current) return;
@@ -55,26 +67,20 @@ export function BookingsScreen() {
     return () => { requestRef.current += 1; };
   }, [load, perspective]));
 
-  function changePerspective(next: ServiceRequestPerspective) {
-    if (next === perspective) return;
-    setPerspective(next);
-    setItems([]);
-    setTotalCount(0);
-    setFailure(null);
-    setPageFailure(null);
-  }
-
   const hasMore = items.length < totalCount;
   return (
     <Screen
       contentStyle={styles.screen}
       footer={<MarketplaceNav active="requests" />}
-      header={<MarketplaceHeader back={() => router.back()} eyebrow="SOLICITUDES" title="Mis trabajos" subtitle="Contrataciones programadas y su estado actual." />}
+      header={<MarketplaceHeader back={() => router.back()} eyebrow="SOLICITUDES" title="Mis trabajos" subtitle={perspectiveCopy[perspective].bookingsSubtitle} />}
     >
-      <View accessibilityRole="tablist" style={styles.switcher}>
-        <PerspectiveButton active={perspective === 'customer'} label="Como cliente" onPress={() => changePerspective('customer')} />
-        <PerspectiveButton active={perspective === 'worker'} label="Como profesional" onPress={() => changePerspective('worker')} />
-      </View>
+      {canUseWorkerMode ? (
+        <View accessibilityLabel={`${perspectiveCopy[perspective].label}. Cambia el modo desde Inicio.`} style={styles.modeRow}>
+          <AppIcon name={perspective === 'worker' ? 'briefcase' : 'account'} color={colors.primary} size={sizing.iconSm} />
+          <Text style={styles.modeLabel}>{perspectiveCopy[perspective].label}</Text>
+          <Text style={styles.modeHint}>Cambia el modo desde Inicio.</Text>
+        </View>
+      ) : null}
       {!loading && !failure ? <Text style={styles.count}>{totalCount} trabajo{totalCount === 1 ? '' : 's'}</Text> : null}
       {loading && items.length === 0 ? <View style={styles.loading}><ActivityIndicator color={colors.primary} /><Text style={styles.muted}>Cargando trabajos…</Text></View> : null}
       {failure ? <View style={styles.feedback}><ErrorMessage>{failure}</ErrorMessage><AppButton label="Reintentar" onPress={() => void load(perspective, 0, true)} /></View> : null}
@@ -92,13 +98,6 @@ export function BookingsScreen() {
   );
 }
 
-function PerspectiveButton({ active, label, onPress }: { active: boolean; label: string; onPress: () => void }) {
-  return (
-    <Pressable accessibilityRole="tab" accessibilityState={{ selected: active }} onPress={onPress} style={[styles.switchButton, active && styles.switchActive]}>
-      <Text style={[styles.switchLabel, active && styles.switchLabelActive]}>{label}</Text>
-    </Pressable>
-  );
-}
 
 function BookingCard({ item }: { item: BookingListItem }) {
   return (
@@ -110,7 +109,7 @@ function BookingCard({ item }: { item: BookingListItem }) {
       <View style={styles.cardTop}>
         <View style={styles.cardCopy}>
           <Text style={styles.service}>{item.service_title}</Text>
-          <Text style={styles.counterpart}>{item.perspective === 'customer' ? 'Profesional' : 'Cliente'}: {item.counterpart_display_name}</Text>
+          <Text style={styles.counterpart}>{item.perspective === 'customer' ? 'Trabajador' : 'Cliente'}: {item.counterpart_display_name}</Text>
         </View>
         <StatusBadge label={bookingStatusLabels[item.booking_status]} tone={statusTone(item.booking_status)} />
       </View>
@@ -129,11 +128,9 @@ function statusTone(status: BookingStatus): 'success' | 'warning' | 'danger' {
 
 const styles = StyleSheet.create({
   screen: { gap: spacing.lg, paddingTop: spacing.xl },
-  switcher: { flexDirection: 'row', padding: spacing.xs, borderRadius: radii.lg, backgroundColor: colors.surfaceMuted },
-  switchButton: { flex: 1, minHeight: sizing.touchTarget, alignItems: 'center', justifyContent: 'center', borderRadius: radii.md },
-  switchActive: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
-  switchLabel: { color: colors.textSecondary, ...typography.label },
-  switchLabelActive: { color: colors.primary },
+  modeRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radii.lg, backgroundColor: colors.primarySoft },
+  modeLabel: { color: colors.primary, ...typography.label, fontWeight: '700' },
+  modeHint: { color: colors.textSecondary, ...typography.caption },
   count: { color: colors.textSecondary, ...typography.caption },
   loading: { minHeight: 180, alignItems: 'center', justifyContent: 'center', gap: spacing.md },
   feedback: { gap: spacing.md },
@@ -142,7 +139,7 @@ const styles = StyleSheet.create({
   emptyTitle: { color: colors.navy, textAlign: 'center', ...typography.title },
   muted: { color: colors.textSecondary, textAlign: 'center', ...typography.body },
   list: { gap: spacing.md },
-  card: { gap: spacing.md, padding: spacing.lg, borderWidth: 1, borderColor: colors.border, borderRadius: radii.xl, backgroundColor: colors.surface },
+  card: { gap: spacing.md, paddingHorizontal: spacing.xs, paddingVertical: spacing.lg, borderBottomWidth: 1, borderColor: colors.border, backgroundColor: colors.transparent },
   pressed: { opacity: 0.76 },
   cardTop: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
   cardCopy: { flex: 1, gap: spacing.xs },
