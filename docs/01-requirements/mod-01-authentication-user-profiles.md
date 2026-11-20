@@ -167,3 +167,18 @@ La conveniencia local no debilitará la protección de credenciales. **Aceptaci�
 | RF-176 | «Usar correo y contraseña» cierra la sesión local sin desactivar la biometría; la preferencia queda preseleccionada al iniciar sesión. | Media |
 | RNF-097 | Valores del llavero que sobreviven a una reinstalación (iOS) se detectan con un marcador en AsyncStorage y se borran; un valor de sesión cifrado corrupto o sin clave se elimina y se trata como «sin sesión». | Alta |
 | RNF-098 | La contraseña nunca se almacena; la biometría solo protege la apertura local de una sesión válida y no reemplaza RLS ni el estado de cuenta. | Alta |
+
+## Ampliación IMP-032 — Registro por pasos y aceptación versionada (2026-11-21)
+
+| ID | Requisito | Prioridad |
+| --- | --- | --- |
+| RF-177 | El registro sigue los pasos Bienvenida → Datos de acceso → Información personal → Foto de perfil → Seguridad y aceptación → Creando tu cuenta → Cuenta creada, con indicador «Paso n de 4». | Alta |
+| RF-178 | «Continuar» valida solo el paso actual; «Atrás» (y el botón atrás de Android) vuelve al paso anterior conservando todos los valores. Desde «Creando tu cuenta» y «Cuenta creada» no se retrocede. | Alta |
+| RF-179 | La bienvenida explica que toda cuenta comienza como cliente y que el perfil laboral se crea después desde Mi perfil; no hay selección de rol. | Alta |
+| RF-180 | Términos y Política de privacidad están enlazados en la bienvenida y en «Seguridad y aceptación»; «Crear cuenta» exige marcar la aceptación. | Alta |
+| RF-181 | Un solo envío aunque se toque varias veces; mientras se crea la cuenta se muestra «Creando tu cuenta». | Alta |
+| RF-182 | Un correo ya registrado (usuario sin identidades) o un error del servidor devuelve al paso que puede corregirlo con un mensaje claro, sin perder datos. | Alta |
+| RF-183 | «Cuenta creada» indica el correo de confirmación y continúa a la verificación. | Media |
+| RF-184 | La aceptación se registra en el servidor (`legal_acceptances`) con la versión de cada documento y la hora del servidor, desde los metadatos del alta; `accept_current_legal_documents` permite aceptar versiones nuevas desde la app. | Alta |
+| RNF-099 | Las aceptaciones son inmutables, sin acceso directo a tablas, con RPC `SECURITY DEFINER`, `search_path = ''`, `auth.uid()` y cuenta activa; solo se registran versiones conocidas en `legal_document_versions`. | Alta |
+| RNF-100 | El alta nunca se bloquea por metadatos de aceptación ausentes o inválidos (clientes antiguos); simplemente no se registra aceptación. | Media |

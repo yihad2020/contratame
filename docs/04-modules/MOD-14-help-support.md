@@ -43,6 +43,10 @@ notifications ← support_ticket_updated (related support_ticket)
 
 `/support` y `/support/[ticketId]`, acción de servidor `updateSupportTicket` con `requireAdmin` y validación espejo (`lib/support-model.ts`); PostgreSQL es la autoridad.
 
-## 5. Pendientes
+## 5. Aceptación
+
+La versión de `legal-config.ts` se registra al crear la cuenta (`legal_acceptances`, IMP-032).
+
+## 6. Pendientes
 
 Valores legales (ver `legal-config.ts`), revisión legal de los borradores, adjuntos (no incluidos), número de ambulancias y canal del VDDUC sin verificar.

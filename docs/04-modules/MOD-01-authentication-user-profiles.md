@@ -127,3 +127,10 @@ Permanecen pendientes solo los comportamientos enumerados en la sección 4 del d
 
 - Migración `20261121040000_profile_avatars.sql`: bucket privado `avatars` (2 MB, JPEG/PNG/WebP); `private.avatar_path_pattern`, `private.can_read_avatar_object`; políticas `avatars_objects_select_allowed`, `avatars_objects_insert_owner`, `avatars_objects_delete_owner_unused`; RPC `set_my_avatar(text)`, `clear_my_avatar()`, `get_worker_avatar_paths(uuid[])`; `get_public_worker_reputation` agrega `reviewer_avatar_path`.
 - Móvil: `src/modules/avatar/` (`avatar-model`, `avatar-service`, `pending-avatar`, `use-avatar-url`, `use-worker-avatars`, `UserAvatar`, `AvatarEditor`, `SignUpAvatarPicker`, `PendingAvatarUploader`). Usa `expo-image-picker` y `expo-image-manipulator` ya instalados; sin dependencias nuevas.
+
+## Ampliación IMP-032 — Registro por pasos y aceptación versionada (RF-177..RF-184)
+
+- `src/modules/auth/sign-up/sign-up-flow.ts` (pasos, validación por paso, destino de errores) y `SignUpWizard.tsx`; `app/(auth)/sign-up.tsx` solo lo monta.
+- `signUp(input, { legal, deferVerification })` envía `legal_acceptance` en los metadatos y detecta correos ya registrados; `finishSignUp()` pasa a la verificación desde «Cuenta creada».
+- Migración `20261121060000_legal_consent.sql`: `legal_document_versions` (semilla `2026-11-21-borrador`), `legal_acceptances` inmutable, trigger `on_auth_user_created_legal_acceptance`, RPC `get_my_legal_acceptance_status` y `accept_current_legal_documents`. Prueba `legal_consent.test.sql` (plan 16) escrita, NO EJECUTADA.
+- `src/modules/legal/legal-service.ts` expone el estado y la aceptación en la app; la pantalla de re-aceptación cuando cambie una versión queda pendiente.

@@ -35,9 +35,18 @@ type AuthContextValue = {
   signIn(email: string, password: string, options?: { rememberAccess: boolean; enableBiometrics: boolean }): Promise<void>;
   confirmBiometricSetup(): Promise<boolean>; unlockWithBiometrics(): Promise<BiometricOutcome>; continueWithPassword(): Promise<void>;
   forgetThisDevice(): Promise<void>;
-  signUp(input: RegistrationInput): Promise<void>; signOut(): Promise<void>;
+  signUp(input: RegistrationInput, options?: SignUpOptions): Promise<void>; finishSignUp(): void; signOut(): Promise<void>;
   resendConfirmation(): Promise<void>; checkVerification(): Promise<boolean>; reloadProfile(): Promise<void>; replaceProfile(profile: Profile): void;
 };
+
+/** IMP-032: versioned legal acceptance sent with the sign-up metadata; deferVerification keeps the wizard on "Cuenta creada". */
+export type SignUpOptions = { legal?: { termsVersion: string; privacyVersion: string }; deferVerification?: boolean };
+
+/** Supabase hides existing emails behind a user without identities when confirmations are on. */
+export class EmailAlreadyRegisteredError extends Error {
+  code = 'user_already_exists';
+  constructor() { super('Ya existe una cuenta con este correo.'); }
+}
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 function messageFrom(error: unknown) {
@@ -281,17 +290,24 @@ export function AuthProvider({ children }: PropsWithChildren) {
       setBiometricEnabled(false);
       setBiometricLocked(false);
     },
-    async signUp(input) {
+    async signUp(input, options = {}) {
       const operation = beginAuthOperation();
       const checked = validateRegistration(input);
       if (!checked.ok) throw new Error('Revisa los datos de registro.');
+      const metadata: Record<string, unknown> = { first_name: checked.value.firstName, last_name: checked.value.lastName, phone: checked.value.phone || null };
+      if (options.legal) metadata.legal_acceptance = { terms_version: options.legal.termsVersion, privacy_version: options.legal.privacyVersion };
       const { data, error } = await supabase.auth.signUp({
         email: checked.value.email, password: checked.value.password,
-        options: { emailRedirectTo: EMAIL_REDIRECT_URL, data: { first_name: checked.value.firstName, last_name: checked.value.lastName, phone: checked.value.phone || null } },
+        options: { emailRedirectTo: EMAIL_REDIRECT_URL, data: metadata },
       });
       if (operation !== authOperation.current) return;
       if (error) throw error;
-      setUser(data.user); setPendingEmail(checked.value.email); setState('verificationRequired');
+      if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) throw new EmailAlreadyRegisteredError();
+      setUser(data.user); setPendingEmail(checked.value.email);
+      if (!options.deferVerification) setState('verificationRequired');
+    },
+    finishSignUp() {
+      if (pendingEmail) setState('verificationRequired');
     },
     async signOut() {
       await disableBiometricAccess();

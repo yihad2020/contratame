@@ -71,3 +71,8 @@ export function documentStatusLabel(document: { version: string; effectiveDate: 
   const status = document.isDraft ? 'Borrador pendiente de revisión legal' : 'Vigente';
   return `${status} · Versión ${document.version} · Vigencia: ${legalValue(document.effectiveDate)}`;
 }
+
+/** Versions sent at sign-up and in-app acceptance; must match public.legal_document_versions (IMP-032). */
+export function currentLegalVersions() {
+  return { termsVersion: legalConfig.terms.version, privacyVersion: legalConfig.privacy.version };
+}

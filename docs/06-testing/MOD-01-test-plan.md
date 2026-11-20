@@ -109,3 +109,15 @@ Pruebas manuales pendientes: selector de fotos y recorte en Android real, subida
 | TEST-687..TEST-689 | `BiometricUnlockScreen.test.tsx`: una sola solicitud automática y sin repetir tras cancelar; tras 3 fallos solo contraseña; bloqueo del sensor oculta la opción | Jest | Pasa |
 
 Pruebas manuales pendientes (NO REALIZADAS): Android real con huella registrada/eliminada, bloqueo del sensor por intentos, segundo plano > 30 s, reinstalación en iOS con llavero persistente, expiración real del refresh token.
+
+## Ampliación IMP-032 — Registro por pasos y aceptación (TEST-690..TEST-719)
+
+| ID | Escenario | Tipo | Estado |
+| --- | --- | --- | --- |
+| TEST-690..TEST-705 | `legal_consent.test.sql`: tablas con RLS y sin acceso directo; RPC no ejecutables por `anon`; `SECURITY DEFINER` + `search_path`; aceptación del alta registrada; alta sin aceptación no bloqueada; versión desconocida no registrada; inmutabilidad; estado aceptado/no aceptado; versión no vigente rechazada; aceptación en la app idempotente; cuenta suspendida rechazada | pgTAP | Escrito, NO EJECUTADO |
+| TEST-706..TEST-713 | `sign-up-flow.test.ts`: siete pasos, navegación, progreso, validación de acceso y datos personales (negativos), aceptación obligatoria, destino de errores del servidor, sin términos prohibidos | Jest | Pasa |
+| TEST-714..TEST-717 | `SignUpWizard.test.tsx`: bienvenida «cliente» sin rol y enlaces legales; Continuar bloqueado con datos inválidos y valores conservados al volver; aceptación obligatoria, un solo envío con versiones, «Creando» → «Cuenta creada» → verificación; correo ya registrado vuelve a «Datos de acceso» | Jest | Pasa |
+| TEST-718 | `auth-access-lifecycle.test.tsx`: metadatos con aceptación versionada y verificación diferida; correo ya registrado (sin identidades) se informa | Jest | Pasa |
+| TEST-719 | `legal-service.test.ts`: versiones de `legal-config`, normalización y errores | Jest | Pasa |
+
+Pruebas manuales pendientes (NO REALIZADAS): teclado y desplazamiento en Android real, botón atrás de Android entre pasos, enlaces legales y regreso con valores intactos, correo de confirmación real.

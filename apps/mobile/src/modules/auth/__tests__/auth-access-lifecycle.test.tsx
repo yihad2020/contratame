@@ -10,6 +10,7 @@ const mockGetSession = jest.fn();
 const mockGetUser = jest.fn();
 const mockSignOut = jest.fn();
 const mockSignIn = jest.fn();
+const mockSignUp = jest.fn();
 const mockGetOwnAccountStatus = jest.fn();
 const mockGetOwnProfile = jest.fn();
 const mockPrefs = jest.fn();
@@ -28,7 +29,7 @@ jest.mock('@/lib/supabase', () => ({
       signOut: (options?: unknown) => mockSignOut(options),
       onAuthStateChange: () => ({ data: { subscription: { unsubscribe: jest.fn() } } }),
       signInWithPassword: (input: unknown) => { mockCallOrder.push('signIn'); return mockSignIn(input); },
-      signUp: jest.fn(),
+      signUp: (input: unknown) => mockSignUp(input),
       resend: jest.fn(),
     },
   },
@@ -198,5 +199,31 @@ describe('IMP-031 remembered access lifecycle', () => {
     expect(observed?.rememberedEmail).toBeNull();
     expect(observed?.biometricEnabled).toBe(false);
     expect(observed?.state).toBe('active');
+  });
+
+  const registration = { firstName: 'Ana', lastName: 'Prueba', email: ' ana@example.com ', phone: '', password: 'segura123', passwordConfirmation: 'segura123' };
+
+  test('IMP-032: sign-up sends the versioned acceptance and can defer the verification screen', async () => {
+    mockGetSession.mockResolvedValue({ data: { session: null } });
+    mockSignUp.mockResolvedValue({ data: { user: { id: 'u1', identities: [{ id: 'i1' }] } }, error: null });
+    await render(<AuthProvider><Probe /></AuthProvider>);
+    await waitFor(() => expect(observed?.state).toBe('signedOut'));
+    await act(async () => { await observed?.signUp(registration, { legal: { termsVersion: 't1', privacyVersion: 'p1' }, deferVerification: true }); });
+    expect(mockSignUp.mock.calls[0][0].options.data).toMatchObject({ first_name: 'Ana', legal_acceptance: { terms_version: 't1', privacy_version: 'p1' } });
+    expect(observed?.state).toBe('signedOut');
+    expect(observed?.pendingEmail).toBe('ana@example.com');
+    await act(async () => { observed?.finishSignUp(); });
+    expect(observed?.state).toBe('verificationRequired');
+  });
+
+  test('IMP-032: an already registered email (no identities) is reported, not treated as success', async () => {
+    mockGetSession.mockResolvedValue({ data: { session: null } });
+    mockSignUp.mockResolvedValue({ data: { user: { id: 'u1', identities: [] } }, error: null });
+    await render(<AuthProvider><Probe /></AuthProvider>);
+    await waitFor(() => expect(observed?.state).toBe('signedOut'));
+    let caught: unknown;
+    await act(async () => { await observed?.signUp(registration).catch((error: unknown) => { caught = error; }); });
+    expect(caught).toMatchObject({ code: 'user_already_exists' });
+    expect(observed?.state).toBe('signedOut');
   });
 });
