@@ -116,3 +116,11 @@ La bandeja canónica funciona sin ese canal.
 ## 12. Estado de validación
 
 Reset local MOD-01..11, 11 archivos pgTAP / 683 aserciones (MOD-11 62/62), lint SQL, TypeScript, ESLint, 14 suites / 157 pruebas Jest, Expo Doctor 21/21, dependencias SDK 57, export web y `git diff --check` están en PASS. El dry-run enlazado propone únicamente `20261004020000_mod11_notifications.sql` y no aplicó cambios. `TEST-399` y push Android permanecen diferidos y no se registran como PASS.
+
+## Ampliación IMP-026 — Aviso accionable en Inicio
+
+- `src/modules/notification/notification-attention.ts`: prioridad, audiencia (`customer` / `worker` / `any`) y copia fija por tipo; `selectHomeAttention` y `attentionCountLabel`.
+- `src/modules/notification/use-home-attention.ts`: lee `list_my_notifications(null, 50)` y `get_my_notification_unread_count`, se suscribe con `subscribeToOwnNotifications` y relee al recibir cambios; `open()` marca leído y navega con `notificationRoute`, o abre `/(app)/notifications?unavailable=1`.
+- `src/modules/notification/components/HomeAttentionBanner.tsx`: superficie compacta azul suave, ícono, título, descripción, acción y conteo. Sin mascota.
+- Destinos nuevos: `worker_profile` → `/(app)/worker-onboarding/status` (la pantalla relee el perfil propio; el id no se usa). `support_ticket` se habilita con MOD-14.
+- Migración `20261121010000_actionable_notifications.sql`: `quote_sent`, decisiones de aprobación, `private.notification_navigation_target` y corrección del texto de MOD-08.

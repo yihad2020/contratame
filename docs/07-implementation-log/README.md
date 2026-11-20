@@ -17,3 +17,14 @@
 - `IMP-013-mod-11-notifications.md` — Primera implementación de `MOD-11`, validación automatizada completa.
 - `IMP-014-mod-12-favorites-reports.md` — Primera implementación de `MOD-12`, validación pendiente.
 - `IMP-015-mod-13-certification.md` — Primera implementación de `MOD-13`, validación automatizada completa; E2E manual diferido.
+- `IMP-016-final-hardening.md` — Auditoría y hardening transversal final; validación automatizada completa y Android manual diferido.
+- `IMP-017-final-mobile-ui-polish.md` — Pulido final de presentación móvil; validación automatizada completa y Android autenticado diferido.
+- `IMP-018-lovable-native-ui-adoption.md` — Adopción nativa de la dirección visual `Oficio local, confianza visible`.
+- `IMP-019-final-blocker-resolution.md` — Cierre de bloqueadores finales: mascota en Inicio, coherencia de certificación, EAS y parche de seguridad del panel.
+- `IMP-020-physical-android-hotfix.md` — Hotfix parcial del perfil profesional y diagnóstico verificable del crash nativo de solicitudes.
+- `IMP-021-modelado-datos-confianza-soporte.md` — Diagrama de clases y revisión del modelo de datos, con propuesta no implementada de confianza, soporte y ayuda.
+- `IMP-022-marketplace-category-banners.md` — Carrusel fotográfico paginado y selección accesible de categorías reales en Explorar.
+- `IMP-023-biometric-access-app-icon-apk.md` — Ícono Android de la mascota, acceso recordado seguro y desbloqueo biométrico.
+- `IMP-024-business-model-verification-premium.md` — Formaliza verificación gratuita, Premium v2 a Bs 50 mensuales y retiro futuro del módulo histórico de certificación pagada.
+- `IMP-025-free-worker-verification.md` — Verificación gratuita del trabajador derivada de la aprobación; retiro de la certificación pagada de la interfaz y cierre no destructivo de `certification_memberships`.
+- `IMP-026-home-actionable-notification.md` — Aviso accionable único en Inicio, `quote_sent`, avisos de aprobación y destinos seguros ampliados.

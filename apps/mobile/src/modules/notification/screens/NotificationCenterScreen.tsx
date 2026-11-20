@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -39,6 +39,7 @@ import type { AppNotification, NotificationConnectionState } from '@/modules/not
 
 export function NotificationCenterScreen() {
   const { user } = useAuth();
+  const { unavailable } = useLocalSearchParams<{ unavailable?: string }>();
   const profileId = user?.id ?? '';
   const [items, setItems] = useState<AppNotification[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -53,6 +54,7 @@ export function NotificationCenterScreen() {
   const [markingId, setMarkingId] = useState<string | null>(null);
   const itemsRef = useRef<AppNotification[]>([]);
   const currentRef = useRef(true);
+  const profileIdRef = useRef(profileId);
   const syncingRef = useRef(false);
 
   const applyItems = useCallback((incoming: AppNotification[], replace: boolean) => {
@@ -62,31 +64,33 @@ export function NotificationCenterScreen() {
   }, []);
 
   const loadFirstPage = useCallback(async (replace: boolean, showRefresh: boolean) => {
+    const requestedProfileId = profileId;
     if (showRefresh) setRefreshing(true);
     try {
       const [page, count] = await Promise.all([
         listMyNotifications(null),
         getMyNotificationUnreadCount(),
       ]);
-      if (!currentRef.current) return;
+      if (!currentRef.current || requestedProfileId !== profileIdRef.current) return;
       applyItems(page, replace);
       setUnreadCount(count);
       if (replace) setHasOlder(page.length === NOTIFICATION_PAGE_SIZE);
       setFailure(null);
       setPageFailure(null);
     } catch (cause) {
-      if (!currentRef.current) return;
+      if (!currentRef.current || requestedProfileId !== profileIdRef.current) return;
       setFailure(notificationFailureMessage(cause));
     } finally {
-      if (currentRef.current) {
+      if (currentRef.current && requestedProfileId === profileIdRef.current) {
         setLoading(false);
         if (showRefresh) setRefreshing(false);
       }
     }
-  }, [applyItems]);
+  }, [applyItems, profileId]);
 
   const reconcile = useCallback(async () => {
     if (syncingRef.current) return;
+    const requestedProfileId = profileId;
     syncingRef.current = true;
     try {
       let cursor = newestNotificationCursor(itemsRef.current);
@@ -94,6 +98,7 @@ export function NotificationCenterScreen() {
         let page: AppNotification[];
         do {
           page = await listMyNotificationsAfter(cursor);
+          if (!currentRef.current || requestedProfileId !== profileIdRef.current) return;
           if (page.length) {
             applyItems(page, false);
             const newest = page[page.length - 1];
@@ -102,19 +107,34 @@ export function NotificationCenterScreen() {
         } while (page.length === NOTIFICATION_SYNC_SIZE);
       }
       await loadFirstPage(false, false);
-      if (currentRef.current) setConnection('connected');
+      if (currentRef.current && requestedProfileId === profileIdRef.current) setConnection('connected');
     } catch (cause) {
-      if (!currentRef.current) return;
+      if (!currentRef.current || requestedProfileId !== profileIdRef.current) return;
       setConnection('error');
       setPageFailure(notificationFailureMessage(cause));
     } finally {
       syncingRef.current = false;
     }
-  }, [applyItems, loadFirstPage]);
+  }, [applyItems, loadFirstPage, profileId]);
 
   useEffect(() => {
     currentRef.current = true;
-    const initialLoad = setTimeout(() => { void loadFirstPage(true, false); }, 0);
+    profileIdRef.current = profileId;
+    itemsRef.current = [];
+    const initialLoad = setTimeout(() => {
+      if (!currentRef.current || profileIdRef.current !== profileId) return;
+      setItems([]);
+      setUnreadCount(0);
+      setHasOlder(false);
+      setFailure(null);
+      setPageFailure(null);
+      setNotice(unavailable === '1'
+        ? 'No pudimos abrir ese aviso directamente. Revisa su información aquí.'
+        : null);
+      setLoading(true);
+      setConnection('connecting');
+      void loadFirstPage(true, false);
+    }, 0);
     const unsubscribe = profileId
       ? subscribeToOwnNotifications(
         profileId,
@@ -131,7 +151,7 @@ export function NotificationCenterScreen() {
       currentRef.current = false;
       unsubscribe();
     };
-  }, [loadFirstPage, profileId, reconcile]);
+  }, [loadFirstPage, profileId, reconcile, unavailable]);
 
   async function loadOlder() {
     if (loadingOlder) return;
@@ -284,7 +304,7 @@ const styles = StyleSheet.create({
   emptyIcon: { width: 58, height: 58, alignSelf: 'center', alignItems: 'center', justifyContent: 'center', borderRadius: radii.pill, backgroundColor: colors.primarySoft },
   emptyTitle: { color: colors.navy, textAlign: 'center', ...typography.title },
   list: { gap: spacing.sm, paddingBottom: spacing.xl },
-  card: { minHeight: 100, flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.lg, borderWidth: 1, borderColor: colors.border, borderRadius: radii.lg, backgroundColor: colors.surface },
+  card: { minHeight: 96, flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.xs, paddingVertical: spacing.lg, borderBottomWidth: 1, borderColor: colors.border, backgroundColor: colors.transparent },
   unreadCard: { borderColor: colors.primaryDisabled, backgroundColor: colors.primarySoft },
   pressed: { opacity: 0.74 },
   icon: { width: sizing.touchTarget, height: sizing.touchTarget, alignItems: 'center', justifyContent: 'center', borderRadius: radii.pill, backgroundColor: colors.surfaceMuted },

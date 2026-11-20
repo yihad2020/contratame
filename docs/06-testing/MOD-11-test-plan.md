@@ -90,3 +90,17 @@ La validación automatizada requiere reset local, todos los pgTAP/Jest, lint SQL
 | Push Android/EAS/FCM | **DIFERIDO** por decisión/provisión externa pendiente. |
 
 No se ejecutó despliegue remoto. Los warnings `console.warn` de Jest corresponden a casos deliberados de mapeo seguro de errores y no representan fallas.
+
+## Ampliación IMP-026
+
+| ID | Caso | Requisito | Tipo |
+|---|---|---|---|
+| `TEST-500..TEST-507` | Estructura, `SECURITY DEFINER`, `search_path`, privilegios privados y texto sin «profesional». | `RF-138`, `RNF-088` | pgTAP |
+| `TEST-508..TEST-510` | Aprobación notifica solo al dueño y no duplica. | `RF-138` | pgTAP |
+| `TEST-511..TEST-513` | `quote_sent` solo al cliente, sin monto ni dirección. | `RF-138` | pgTAP |
+| `TEST-514..TEST-521` | Destinos allowlist, `review` sin dueño → nulo, tipo desconocido → nulo, aislamiento y DML directo negado. | `RF-139`, `RNF-088` | pgTAP |
+| `TEST-522` | Selección por prioridad, empate por fecha, conteo veraz y filtro por perspectiva. | `RF-137` | Jest |
+| `TEST-523` | Banner: copia fija, conteo, vacío/carga sin render, reintento y doble toque. | `RF-136`, `RF-140` | Jest |
+| `TEST-524` | Hook: lectura idempotente, destino autorizado, fallback y refresco Realtime. | `RF-139`, `RF-140` | Jest |
+
+Archivo pgTAP: `supabase/tests/database/actionable_notifications.test.sql` (22 aserciones). **No ejecutado** en IMP-026 (sin Supabase CLI ni Docker en la máquina).

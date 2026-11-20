@@ -6,9 +6,18 @@ export type KnownNotificationType =
   | 'booking_completion_requested'
   | 'booking_completed'
   | 'review_received'
-  | 'message_received';
+  | 'message_received'
+  | 'quote_sent'
+  | 'worker_profile_approved'
+  | 'worker_profile_rejected'
+  | 'support_ticket_updated';
 
-export type NotificationTargetType = 'service_request' | 'booking' | 'conversation';
+export type NotificationTargetType =
+  | 'service_request'
+  | 'booking'
+  | 'conversation'
+  | 'worker_profile'
+  | 'support_ticket';
 export type NotificationConnectionState = 'connecting' | 'connected' | 'reconnecting' | 'error';
 
 export type AppNotification = {
@@ -29,4 +38,5 @@ export type NotificationCursor = { createdAt: string; id: string };
 export type NotificationRoute =
   | { pathname: '/(app)/request/[requestId]'; params: { requestId: string } }
   | { pathname: '/(app)/booking/[bookingId]'; params: { bookingId: string } }
-  | { pathname: '/(app)/chat/[conversationId]'; params: { conversationId: string } };
+  | { pathname: '/(app)/chat/[conversationId]'; params: { conversationId: string } }
+  | { pathname: '/(app)/worker-onboarding/status' };

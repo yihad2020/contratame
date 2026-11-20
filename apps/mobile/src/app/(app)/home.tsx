@@ -10,7 +10,8 @@ import { Screen } from '@/components/ui/Screen';
 import { SectionHeader } from '@/components/ui/SectionHeader';
 import { colors, radii, spacing, typography } from '@/constants/theme';
 import { useAuth } from '@/modules/auth/auth-context';
-import { getMyNotificationUnreadCount } from '@/modules/notification/notification-service';
+import { HomeAttentionBanner } from '@/modules/notification/components/HomeAttentionBanner';
+import { useHomeAttention } from '@/modules/notification/use-home-attention';
 import type { WorkerProfile } from '@/modules/worker/types';
 import { workerFailureMessage } from '@/modules/worker/worker-errors';
 import { getWorkerCardCopy } from '@/modules/worker/validation';
@@ -22,8 +23,8 @@ export default function HomeScreen() {
   const [workerLoading, setWorkerLoading] = useState(true);
   const [workerLoadError, setWorkerLoadError] = useState<string | null>(null);
   const [startingWorker, setStartingWorker] = useState(false);
-  const [unreadNotifications, setUnreadNotifications] = useState<number | null>(null);
   const startingWorkerRef = useRef(false);
+  const attention = useHomeAttention(user?.id ?? null);
 
   useFocusEffect(useCallback(() => {
     let active = true;
@@ -31,11 +32,8 @@ export default function HomeScreen() {
     setWorkerLoadError(null);
     void getOwnWorkerProfile()
       .then((result) => { if (active) setWorker(result); })
-      .catch((cause) => { if (active) setWorkerLoadError(workerFailureMessage(cause, 'No se pudo consultar tu perfil profesional. Toca la tarjeta para reintentar.', 'load worker status')); })
+      .catch((cause) => { if (active) setWorkerLoadError(workerFailureMessage(cause, 'No se pudo consultar tu perfil laboral. Toca la tarjeta para reintentar.', 'load worker status')); })
       .finally(() => { if (active) setWorkerLoading(false); });
-    void getMyNotificationUnreadCount()
-      .then((count) => { if (active) setUnreadNotifications(count); })
-      .catch(() => { if (active) setUnreadNotifications(null); });
     return () => { active = false; };
   }, []));
 
@@ -62,21 +60,29 @@ export default function HomeScreen() {
         action={{
           label: 'Abrir notificaciones',
           icon: 'notifications',
-          badgeCount: unreadNotifications,
+          badgeCount: attention.unreadCount,
           onPress: () => router.push('/(app)/notifications' as never),
         }}
         brand
         title={`Hola, ${profile?.first_name ?? 'bienvenido'}.`}
         subtitle="¿Qué arreglamos hoy?"
       />}>
+      <HomeAttentionBanner
+        attention={attention.attention}
+        failure={attention.failure}
+        loading={attention.loading}
+        onOpen={() => void attention.open()}
+        onRetry={() => void attention.reload()}
+        opening={attention.opening}
+      />
       <HomeActionBanner
         onExplore={() => router.push('/(app)/explore' as never)}
         onWorkerPress={() => void openWorkerProfile()}
         startingWorker={startingWorker}
-        workerDescription={startingWorker ? 'Preparando tu perfil…' : workerLoading ? 'Cargando tu estado profesional…' : workerCopy.description}
+        workerDescription={startingWorker ? 'Preparando tu perfil…' : workerLoading ? 'Cargando tu estado laboral…' : workerCopy.description}
         workerError={workerLoadError}
         workerLoading={workerLoading}
-        workerTitle={workerLoadError ? 'Reintentar perfil profesional' : workerCopy.title}
+        workerTitle={workerLoadError ? 'Reintentar perfil laboral' : workerCopy.title}
       />
       <View style={styles.profileSection}>
         <SectionHeader
