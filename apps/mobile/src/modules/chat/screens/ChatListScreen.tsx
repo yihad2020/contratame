@@ -1,9 +1,10 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import { AppButton } from '@/components/ui/AppButton';
 import { AppIcon } from '@/components/ui/AppIcon';
+import { CardLinkFooter, InfoChip, ListCard } from '@/components/ui/ListCard';
 import { MarketplaceHeader } from '@/components/ui/MarketplaceHeader';
 import { MarketplaceNav } from '@/components/ui/MarketplaceNav';
 import { Screen } from '@/components/ui/Screen';
@@ -95,26 +96,23 @@ export function ChatListScreen() {
 }
 
 function ConversationCard({ item }: { item: ChatConversationListItem }) {
+  const active = item.conversation_status === 'active';
   return (
-    <Pressable
-      accessibilityRole="button"
+    <ListCard
+      accent={active}
       onPress={() => router.push({ pathname: '/(app)/chat/[conversationId]', params: { conversationId: item.conversation_id } } as never)}
-      style={({ pressed }) => [styles.card, pressed && styles.pressed]}
     >
       <View style={styles.cardTop}>
         <View style={styles.avatar}><AppIcon name="account" color={colors.primary} /></View>
         <View style={styles.cardCopy}>
-          <Text style={styles.name}>{item.counterpart_display_name}</Text>
-          <Text style={styles.service}>{item.service_title}</Text>
+          <Text numberOfLines={1} style={styles.name}>{item.counterpart_display_name}</Text>
+          <InfoChip icon="tools" label={item.service_title} />
         </View>
-        <StatusBadge label={item.conversation_status === 'active' ? 'Activa' : 'Cerrada'} tone={item.conversation_status === 'active' ? 'success' : 'danger'} />
+        <StatusBadge label={active ? 'Activa' : 'Cerrada'} tone={active ? 'success' : 'danger'} />
       </View>
       <Text numberOfLines={2} style={styles.preview}>{messagePreview(item)}</Text>
-      <View style={styles.cardBottom}>
-        <Text style={styles.time}>{formatChatActivity(item.activity_at)}</Text>
-        <View style={styles.open}><Text style={styles.openLabel}>Abrir</Text><AppIcon name="chevronRight" size={sizing.iconSm} /></View>
-      </View>
-    </Pressable>
+      <CardLinkFooter linkLabel="Abrir" meta={formatChatActivity(item.activity_at)} />
+    </ListCard>
   );
 }
 
@@ -127,17 +125,10 @@ const styles = StyleSheet.create({
   muted: { color: colors.textSecondary, textAlign: 'center', ...typography.body },
   list: { gap: spacing.md },
   feedback: { gap: spacing.md },
-  card: { gap: spacing.md, padding: spacing.lg, borderWidth: 1, borderColor: colors.border, borderRadius: radii.xl, backgroundColor: colors.surface },
-  pressed: { opacity: 0.76 },
   cardTop: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   avatar: { width: sizing.touchTarget, height: sizing.touchTarget, alignItems: 'center', justifyContent: 'center', borderRadius: radii.pill, backgroundColor: colors.primarySoft },
   cardCopy: { flex: 1, gap: spacing.xs },
-  name: { color: colors.navy, ...typography.section },
-  service: { color: colors.primary, ...typography.caption, fontWeight: '700' },
+  name: { color: colors.navy, ...typography.section, fontWeight: '800' },
   preview: { color: colors.text, ...typography.body },
-  cardBottom: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: spacing.sm, borderTopWidth: 1, borderTopColor: colors.border },
-  time: { flex: 1, color: colors.textSecondary, ...typography.caption },
-  open: { minHeight: sizing.touchTarget, flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  openLabel: { color: colors.primary, ...typography.label },
 });
 

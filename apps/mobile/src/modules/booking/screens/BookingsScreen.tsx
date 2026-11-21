@@ -9,6 +9,7 @@ import { MarketplaceNav } from '@/components/ui/MarketplaceNav';
 import { Screen } from '@/components/ui/Screen';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { ErrorMessage } from '@/components/ui/Typography';
+import { cardSurface } from '@/components/ui/ListCard';
 import { colors, radii, sizing, spacing, typography } from '@/constants/theme';
 import { usePerspective } from '@/modules/perspective/perspective-context';
 import { perspectiveCopy } from '@/modules/perspective/perspective-model';
@@ -139,7 +140,7 @@ const styles = StyleSheet.create({
   emptyTitle: { color: colors.navy, textAlign: 'center', ...typography.title },
   muted: { color: colors.textSecondary, textAlign: 'center', ...typography.body },
   list: { gap: spacing.md },
-  card: { gap: spacing.md, paddingHorizontal: spacing.xs, paddingVertical: spacing.lg, borderBottomWidth: 1, borderColor: colors.border, backgroundColor: colors.transparent },
+  card: { gap: spacing.md, ...cardSurface },
   pressed: { opacity: 0.76 },
   cardTop: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
   cardCopy: { flex: 1, gap: spacing.xs },

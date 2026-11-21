@@ -8,6 +8,7 @@ import { MarketplaceHeader } from '@/components/ui/MarketplaceHeader';
 import { MarketplaceNav } from '@/components/ui/MarketplaceNav';
 import { Screen } from '@/components/ui/Screen';
 import { ErrorMessage, FeedbackMessage } from '@/components/ui/Typography';
+import { cardSurface } from '@/components/ui/ListCard';
 import { colors, radii, sizing, spacing, typography } from '@/constants/theme';
 import { favoriteFailureMessage } from '@/modules/favorite/favorite-errors';
 import {
@@ -174,7 +175,7 @@ const styles = StyleSheet.create({
   emptyIcon: { width: 58, height: 58, alignSelf: 'center', alignItems: 'center', justifyContent: 'center', borderRadius: radii.pill, backgroundColor: colors.primarySoft },
   emptyTitle: { color: colors.navy, textAlign: 'center', ...typography.title },
   muted: { color: colors.textSecondary, ...typography.body },
-  card: { gap: spacing.sm, padding: spacing.lg, borderWidth: 1, borderColor: colors.border, borderRadius: radii.xl, backgroundColor: colors.surface },
+  card: { gap: spacing.sm, ...cardSurface },
   row: { minHeight: sizing.touchTarget, flexDirection: 'row', alignItems: 'center', gap: spacing.md, borderRadius: radii.md },
   pressed: { opacity: 0.72 },
   cardIcon: { width: sizing.touchTarget, height: sizing.touchTarget, alignItems: 'center', justifyContent: 'center', borderRadius: radii.pill, backgroundColor: colors.primarySoft },

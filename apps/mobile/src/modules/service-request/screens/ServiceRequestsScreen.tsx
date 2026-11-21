@@ -1,9 +1,10 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import { AppButton } from '@/components/ui/AppButton';
 import { AppIcon } from '@/components/ui/AppIcon';
+import { CardActionBar, ListCard, MetaRow, ServicePhotoBanner } from '@/components/ui/ListCard';
 import { MarketplaceHeader } from '@/components/ui/MarketplaceHeader';
 import { MarketplaceNav } from '@/components/ui/MarketplaceNav';
 import { Screen } from '@/components/ui/Screen';
@@ -115,10 +116,9 @@ export function ServiceRequestsScreen() {
 
 function RequestCard({ item }: { item: ServiceRequestListItem }) {
   return (
-    <Pressable
-      accessibilityRole="button"
+    <ListCard
+      banner={<ServicePhotoBanner />}
       onPress={() => router.push({ pathname: '/(app)/request/[requestId]', params: { requestId: item.request_id } } as never)}
-      style={({ pressed }) => [styles.card, pressed && styles.pressed]}
     >
       <View style={styles.cardTop}>
         <View style={styles.cardCopy}>
@@ -128,10 +128,10 @@ function RequestCard({ item }: { item: ServiceRequestListItem }) {
         <StatusBadge label={serviceRequestStatusLabels[item.status]} tone={statusTone(item.status)} />
       </View>
       <Text numberOfLines={2} style={styles.description}>{item.description}</Text>
-      <View style={styles.metaRow}><AppIcon name="location" color={colors.textSecondary} size={sizing.iconSm} /><Text style={styles.meta}>{item.job_area_label}</Text></View>
-      <View style={styles.metaRow}><AppIcon name="time" color={colors.textSecondary} size={sizing.iconSm} /><Text style={styles.meta}>{formatRequestDate(item.preferred_date)}{item.preferred_time ? ` · ${item.preferred_time}` : ''}</Text></View>
-      <View style={styles.openRow}><Text style={styles.openLabel}>Ver detalle</Text><AppIcon name="chevronRight" size={sizing.iconSm} /></View>
-    </Pressable>
+      <MetaRow icon="location" label={item.job_area_label} />
+      <MetaRow icon="time" label={`${formatRequestDate(item.preferred_date)}${item.preferred_time ? ` · ${item.preferred_time}` : ''}`} />
+      <CardActionBar label="Ver detalle" />
+    </ListCard>
   );
 }
 
@@ -155,15 +155,9 @@ const styles = StyleSheet.create({
   emptyTitle: { color: colors.navy, textAlign: 'center', ...typography.title },
   muted: { color: colors.textSecondary, textAlign: 'center', ...typography.body },
   list: { gap: spacing.md },
-  card: { gap: spacing.md, paddingHorizontal: spacing.xs, paddingVertical: spacing.lg, borderBottomWidth: 1, borderColor: colors.border, backgroundColor: colors.transparent },
-  pressed: { opacity: 0.76 },
   cardTop: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
   cardCopy: { flex: 1, gap: spacing.xs },
-  service: { color: colors.navy, ...typography.section },
+  service: { color: colors.navy, ...typography.section, fontWeight: '800' },
   counterpart: { color: colors.primary, ...typography.caption, fontWeight: '700' },
   description: { color: colors.text, ...typography.body },
-  metaRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  meta: { flex: 1, color: colors.textSecondary, ...typography.caption },
-  openRow: { minHeight: sizing.touchTarget, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: spacing.xs, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: spacing.sm },
-  openLabel: { color: colors.primary, ...typography.label },
 });

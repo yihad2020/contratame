@@ -15,6 +15,7 @@ import { AppIcon } from '@/components/ui/AppIcon';
 import { MarketplaceHeader } from '@/components/ui/MarketplaceHeader';
 import { Screen } from '@/components/ui/Screen';
 import { ErrorMessage, FeedbackMessage } from '@/components/ui/Typography';
+import { cardSurface } from '@/components/ui/ListCard';
 import { colors, radii, sizing, spacing, typography } from '@/constants/theme';
 import { useAuth } from '@/modules/auth/auth-context';
 import { notificationFailureMessage } from '@/modules/notification/notification-errors';
@@ -304,7 +305,7 @@ const styles = StyleSheet.create({
   emptyIcon: { width: 58, height: 58, alignSelf: 'center', alignItems: 'center', justifyContent: 'center', borderRadius: radii.pill, backgroundColor: colors.primarySoft },
   emptyTitle: { color: colors.navy, textAlign: 'center', ...typography.title },
   list: { gap: spacing.sm, paddingBottom: spacing.xl },
-  card: { minHeight: 96, flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.xs, paddingVertical: spacing.lg, borderBottomWidth: 1, borderColor: colors.border, backgroundColor: colors.transparent },
+  card: { minHeight: 96, flexDirection: 'row', alignItems: 'center', gap: spacing.md, ...cardSurface },
   unreadCard: { borderColor: colors.primaryDisabled, backgroundColor: colors.primarySoft },
   pressed: { opacity: 0.74 },
   icon: { width: sizing.touchTarget, height: sizing.touchTarget, alignItems: 'center', justifyContent: 'center', borderRadius: radii.pill, backgroundColor: colors.surfaceMuted },
