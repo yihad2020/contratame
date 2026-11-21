@@ -36,3 +36,4 @@
 - `IMP-032-multi-step-sign-up-consent.md` — Registro en siete pasos con cuenta inicial de cliente, aceptación versionada registrada en el servidor y detección de correo ya registrado.
 - `IMP-033-sign-in-welcome-bear.md` — Inicio de sesión sin la cápsula del logotipo: el oso saludando dice «¡Bienvenido de nuevo!» con la tipografía y los colores del logotipo, y sin la línea negra sobre el formulario.
 - `IMP-034-chat-requests-cards.md` — Tarjetas de Chat y Solicitudes según el diseño de referencia y superficie de tarjeta compartida en contrataciones, favoritos, notificaciones y reportes.
+- `IMP-035-biometric-remember-audit.md` — Auditoría de huella digital y «Recordar acceso»: flujo completo revisado sin errores de código y pruebas nuevas del inicio de sesión.

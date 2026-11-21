@@ -2,14 +2,15 @@ import { fireEvent, render } from '@testing-library/react-native';
 
 import SignInScreen from '@/app/(auth)/sign-in';
 
-const mockSignIn = jest.fn();
+const mockSignIn = jest.fn().mockResolvedValue(undefined);
+const mockConfirm = jest.fn().mockResolvedValue(true);
 jest.mock('@/modules/auth/auth-context', () => ({
   useAuth: () => ({
     biometricAvailable: true,
     biometricEnabled: false,
     biometricLabel: 'Huella digital',
     clearSessionNotice: jest.fn(),
-    confirmBiometricSetup: jest.fn().mockResolvedValue(true),
+    confirmBiometricSetup: mockConfirm,
     rememberedEmail: null,
     rememberAccess: false,
     sessionNotice: null,
@@ -49,5 +50,24 @@ describe('IMP-033 SignInScreen header', () => {
     await fireEvent.press(remember);
     const [, biometric] = screen.getAllByRole('checkbox');
     expect(biometric.props.accessibilityState).toEqual({ checked: false });
+  });
+
+  test('IMP-035: fingerprint + remember access are confirmed and passed to sign-in', async () => {
+    const screen = await render(<SignInScreen />);
+    await fireEvent.changeText(screen.getByLabelText('Correo electrónico'), ' ana@example.com ');
+    await fireEvent.changeText(screen.getByLabelText('Contraseña'), 'secreta123');
+    await fireEvent.press(screen.getByText('Ingresar con huella digital'));
+    await fireEvent.press(screen.getByText('Iniciar sesión'));
+    expect(mockConfirm).toHaveBeenCalledTimes(1);
+    expect(mockSignIn).toHaveBeenCalledWith(' ana@example.com ', 'secreta123', { rememberAccess: true, enableBiometrics: true });
+  });
+
+  test('IMP-035: without remember access the session is not remembered and no prompt is shown', async () => {
+    const screen = await render(<SignInScreen />);
+    await fireEvent.changeText(screen.getByLabelText('Correo electrónico'), 'ana@example.com');
+    await fireEvent.changeText(screen.getByLabelText('Contraseña'), 'secreta123');
+    await fireEvent.press(screen.getByText('Iniciar sesión'));
+    expect(mockConfirm).not.toHaveBeenCalled();
+    expect(mockSignIn).toHaveBeenCalledWith('ana@example.com', 'secreta123', { rememberAccess: false, enableBiometrics: false });
   });
 });
