@@ -8,7 +8,11 @@ import { BrandLogo } from '@/components/ui/BrandLogo';
 import { Screen } from '@/components/ui/Screen';
 import { colors, radii, spacing } from '@/constants/theme';
 
-export function AuthGlassScreen({ children, longForm = false }: PropsWithChildren<{ longForm?: boolean }>) {
+export function AuthGlassScreen({
+  children,
+  longForm = false,
+  showLogo = true,
+}: PropsWithChildren<{ longForm?: boolean; showLogo?: boolean }>) {
   const isFocused = useIsFocused();
 
   return (
@@ -18,9 +22,11 @@ export function AuthGlassScreen({ children, longForm = false }: PropsWithChildre
         background={<BoliviaHeroSlideshow />}
         contentStyle={[styles.content, longForm ? styles.longForm : styles.shortForm]}
       >
-        <View style={styles.logoSurface}>
-          <BrandLogo accessibilityLabel="Contrátame!, talento cerca de ti" width={longForm ? 180 : 220} />
-        </View>
+        {showLogo ? (
+          <View style={styles.logoSurface}>
+            <BrandLogo accessibilityLabel="Contrátame!, talento cerca de ti" width={longForm ? 180 : 220} />
+          </View>
+        ) : null}
         <View style={[styles.card, longForm && styles.longCard]}>{children}</View>
       </Screen>
     </>

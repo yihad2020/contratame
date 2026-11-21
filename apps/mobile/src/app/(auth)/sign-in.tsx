@@ -3,10 +3,10 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AuthGlassScreen } from '@/components/brand/AuthGlassScreen';
+import { WelcomeBearHeader } from '@/components/brand/WelcomeBearHeader';
 import { AppButton } from '@/components/ui/AppButton';
 import { FormField } from '@/components/ui/FormField';
-import { FormSection } from '@/components/ui/FormSection';
-import { Body, DisplayTitle, ErrorMessage, FeedbackMessage } from '@/components/ui/Typography';
+import { Body, ErrorMessage, FeedbackMessage } from '@/components/ui/Typography';
 import { colors, radii, sizing, spacing, typography } from '@/constants/theme';
 import { useAuth } from '@/modules/auth/auth-context';
 import { LegalLinks } from '@/modules/legal/components/LegalLinks';
@@ -43,15 +43,15 @@ export default function SignInScreen() {
     }
   }
 
+  // IMP-033: no separate logo pill; the waving bear greets the user inside the card.
   return (
-    <AuthGlassScreen>
+    <AuthGlassScreen showLogo={false}>
       <View style={styles.heading}>
-        <Text style={styles.eyebrow}>TALENTO CERCA DE TI</Text>
-        <DisplayTitle>Bienvenido de nuevo</DisplayTitle>
+        <WelcomeBearHeader />
         <Body muted>Inicia sesión para continuar.</Body>
       </View>
       {sessionNotice ? <FeedbackMessage>{sessionNotice}</FeedbackMessage> : null}
-      <FormSection plain>
+      <View style={styles.form}>
         <FormField
           autoCapitalize="none"
           autoComplete="email"
@@ -104,7 +104,7 @@ export default function SignInScreen() {
           loading={busy}
           onPress={() => void submit()}
         />
-      </FormSection>
+      </View>
       <Text style={styles.accountPrompt}>
         ¿No tienes cuenta?{' '}
         <Link href="/(auth)/sign-up" style={styles.link}>Crear cuenta</Link>
@@ -132,7 +132,7 @@ function PreferenceToggle({ checked, label, onPress }: { checked: boolean; label
 
 const styles = StyleSheet.create({
   heading: { gap: spacing.xs },
-  eyebrow: { color: colors.primary, ...typography.overline },
+  form: { gap: spacing.lg },
   accountPrompt: { color: colors.textSecondary, textAlign: 'center', ...typography.body },
   link: { color: colors.primary, fontWeight: '700' },
   preferences: { gap: spacing.xs },
