@@ -15,3 +15,10 @@ export function workerFailureMessage(cause: unknown, fallback: string, operation
   }
   return fallback;
 }
+
+/** IMP-046: true when the failure is a lost connection, so the UI can offer «Reintentar». */
+export function isWorkerConnectionFailure(cause: unknown): boolean {
+  const detail = cause && typeof cause === 'object' ? cause as { message?: unknown } : null;
+  const message = typeof detail?.message === 'string' ? detail.message : '';
+  return /failed to fetch|network request failed|networkerror/i.test(message);
+}

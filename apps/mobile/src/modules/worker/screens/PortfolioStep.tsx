@@ -1,15 +1,17 @@
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Alert, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AppButton } from '@/components/ui/AppButton';
 import { AppIcon } from '@/components/ui/AppIcon';
+import { ConfirmationDialog } from '@/components/ui/ConfirmationDialog';
 import { FormField } from '@/components/ui/FormField';
-import { ErrorMessage } from '@/components/ui/Typography';
+import { InlineFeedbackBanner } from '@/components/ui/InlineFeedbackBanner';
 import { colors, radii, sizing, spacing, typography } from '@/constants/theme';
 import { OnboardingScaffold } from '@/modules/worker/components/OnboardingScaffold';
 import { WorkerSurface } from '@/modules/worker/components/WorkerSurface';
 import { useWorkerOnboarding } from '@/modules/worker/onboarding-context';
+import { workerSteps } from '@/modules/worker/onboarding-steps';
 import { workerFailureMessage } from '@/modules/worker/worker-errors';
 import type { WorkerPortfolioItem } from '@/modules/worker/types';
 import { validatePortfolioMetadata } from '@/modules/worker/validation';
@@ -22,6 +24,7 @@ export function PortfolioStep() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [failure, setFailure] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [pendingDelete, setPendingDelete] = useState<WorkerPortfolioItem | null>(null);
   const savingRef = useRef(false);
   if (!draft) return null;
   const currentDraft = draft;
@@ -45,10 +48,7 @@ export function PortfolioStep() {
 
   function remove(item: WorkerPortfolioItem) {
     if (savingRef.current) return;
-    Alert.alert('Eliminar trabajo', `¿Eliminar “${item.title}”?`, [
-      { text: 'Cancelar', style: 'cancel' },
-      { text: 'Eliminar', style: 'destructive', onPress: () => void removeConfirmed(item) },
-    ]);
+    setPendingDelete(item);
   }
 
   async function removeConfirmed(item: WorkerPortfolioItem) {
@@ -62,7 +62,8 @@ export function PortfolioStep() {
   }
 
   return (
-    <OnboardingScaffold step={5} title="Portafolio" description="Muestra ejemplos reales de tu trabajo. Esta sección es opcional y permanece privada hasta que tu perfil sea aprobado." onNext={() => router.push('/(app)/worker-onboarding/step/6' as never)} nextLabel="Revisar mi perfil" nextDisabled={saving}>
+    <OnboardingScaffold step={5} title={workerSteps[5].title} description={workerSteps[5].purpose} onNext={() => router.push('/(app)/worker-onboarding/step/6' as never)} nextLabel="Revisar mi perfil" nextDisabled={saving} dirty={title !== '' || description !== ''}>
+      <Text style={styles.privacy}>Tus fotos permanecen privadas hasta que tu perfil laboral sea aprobado.</Text>
       {currentDraft.portfolio.length ? (
         <View style={styles.grid}>
           {currentDraft.portfolio.map((item) => (
@@ -73,7 +74,7 @@ export function PortfolioStep() {
                   <Text style={styles.itemTitle}>{item.title}</Text>
                   {item.description ? <Text style={styles.description}>{item.description}</Text> : null}
                 </View>
-                <Pressable accessibilityLabel={`Eliminar ${item.title}`} disabled={saving} onPress={() => remove(item)} style={styles.iconButton}><AppIcon name="trash" size={sizing.iconSm} color={colors.danger} /></Pressable>
+                <Pressable accessibilityLabel={`Eliminar ${item.title}`} accessibilityRole="button" disabled={saving} onPress={() => remove(item)} style={styles.iconButton}><AppIcon name="trash" size={sizing.iconSm} color={colors.danger} /></Pressable>
               </View>
             </WorkerSurface>
           ))}
@@ -87,7 +88,19 @@ export function PortfolioStep() {
         <AppButton label="Elegir imagen de la galería" icon="image" loading={saving} disabled={currentDraft.portfolio.length >= 12} onPress={() => void add()} />
         <Text style={styles.help}>JPEG, PNG o WebP; original de hasta aproximadamente 10 MB. Las imágenes grandes se optimizan antes de subir.</Text>
       </WorkerSurface>
-      {failure ? <ErrorMessage>{failure}</ErrorMessage> : null}
+      {failure ? <InlineFeedbackBanner message={failure} title="No se pudo completar" tone="danger" /> : null}
+      <ConfirmationDialog
+        cancelLabel="Cancelar"
+        confirmLabel="Eliminar"
+        icon="trash"
+        message={pendingDelete ? `Se eliminará “${pendingDelete.title ?? 'este trabajo'}” y su imagen de tu portafolio.` : ''}
+        onCancel={() => setPendingDelete(null)}
+        onConfirm={() => { const item = pendingDelete; setPendingDelete(null); if (item) void removeConfirmed(item); }}
+        testID="delete-portfolio-dialog"
+        title="¿Eliminar trabajo?"
+        tone="danger"
+        visible={pendingDelete !== null}
+      />
     </OnboardingScaffold>
   );
 }
@@ -104,4 +117,5 @@ const styles = StyleSheet.create({
   empty: { color: colors.textSecondary, ...typography.body },
   error: { color: colors.danger, ...typography.caption },
   help: { color: colors.textSecondary, ...typography.caption },
+  privacy: { color: colors.textSecondary, ...typography.caption },
 });

@@ -103,3 +103,13 @@ El usuario confirmó la finalización de la validación real de MOD-02 en Supaba
 | Android físico / Expo Go | Onboarding de trabajador aprobado: inicio/reanudación de borrador, servicios/precios, ubicación/radio, disponibilidad, portafolio/Storage, revisión/envío, transición `draft → pending_approval` y bloqueo de datos profesionales pendientes. |
 
 Con estos resultados confirmados, el estado de implementación de MOD-02 es **completo y validado**. La prueba de carrera Storage descrita arriba no tiene un resultado individual documentado y no se presenta como aprobada.
+
+## 7. Actualización IMP-046 (rediseño visual)
+
+| Área | Cobertura automatizada |
+| --- | --- |
+| Sistema de diálogos | `components/ui/__tests__/DialogSystem.test.tsx`: confirmación, bloqueo durante proceso, hoja inferior, banners, progreso accesible y estados de proceso. |
+| Perfil laboral | `modules/worker/__tests__/onboarding-redesign.test.tsx`: etiqueta de paso sin porcentaje, descartar cambios, resumen de validación, confirmación de envío y textos de los estados `draft`, `pending_approval`, `approved` y `rejected`. |
+| Creación de cuenta | `SignUpWizard.test.tsx`, `auth-feedback.test.ts`, `verify-email-screen.test.tsx`. |
+
+Pendiente en Android físico (no ejecutado): teclado abierto, textos largos, áreas seguras, botón atrás con cambios sin guardar, diálogos `Modal`, reducir movimiento y anchos 360/390 dp. Esta actualización no modifica el criterio de validación previo de MOD-02.

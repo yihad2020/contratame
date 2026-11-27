@@ -134,3 +134,11 @@ Permanecen pendientes solo los comportamientos enumerados en la sección 4 del d
 - `signUp(input, { legal, deferVerification })` envía `legal_acceptance` en los metadatos y detecta correos ya registrados; `finishSignUp()` pasa a la verificación desde «Cuenta creada».
 - Migración `20261121060000_legal_consent.sql`: `legal_document_versions` (semilla `2026-11-21-borrador`), `legal_acceptances` inmutable, trigger `on_auth_user_created_legal_acceptance`, RPC `get_my_legal_acceptance_status` y `accept_current_legal_documents`. Prueba `legal_consent.test.sql` (plan 16) escrita, NO EJECUTADA.
 - `src/modules/legal/legal-service.ts` expone el estado y la aceptación en la app; la pantalla de re-aceptación cuando cambie una versión queda pendiente.
+
+## Ampliación IMP-046 — Rediseño de creación de cuenta y verificación
+
+- Solo presentación: `SignUpWizard` conserva pasos, validaciones, aceptación versionada y llamadas de IMP-032. Toda cuenta nueva sigue comenzando como cliente.
+- Progreso «Paso X de 4» accesible, foto marcada como opcional, errores junto al campo y datos conservados al volver.
+- `classifyAuthFailure()` (`src/modules/auth/auth-feedback.ts`) diferencia red, límite de intentos, enlace vencido y error desconocido; «Reintentar» solo se ofrece ante fallas de red.
+- `verify-email.tsx` muestra el correo destino y su estado; «Usar otro correo» pide confirmación y cierra la sesión. `account-error.tsx` explica el caso y ofrece «Reintentar» o «Cerrar sesión».
+- Inicio de sesión, «Recordar acceso» y biometría (IMP-045) no cambian. Detalle en `07-implementation-log/IMP-046-account-worker-profile-redesign.md`.

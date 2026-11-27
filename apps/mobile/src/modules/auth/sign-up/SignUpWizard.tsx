@@ -1,13 +1,21 @@
 import { Link, useFocusEffect } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
+import { StatusBar } from 'expo-status-bar';
+import { useCallback, useRef, useState, type PropsWithChildren, type ReactNode } from 'react';
 import { ActivityIndicator, BackHandler, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { AuthGlassScreen } from '@/components/brand/AuthGlassScreen';
 import { AppButton } from '@/components/ui/AppButton';
+import { AppIcon, type AppIconName } from '@/components/ui/AppIcon';
+import { BrandLogo } from '@/components/ui/BrandLogo';
 import { FormField } from '@/components/ui/FormField';
-import { Body, DisplayTitle, ErrorMessage } from '@/components/ui/Typography';
+import { InlineFeedbackBanner } from '@/components/ui/InlineFeedbackBanner';
+import { MascotImage } from '@/components/ui/MascotImage';
+import { Screen } from '@/components/ui/Screen';
+import { StepProgress } from '@/components/ui/StepProgress';
+import { StepTransition } from '@/components/ui/StepTransition';
+import { Body, DisplayTitle, Title } from '@/components/ui/Typography';
 import { colors, radii, sizing, spacing, typography } from '@/constants/theme';
 import { useAuth } from '@/modules/auth/auth-context';
+import { classifyAuthFailure, type AuthFailureKind } from '@/modules/auth/auth-feedback';
 import {
   hasErrors,
   nextStep,
@@ -27,7 +35,17 @@ import { currentLegalVersions, legalConfig } from '@/modules/legal/legal-config'
 
 const empty: RegistrationInput = { firstName: '', lastName: '', email: '', phone: '', password: '', passwordConfirmation: '' };
 
-/** IMP-032 / RF-177..RF-183. */
+const safetyTips: { icon: AppIconName; text: string }[] = [
+  { icon: 'lock', text: 'Nunca compartas tu contraseña ni códigos de verificación.' },
+  { icon: 'chat', text: 'Coordina y conversa dentro de la app; desconfía de pedidos de pago por adelantado.' },
+  { icon: 'mail', text: 'Confirmaremos tu correo antes de activar la cuenta.' },
+];
+
+/**
+ * IMP-032 / RF-177..RF-183 (flow and validation).
+ * IMP-046: visual redesign on the warm paper background. The state machine,
+ * validations and submission logic are unchanged.
+ */
 export function SignUpWizard({ initialStep = 'welcome' }: { initialStep?: SignUpStep }) {
   const { signUp, finishSignUp } = useAuth();
   const [step, setStep] = useState<SignUpStep>(initialStep);
@@ -35,6 +53,9 @@ export function SignUpWizard({ initialStep = 'welcome' }: { initialStep?: SignUp
   const [errors, setErrors] = useState<ValidationErrors>({});
   const [consentError, setConsentError] = useState<string | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
+  // IMP-046 (presentation only): what kind of server failure to describe and whether to offer «Reintentar».
+  const [failureKind, setFailureKind] = useState<AuthFailureKind | null>(null);
+  const [direction, setDirection] = useState<1 | -1>(1);
   const [accepted, setAccepted] = useState(false);
   const [photo, setPhoto] = useState<PreparedAvatar | null>(null);
   const submitting = useRef(false);
@@ -45,6 +66,7 @@ export function SignUpWizard({ initialStep = 'welcome' }: { initialStep?: SignUp
     setErrors({});
     setConsentError(null);
     setFailure(null);
+    setDirection(-1);
     setStep(previous);
     return true;
   }, [step]);
@@ -70,6 +92,7 @@ export function SignUpWizard({ initialStep = 'welcome' }: { initialStep?: SignUp
     setErrors({});
     setConsentError(null);
     if (step === 'consent') { void create(); return; }
+    setDirection(1);
     setStep(nextStep(step));
   }
 
@@ -77,6 +100,8 @@ export function SignUpWizard({ initialStep = 'welcome' }: { initialStep?: SignUp
     if (submitting.current) return;
     submitting.current = true;
     setFailure(null);
+    setFailureKind(null);
+    setDirection(1);
     setStep('creating');
     try {
       await signUp(form, { legal: currentLegalVersions(), deferVerification: true });
@@ -84,6 +109,8 @@ export function SignUpWizard({ initialStep = 'welcome' }: { initialStep?: SignUp
       setStep('created');
     } catch (cause) {
       const target = stepForSignUpError(cause);
+      setFailureKind(classifyAuthFailure(cause).kind);
+      setDirection(-1);
       setStep(target.step);
       if (target.field) setErrors({ [target.field]: target.message });
       else setFailure(target.message);
@@ -94,153 +121,222 @@ export function SignUpWizard({ initialStep = 'welcome' }: { initialStep?: SignUp
 
   const progress = stepProgress(step);
   const back = previousStep(step) && step !== 'welcome';
+  const failureBanner = failure ? (
+    <InlineFeedbackBanner
+      action={failureKind === 'network' && step === 'consent' && accepted ? { label: 'Reintentar', onPress: advance } : undefined}
+      message={failure}
+      testID="sign-up-failure"
+      title={failureKind === 'network' ? 'No pudimos conectar' : failureKind === 'rateLimit' ? 'Demasiados intentos' : 'No pudimos crear la cuenta'}
+      tone={failureKind === 'rateLimit' ? 'warning' : 'danger'}
+    />
+  ) : null;
 
   return (
-    <AuthGlassScreen longForm>
-      <View style={styles.header}>
-        {back ? (
-          <Pressable accessibilityLabel="Volver al paso anterior" accessibilityRole="button" hitSlop={8} onPress={goBack} style={styles.backButton}>
-            <Text style={styles.backLabel}>‹ Atrás</Text>
-          </Pressable>
-        ) : null}
-        {progress ? (
-          <View accessibilityLabel={`Paso ${progress.index} de ${progress.total}: ${signUpStepTitles[step]}`} accessible style={styles.progress}>
-            <Text style={styles.eyebrow}>PASO {progress.index} DE {progress.total}</Text>
-            <View style={styles.progressTrack}>
-              <View style={[styles.progressFill, { width: `${(progress.index / progress.total) * 100}%` }]} />
+    <Screen contentStyle={styles.screen}>
+      <StatusBar style="dark" />
+      {step !== 'welcome' ? (
+        <View style={styles.header}>
+          <View style={styles.headerRow}>
+            {back ? (
+              <Pressable
+                accessibilityLabel="Volver al paso anterior"
+                accessibilityRole="button"
+                onPress={goBack}
+                style={({ pressed }) => [styles.backButton, pressed && styles.backPressed]}
+              >
+                <AppIcon color={colors.ink} name="back" size={sizing.iconMd} />
+              </Pressable>
+            ) : <View style={styles.backSpacer} />}
+            <Text accessibilityRole="header" style={styles.headerTitle}>Crear tu cuenta</Text>
+          </View>
+          {progress ? <StepProgress current={progress.index} stepTitle={signUpStepTitles[step]} total={progress.total} variant="dots" /> : null}
+          {step === 'created' ? <StepProgress complete current={4} label="Registro completo" total={4} variant="dots" /> : null}
+        </View>
+      ) : null}
+
+      <StepTransition direction={direction} stepKey={step}>
+        {step === 'welcome' ? (
+          <StepLayout footer={(
+            <>
+              <AppButton label="Comenzar" onPress={() => { setDirection(1); setStep('access'); }} />
+              <Text style={styles.accountPrompt}>
+                ¿Ya tienes una cuenta?{' '}
+                <Link href="/(auth)/sign-in" style={styles.link}>Iniciar sesión</Link>
+              </Text>
+              <LegalLinks />
+            </>
+          )}>
+            <View style={styles.brandRow}>
+              <BrandLogo width={148} />
+              <View style={styles.place}>
+                <AppIcon color={colors.textSecondary} name="location" size={sizing.iconSm} />
+                <Text style={styles.placeLabel}>Santa Cruz de la Sierra, Bolivia</Text>
+              </View>
             </View>
+            <MascotImage size={148} />
+            <View style={styles.heading}>
+              <DisplayTitle>Crear tu cuenta</DisplayTitle>
+              <Body muted>Encuentra trabajadores de confianza cerca de ti y coordina todo dentro de la app.</Body>
+            </View>
+            <View style={styles.note} testID="client-first-note">
+              <AppIcon color={colors.primary} name="account" size={sizing.iconMd} />
+              <View style={styles.noteCopy}>
+                <Text style={styles.noteTitle}>Todas las cuentas comienzan como cliente</Text>
+                <Text style={styles.noteBody}>No necesitas elegir un rol. Si ofreces servicios, después podrás crear tu perfil laboral desde Mi perfil; el equipo lo revisa antes de publicarlo.</Text>
+              </View>
+            </View>
+          </StepLayout>
+        ) : null}
+
+        {step === 'access' ? (
+          <StepLayout footer={<AppButton label="Continuar" onPress={advance} />}>
+            <StepHeading title={signUpStepTitles.access} subtitle="Usarás este correo y contraseña para ingresar." />
+            <FormField autoCapitalize="none" autoComplete="email" error={errors.email} keyboardType="email-address" label="Correo electrónico" onChangeText={(value) => change('email', value)} returnKeyType="next" value={form.email} />
+            <FormField autoComplete="new-password" error={errors.password} helperText="Mínimo 8 caracteres. Nunca la guardamos en el dispositivo." label="Contraseña" onChangeText={(value) => change('password', value)} returnKeyType="next" secureTextEntry value={form.password} />
+            <FormField autoComplete="new-password" error={errors.passwordConfirmation} label="Confirmar contraseña" onChangeText={(value) => change('passwordConfirmation', value)} onSubmitEditing={advance} returnKeyType="done" secureTextEntry value={form.passwordConfirmation} />
+          </StepLayout>
+        ) : null}
+
+        {step === 'personal' ? (
+          <StepLayout footer={<AppButton label="Continuar" onPress={advance} />}>
+            <StepHeading title={signUpStepTitles.personal} subtitle="Así te verán los trabajadores con los que coordines." />
+            <FormField autoComplete="given-name" error={errors.firstName} label="Nombre" onChangeText={(value) => change('firstName', value)} returnKeyType="next" value={form.firstName} />
+            <FormField autoComplete="family-name" error={errors.lastName} label="Apellido" onChangeText={(value) => change('lastName', value)} returnKeyType="next" value={form.lastName} />
+            <FormField error={errors.phone} helperText="Opcional. Formato internacional." keyboardType="phone-pad" label="Teléfono (opcional)" onChangeText={(value) => change('phone', value)} onSubmitEditing={advance} placeholder="+591 70000000" returnKeyType="done" value={form.phone} />
+            {failureBanner}
+          </StepLayout>
+        ) : null}
+
+        {step === 'photo' ? (
+          <StepLayout footer={<AppButton label={photo ? 'Continuar' : 'Omitir por ahora'} onPress={advance} variant={photo ? 'primary' : 'secondary'} />}>
+            <StepHeading optional title={signUpStepTitles.photo} subtitle="Una foto ayuda a generar confianza. Puedes agregarla ahora o después desde Mi perfil." />
+            <SignUpAvatarPicker name={`${form.firstName} ${form.lastName}`.trim()} onChange={setPhoto} value={photo} />
+          </StepLayout>
+        ) : null}
+
+        {step === 'consent' ? (
+          <StepLayout footer={<AppButton disabled={!accepted} label="Crear cuenta" onPress={advance} />}>
+            <StepHeading title={signUpStepTitles.consent} subtitle="Antes de crear tu cuenta." />
+            <View style={styles.tips}>
+              {safetyTips.map((tip) => (
+                <View key={tip.text} style={styles.tip}>
+                  <AppIcon color={colors.green} name={tip.icon} size={sizing.iconSm} />
+                  <Text style={styles.tipText}>{tip.text}</Text>
+                </View>
+              ))}
+            </View>
+            <View style={styles.consentGroup}>
+              <Pressable
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: accepted }}
+                onPress={() => { setAccepted((value) => !value); setConsentError(null); }}
+                style={({ pressed }) => [styles.checkRow, consentError && styles.checkRowError, pressed && styles.pressed]}
+              >
+                <View style={[styles.checkbox, accepted && styles.checkboxChecked, consentError && styles.checkboxError]}>{accepted ? <Text style={styles.checkmark}>✓</Text> : null}</View>
+                <Text style={styles.checkLabel}>Leí y acepto los Términos y condiciones y la Política de privacidad.</Text>
+              </Pressable>
+              {consentError ? <Text accessibilityRole="alert" style={styles.fieldError}>{consentError}</Text> : null}
+            </View>
+            <LegalLinks />
+            {legalConfig.terms.isDraft || legalConfig.privacy.isDraft ? (
+              <Text style={styles.draftNote}>Versión {legalConfig.terms.version} (borrador pendiente de revisión legal). Registramos la versión que aceptas.</Text>
+            ) : null}
+            {failureBanner}
+          </StepLayout>
+        ) : null}
+
+        {step === 'creating' ? (
+          <View accessibilityLiveRegion="polite" style={styles.center}>
+            <ActivityIndicator color={colors.primary} size="large" />
+            <Title>Creando tu cuenta</Title>
+            <Body muted>Registrando tus datos de forma segura.</Body>
           </View>
         ) : null}
-      </View>
 
-      {step === 'welcome' ? (
-        <>
-          <View style={styles.heading}>
-            <Text style={styles.eyebrow}>ÚNETE A CONTRÁTAME!</Text>
-            <DisplayTitle>Bienvenida</DisplayTitle>
-            <Body muted>Encuentra trabajadores de confianza cerca de ti y coordina todo dentro de la app.</Body>
-          </View>
-          <View style={styles.note} testID="client-first-note">
-            <Text style={styles.noteTitle}>Todas las cuentas comienzan como cliente</Text>
-            <Text style={styles.noteBody}>No necesitas elegir un rol. Si ofreces servicios, después podrás crear tu perfil laboral desde Mi perfil; el equipo lo revisa antes de publicarlo.</Text>
-          </View>
-          <AppButton label="Comenzar" onPress={() => setStep('access')} />
-          <Text style={styles.accountPrompt}>
-            ¿Ya tienes una cuenta?{' '}
-            <Link href="/(auth)/sign-in" style={styles.link}>Iniciar sesión</Link>
-          </Text>
-          <LegalLinks />
-        </>
-      ) : null}
-
-      {step === 'access' ? (
-        <>
-          <StepHeading title={signUpStepTitles.access} subtitle="Usarás este correo y contraseña para ingresar." />
-          <FormField autoCapitalize="none" autoComplete="email" error={errors.email} keyboardType="email-address" label="Correo electrónico" onChangeText={(value) => change('email', value)} returnKeyType="next" value={form.email} />
-          <FormField autoComplete="new-password" error={errors.password} helperText="Mínimo 8 caracteres. Nunca la guardamos en el dispositivo." label="Contraseña" onChangeText={(value) => change('password', value)} returnKeyType="next" secureTextEntry value={form.password} />
-          <FormField autoComplete="new-password" error={errors.passwordConfirmation} label="Confirmar contraseña" onChangeText={(value) => change('passwordConfirmation', value)} onSubmitEditing={advance} returnKeyType="done" secureTextEntry value={form.passwordConfirmation} />
-          <AppButton label="Continuar" onPress={advance} />
-        </>
-      ) : null}
-
-      {step === 'personal' ? (
-        <>
-          <StepHeading title={signUpStepTitles.personal} subtitle="Así te verán los trabajadores con los que coordines." />
-          <FormField autoComplete="given-name" error={errors.firstName} label="Nombre" onChangeText={(value) => change('firstName', value)} returnKeyType="next" value={form.firstName} />
-          <FormField autoComplete="family-name" error={errors.lastName} label="Apellido" onChangeText={(value) => change('lastName', value)} returnKeyType="next" value={form.lastName} />
-          <FormField error={errors.phone} helperText="Opcional. Formato internacional." keyboardType="phone-pad" label="Teléfono (opcional)" onChangeText={(value) => change('phone', value)} onSubmitEditing={advance} placeholder="+591 70000000" returnKeyType="done" value={form.phone} />
-          <AppButton label="Continuar" onPress={advance} />
-        </>
-      ) : null}
-
-      {step === 'photo' ? (
-        <>
-          <StepHeading title={signUpStepTitles.photo} subtitle="Opcional. Una foto ayuda a generar confianza; puedes agregarla después." />
-          <SignUpAvatarPicker name={`${form.firstName} ${form.lastName}`.trim()} onChange={setPhoto} value={photo} />
-          <AppButton label={photo ? 'Continuar' : 'Omitir por ahora'} onPress={advance} variant={photo ? 'primary' : 'secondary'} />
-        </>
-      ) : null}
-
-      {step === 'consent' ? (
-        <>
-          <StepHeading title={signUpStepTitles.consent} subtitle="Antes de crear tu cuenta." />
-          <View style={styles.tips}>
-            {[
-              'Nunca compartas tu contraseña ni códigos de verificación.',
-              'Coordina y conversa dentro de la app; desconfía de pedidos de pago por adelantado.',
-              'Confirmaremos tu correo antes de activar la cuenta.',
-            ].map((tip) => <Text key={tip} style={styles.tip}>• {tip}</Text>)}
-          </View>
-          <Pressable
-            accessibilityRole="checkbox"
-            accessibilityState={{ checked: accepted }}
-            onPress={() => { setAccepted((value) => !value); setConsentError(null); }}
-            style={({ pressed }) => [styles.checkRow, pressed && styles.pressed]}
-          >
-            <View style={[styles.checkbox, accepted && styles.checkboxChecked]}>{accepted ? <Text style={styles.checkmark}>✓</Text> : null}</View>
-            <Text style={styles.checkLabel}>Leí y acepto los Términos y condiciones y la Política de privacidad.</Text>
-          </Pressable>
-          <LegalLinks />
-          {legalConfig.terms.isDraft || legalConfig.privacy.isDraft ? (
-            <Text style={styles.draftNote}>Versión {legalConfig.terms.version} (borrador pendiente de revisión legal). Registramos la versión que aceptas.</Text>
-          ) : null}
-          {consentError ? <ErrorMessage>{consentError}</ErrorMessage> : null}
-          {failure ? <ErrorMessage>{failure}</ErrorMessage> : null}
-          <AppButton disabled={!accepted} label="Crear cuenta" onPress={advance} />
-        </>
-      ) : null}
-
-      {step === 'creating' ? (
-        <View accessibilityLiveRegion="polite" style={styles.center}>
-          <ActivityIndicator color={colors.primary} size="large" />
-          <DisplayTitle>Creando tu cuenta</DisplayTitle>
-          <Body muted>Esto toma unos segundos.</Body>
-        </View>
-      ) : null}
-
-      {step === 'created' ? (
-        <View style={styles.center}>
-          <Text style={styles.eyebrow}>LISTO</Text>
-          <DisplayTitle>Cuenta creada</DisplayTitle>
-          <Body muted>Te enviamos un correo a {form.email.trim()}. Ábrelo para confirmar tu cuenta y empezar como cliente.</Body>
-          <AppButton label="Continuar" onPress={finishSignUp} />
-        </View>
-      ) : null}
-    </AuthGlassScreen>
+        {step === 'created' ? (
+          <StepLayout footer={<AppButton label="Continuar" onPress={finishSignUp} />}>
+            <View style={styles.createdHero}>
+              <View style={styles.successCircle}>
+                <AppIcon color={colors.success} name="check" size={44} />
+              </View>
+              <DisplayTitle>Cuenta creada</DisplayTitle>
+              <Body muted>Te enviamos un enlace de confirmación a:</Body>
+              <Text selectable style={styles.email}>{form.email.trim()}</Text>
+            </View>
+            <View style={styles.mailNote}>
+              <AppIcon color={colors.warning} name="mail" size={sizing.iconMd} />
+              <Text style={styles.mailNoteText}>Ábrelo en este teléfono y toca el enlace para confirmar tu cuenta y empezar como cliente. Si no lo encuentras, revisa Spam o Promociones.</Text>
+            </View>
+          </StepLayout>
+        ) : null}
+      </StepTransition>
+    </Screen>
   );
 }
 
-function StepHeading({ title, subtitle }: { title: string; subtitle: string }) {
+/** Content on top, the main action at the bottom of the content area. */
+function StepLayout({ children, footer }: PropsWithChildren<{ footer: ReactNode }>) {
+  return (
+    <View style={styles.step}>
+      <View style={styles.stepBody}>{children}</View>
+      <View style={styles.stepFooter}>{footer}</View>
+    </View>
+  );
+}
+
+function StepHeading({ title, subtitle, optional = false }: { title: string; subtitle: string; optional?: boolean }) {
   return (
     <View style={styles.heading}>
-      <DisplayTitle>{title}</DisplayTitle>
+      <View style={styles.titleRow}>
+        <Title>{title}</Title>
+        {optional ? <Text style={styles.optionalTag}>Opcional</Text> : null}
+      </View>
       <Body muted>{subtitle}</Body>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  header: { gap: spacing.sm },
-  backButton: { alignSelf: 'flex-start', minHeight: sizing.touchTarget, justifyContent: 'center' },
-  backLabel: { color: colors.primary, ...typography.label },
-  progress: { gap: spacing.xs },
-  progressTrack: { height: 6, borderRadius: radii.pill, backgroundColor: colors.surfaceMuted, overflow: 'hidden' },
-  progressFill: { height: 6, borderRadius: radii.pill, backgroundColor: colors.primary },
+  screen: { gap: spacing.lg, paddingTop: spacing.sm },
+  header: { gap: spacing.md },
+  headerRow: { minHeight: sizing.touchTarget, flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  backButton: { width: sizing.touchTarget, height: sizing.touchTarget, marginLeft: -spacing.md, alignItems: 'center', justifyContent: 'center', borderRadius: radii.pill },
+  backPressed: { backgroundColor: colors.surfaceMuted },
+  backSpacer: { width: spacing.xs },
+  headerTitle: { flex: 1, color: colors.ink, ...typography.section },
+  step: { flex: 1, gap: spacing.xl },
+  stepBody: { gap: spacing.lg },
+  stepFooter: { marginTop: 'auto', gap: spacing.md },
+  brandRow: { gap: spacing.sm, paddingTop: spacing.lg },
+  place: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  placeLabel: { color: colors.textSecondary, ...typography.label },
   heading: { gap: spacing.xs },
-  eyebrow: { color: colors.primary, ...typography.overline },
-  note: { gap: spacing.xs, padding: spacing.md, borderRadius: radii.lg, backgroundColor: colors.primarySoft },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexWrap: 'wrap' },
+  optionalTag: { color: colors.textSecondary, ...typography.caption, fontWeight: '700', paddingHorizontal: spacing.sm, paddingVertical: spacing.xxs, borderRadius: radii.pill, backgroundColor: colors.surfaceMuted },
+  note: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md, padding: spacing.lg, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.primarySoft, backgroundColor: colors.surface },
+  noteCopy: { flex: 1, gap: spacing.xs },
   noteTitle: { color: colors.navy, ...typography.bodyStrong },
   noteBody: { color: colors.text, ...typography.caption },
   accountPrompt: { color: colors.textSecondary, textAlign: 'center', ...typography.body },
   link: { color: colors.primary, fontWeight: '700' },
-  tips: { gap: spacing.xs },
-  tip: { color: colors.text, ...typography.body },
-  checkRow: { minHeight: sizing.touchTarget, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, borderRadius: radii.md },
+  tips: { gap: spacing.md, paddingVertical: spacing.xs },
+  tip: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
+  tipText: { flex: 1, color: colors.text, ...typography.body },
+  consentGroup: { gap: spacing.xs },
+  checkRow: { minHeight: sizing.touchTarget, flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md, borderRadius: radii.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
+  checkRowError: { borderColor: colors.danger },
   pressed: { opacity: 0.8 },
   checkbox: { width: 24, height: 24, borderRadius: radii.sm, borderWidth: 2, borderColor: colors.borderStrong, alignItems: 'center', justifyContent: 'center' },
   checkboxChecked: { backgroundColor: colors.primary, borderColor: colors.primary },
+  checkboxError: { borderColor: colors.danger },
   checkmark: { color: colors.surface, fontWeight: '800' },
   checkLabel: { flex: 1, color: colors.text, ...typography.body },
+  fieldError: { color: colors.danger, ...typography.caption },
   draftNote: { color: colors.textSecondary, ...typography.caption },
-  center: { alignItems: 'center', gap: spacing.md, paddingVertical: spacing.lg },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.md, paddingVertical: spacing.xxl },
+  createdHero: { alignItems: 'center', gap: spacing.sm, paddingTop: spacing.xl },
+  successCircle: { width: 80, height: 80, marginBottom: spacing.sm, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.successSoft },
+  email: { color: colors.text, textAlign: 'center', ...typography.bodyStrong },
+  mailNote: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md, padding: spacing.lg, borderRadius: radii.lg, backgroundColor: colors.warningSoft },
+  mailNoteText: { flex: 1, color: colors.text, ...typography.body },
 });

@@ -16,9 +16,9 @@ jest.mock('expo-router', () => ({
   Link: ({ children }: { children?: unknown }) => children,
   useFocusEffect: () => undefined,
 }));
-jest.mock('@/components/brand/AuthGlassScreen', () => {
+jest.mock('@/components/ui/Screen', () => {
   const { View } = jest.requireActual('react-native');
-  return { AuthGlassScreen: ({ children }: { children?: unknown }) => <View>{children as never}</View> };
+  return { Screen: ({ children }: { children?: unknown }) => <View>{children as never}</View> };
 });
 
 jest.setTimeout(30000);
@@ -88,5 +88,74 @@ describe('IMP-032 SignUpWizard', () => {
     await fireEvent.press(screen.getByText('Crear cuenta'));
     expect(await screen.findByText('Ya existe una cuenta con este correo. Inicia sesión o usa otro correo.')).toBeTruthy();
     expect(screen.getByLabelText('Correo electrónico').props.value).toBe('ana@example.com');
+  });
+
+  test('IMP-046: header «Crear tu cuenta» with numbered progress «Paso X de 4»', async () => {
+    const screen = await render(<SignUpWizard />);
+    expect(screen.getByText('Crear tu cuenta')).toBeTruthy();
+    expect(screen.queryByTestId('step-progress')).toBeNull();
+    await fireEvent.press(screen.getByText('Comenzar'));
+    expect(screen.getByText('Paso 1 de 4')).toBeTruthy();
+    expect(screen.getByTestId('step-progress').props.accessibilityValue).toEqual({ min: 1, max: 4, now: 1 });
+    expect(screen.queryByText(/%/)).toBeNull();
+  });
+
+  test('IMP-046: errors appear under the field and photo is marked optional', async () => {
+    const screen = await render(<SignUpWizard />);
+    await fireEvent.press(screen.getByText('Comenzar'));
+    await fireEvent.changeText(screen.getByLabelText('Correo electrónico'), 'ana@example.com');
+    await fireEvent.changeText(screen.getByLabelText('Contraseña'), 'segura123');
+    await fireEvent.changeText(screen.getByLabelText('Confirmar contraseña'), 'otra1234');
+    await fireEvent.press(screen.getByText('Continuar'));
+    expect(screen.getByText('Las contraseñas no coinciden.')).toBeTruthy();
+    expect(screen.queryByText('Ingresa un correo válido.')).toBeNull();
+    await fireEvent.changeText(screen.getByLabelText('Confirmar contraseña'), 'segura123');
+    await fireEvent.press(screen.getByText('Continuar'));
+    await fireEvent.changeText(screen.getByLabelText('Nombre'), 'Ana');
+    await fireEvent.changeText(screen.getByLabelText('Apellido'), 'Prueba');
+    await fireEvent.press(screen.getByText('Continuar'));
+    expect(screen.getByText('Opcional')).toBeTruthy();
+    expect(screen.getByText('Omitir por ahora')).toBeTruthy();
+  });
+
+  test('IMP-046: going back from consent keeps personal data and acceptance', async () => {
+    const screen = await render(<SignUpWizard />);
+    await fillToConsent(screen);
+    await fireEvent.press(screen.getByRole('checkbox'));
+    await fireEvent.press(screen.getByLabelText('Volver al paso anterior'));
+    await fireEvent.press(screen.getByLabelText('Volver al paso anterior'));
+    expect(screen.getByLabelText('Nombre').props.value).toBe('Ana');
+    await fireEvent.press(screen.getByText('Continuar'));
+    await fireEvent.press(screen.getByText('Omitir por ahora'));
+    expect(screen.getByRole('checkbox').props.accessibilityState.checked).toBe(true);
+  });
+
+  test('IMP-046: a connection failure shows an inline banner whose «Reintentar» submits again', async () => {
+    mockSignUp.mockRejectedValueOnce(new TypeError('Network request failed')).mockResolvedValueOnce(undefined);
+    const screen = await render(<SignUpWizard />);
+    await fillToConsent(screen);
+    await fireEvent.press(screen.getByRole('checkbox'));
+    await fireEvent.press(screen.getByText('Crear cuenta'));
+    expect(await screen.findByText('No pudimos conectar')).toBeTruthy();
+    expect(screen.getByText('No pudimos conectar. Revisa tu conexión e inténtalo de nuevo.')).toBeTruthy();
+    await fireEvent.press(screen.getByText('Reintentar'));
+    expect(await screen.findByText('Cuenta creada')).toBeTruthy();
+    expect(mockSignUp).toHaveBeenCalledTimes(2);
+    expect(screen.getByText('ana@example.com')).toBeTruthy();
+  });
+
+  test('IMP-046: rate limit is explained without a retry button', async () => {
+    mockSignUp.mockRejectedValue({ code: 'over_email_send_rate_limit', message: 'email rate limit exceeded' });
+    const screen = await render(<SignUpWizard />);
+    await fillToConsent(screen);
+    await fireEvent.press(screen.getByRole('checkbox'));
+    await fireEvent.press(screen.getByText('Crear cuenta'));
+    expect(await screen.findByText('Demasiados intentos')).toBeTruthy();
+    expect(screen.queryByText('Reintentar')).toBeNull();
+  });
+
+  test('IMP-046: no role selection, Premium or "profesional" wording in the flow', async () => {
+    const screen = await render(<SignUpWizard />);
+    expect(screen.queryByText(/profesional|premium|suscripci|certificaci/i)).toBeNull();
   });
 });

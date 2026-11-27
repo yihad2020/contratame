@@ -74,3 +74,12 @@ Cada etapa guarda datos válidos antes de avanzar y permite volver. El contexto 
 ## 8. Fuera de alcance
 
 Administración/aprobación, publicación y búsqueda, certificación/pagos y los demás módulos de marketplace. La lectura pública futura deberá usar vistas/RPC seguras; no se habilita `SELECT` público sobre tablas privadas.
+
+## 9. Ampliación IMP-046 — Rediseño del perfil laboral y estado de revisión
+
+- Solo presentación: estados, RPC, validaciones y rutas no cambian.
+- Pasos definidos en `src/modules/worker/onboarding-steps.ts` («Perfil laboral · Paso X de 6»). Progreso por segmentos, sin porcentaje.
+- «Guardar y salir» en información laboral y zona de trabajo; «Salir» en servicios, disponibilidad y portafolio, que guardan cada elemento al agregarlo. Con cambios sin guardar se pregunta «¿Descartar cambios?».
+- Eliminaciones confirmadas con `ConfirmationDialog` en tono de peligro. «Reintentar» solo en guardados idempotentes ante fallas de conexión.
+- `ReviewStep`: revisión por secciones con «Editar», aviso de secciones faltantes, confirmación «¿Enviar a revisión?» y pantalla de proceso.
+- `WorkerStatusScreen`: textos por estado (`workerStatusCopy`), línea de tiempo Enviado → En revisión → Decisión, motivo real de rechazo y «Corregir y reenviar». La verificación sigue siendo gratuita y solo administrativa.
