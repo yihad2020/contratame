@@ -207,6 +207,7 @@ select lives_ok('select public.submit_worker_profile_for_approval()',
   'complete draft submits without a portfolio');
 select is((select approval_status from public.worker_profiles where id = current_setting('test.worker_a')::uuid),
   'pending_approval', 'submission transitions draft to pending_approval');
+reset role;
 select is((select count(*)::integer from public.worker_approval_requests
   where worker_id = current_setting('test.worker_a')::uuid and status = 'pending'), 1,
   'submission creates exactly one pending history row');
@@ -214,11 +215,16 @@ select ok((select profile_snapshot ? 'location' and profile_snapshot ? 'services
   and jsonb_array_length(profile_snapshot -> 'services') = 1
   from public.worker_approval_requests where worker_id = current_setting('test.worker_a')::uuid),
   'history snapshot contains submitted location and service');
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000001', true);
 select throws_ok('select public.submit_worker_profile_for_approval()', '55000',
   'worker profile is not eligible for submission', 'second pending submission fails');
+reset role;
 select is((select count(*)::integer from public.worker_approval_requests
   where worker_id = current_setting('test.worker_a')::uuid), 1,
   'duplicate submission did not create another request');
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000001', true);
 with attempted as (
   update public.worker_profiles set bio = 'A pending profile must not be editable.'
   where id = current_setting('test.worker_a')::uuid returning id
@@ -263,6 +269,7 @@ select is((select bio from public.worker_profiles where id = current_setting('te
   'rejected edit persisted on the original worker row');
 select lives_ok('select public.submit_worker_profile_for_approval()',
   'rejected worker can resubmit');
+reset role;
 select is((select count(*)::integer from public.worker_approval_requests
   where worker_id = current_setting('test.worker_a')::uuid), 2,
   'resubmission appends a second history row');
@@ -275,6 +282,5 @@ select is((select profile_snapshot from public.worker_approval_requests
 select is((select approval_status from public.worker_profiles where id = current_setting('test.worker_a')::uuid),
   'pending_approval', 'resubmission returns same worker to pending_approval');
 
-reset role;
 select * from finish();
 rollback;

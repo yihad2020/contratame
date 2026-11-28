@@ -43,7 +43,7 @@ export function ReportSubmissionScreen({ context, targetParam }: { context: Repo
   }
 
   return (
-    <Screen contentStyle={styles.screen} header={<MarketplaceHeader back={() => router.back()} eyebrow="SEGURIDAD" title="Enviar reporte" subtitle={context === 'profile' ? 'Sobre información visible en el perfil profesional.' : 'Sobre una contratación en la que participaste.'} />}>
+    <Screen contentStyle={styles.screen} header={<MarketplaceHeader back={() => router.back()} eyebrow="SEGURIDAD" title="Enviar reporte" subtitle={context === 'profile' ? 'Sobre información visible en el perfil laboral.' : 'Sobre una contratación en la que participaste.'} />}>
       {!targetId ? <ErrorMessage>El contexto del reporte no es válido.</ErrorMessage> : null}
       {success ? (
         <View style={styles.card}>
@@ -71,7 +71,7 @@ export function ReportSubmissionScreen({ context, targetParam }: { context: Repo
 
 const styles = StyleSheet.create({
   screen: { gap: spacing.lg, paddingTop: spacing.xl },
-  card: { gap: spacing.lg, padding: spacing.lg, borderWidth: 1, borderColor: colors.border, borderRadius: radii.xl, backgroundColor: colors.surface },
+  card: { gap: spacing.lg, paddingHorizontal: spacing.xs, paddingTop: spacing.md, paddingBottom: spacing.lg, borderTopWidth: 2, borderTopColor: colors.ink, backgroundColor: colors.transparent },
   title: { color: colors.navy, ...typography.section },
   copy: { color: colors.textSecondary, ...typography.body },
   reasons: { gap: spacing.sm },

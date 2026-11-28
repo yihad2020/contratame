@@ -14,8 +14,8 @@ export default function WorkerOnboardingIndex() {
   if (error || !draft) {
     return (
       <Screen>
-        <AppHeader variant="navigation" title="Perfil profesional" onBack={() => router.replace('/(app)/home')} />
-        <ErrorMessage>{error ?? 'No existe un perfil profesional para continuar.'}</ErrorMessage>
+        <AppHeader variant="navigation" title="Perfil laboral" onBack={() => router.replace('/(app)/home')} />
+        <ErrorMessage>{error ?? 'No existe un perfil laboral para continuar.'}</ErrorMessage>
         <AppButton label="Reintentar" onPress={() => void reload().catch(() => undefined)} />
       </Screen>
     );

@@ -1,7 +1,7 @@
 # Contrátame! — Plan de pruebas de MOD-14
 
 - **Módulo:** `MOD-14`
-- **Casos:** `TEST-620..TEST-659`
+- **Casos:** `TEST-620..TEST-660`
 - **Implementación:** `IMP-030`
 - **Estado:** Jest y Vitest aprobados; pgTAP escrito (`supabase/tests/database/support_tickets.test.sql`, plan 34) pero NO EJECUTADO; pruebas manuales no realizadas.
 
@@ -49,3 +49,4 @@
 | `TEST-657` | Manual: Términos/Privacidad abren sin sesión desde Iniciar sesión y Crear cuenta. | RF-169 | Manual (NO REALIZADA) |
 | `TEST-658` | Manual: notificación de soporte abre el detalle en un dispositivo. | RF-167 | Manual (NO REALIZADA) |
 | `TEST-659` | Manual: lector de pantalla en formulario de soporte (radios y errores). | RF-160 | Manual (NO REALIZADA) |
+| `TEST-660` | El acceso flotante tiene nombre accesible, permanece separado de las pestañas y abre el Centro de ayuda existente. | RF-171, RNF-095 | Jest/manual |

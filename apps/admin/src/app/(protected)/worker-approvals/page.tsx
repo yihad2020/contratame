@@ -17,7 +17,7 @@ export default async function ApprovalListPage({ searchParams }: { searchParams:
 
   return (
     <div className="page-stack">
-      <header className="page-header"><div><p className="eyebrow">PERFILES PROFESIONALES</p><h1>Solicitudes de aprobación</h1><p className="muted">Revisa exactamente la información enviada por cada trabajador.</p></div></header>
+      <header className="page-header"><div><p className="eyebrow">PERFILES LABORALES</p><h1>Solicitudes de aprobación</h1><p className="muted">Revisa exactamente la información enviada por cada trabajador.</p></div></header>
       <nav className="filter-tabs" aria-label="Estado de solicitudes">
         {filters.map((filter) => <Link className={status === filter.value ? 'active' : ''} href={`/worker-approvals?status=${filter.value}`} key={filter.value}>{filter.label}</Link>)}
       </nav>

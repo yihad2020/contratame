@@ -1,0 +1,52 @@
+classDiagram
+direction LR
+
+class PerfilProfesional {
+  <<actual: worker_profiles>>
+  uuid id PK
+  text estado_aprobacion
+}
+class PlanPremium {
+  <<propuesta v2: premium_plans>>
+  uuid id PK
+  text codigo UQ
+  text nombre
+  numeric precio_mensual_bob
+  boolean activo
+}
+class SuscripcionPremium {
+  <<propuesta v2: premium_subscriptions>>
+  uuid id PK
+  uuid profesional_id FK
+  uuid plan_id FK
+  text proveedor
+  text producto_externo
+  text estado
+  timestamptz inicio
+  timestamptz vencimiento
+  boolean renovacion_automatica
+}
+class EventoFacturacionPremium {
+  <<propuesta v2: premium_billing_events>>
+  uuid id PK
+  uuid suscripcion_id FK
+  text id_evento_proveedor UQ
+  text tipo
+  timestamptz ocurrido_en
+  timestamptz procesado_en
+}
+class SolicitudAprobacion {
+  <<actual: worker_approval_requests>>
+  uuid id PK
+  uuid profesional_id FK
+  text estado
+  uuid revisado_por FK
+}
+
+PerfilProfesional "1" *-- "0..*" SolicitudAprobacion : verifica_gratis
+PerfilProfesional "1" -- "0..*" SuscripcionPremium : contrata_opcionalmente
+PlanPremium "1" -- "0..*" SuscripcionPremium : define
+SuscripcionPremium "1" *-- "0..*" EventoFacturacionPremium : registra
+
+note for PerfilProfesional "Solo un perfil aprobado puede usar beneficios Premium.\nPremium no concede aprobación ni reputación."
+note for PlanPremium "Precio planificado: Bs 50 por mes.\nImplementación prevista para la versión 2."

@@ -17,7 +17,7 @@
 - Aprobar y rechazar son operaciones PostgreSQL controladas, atómicas y autorizadas. El cliente no actualiza estados directamente.
 - El rechazo exige un motivo Unicode recortado de 10–500 caracteres. El mismo worker queda editable y un reenvío crea una nueva solicitud histórica.
 - La revisión puede leer activos privados de portafolio y ubicación exacta únicamente bajo autorización administrativa; no concede escritura administrativa sobre datos del worker ni vuelve público el bucket.
-- Aprobación administrativa y certificación siguen siendo conceptos separados.
+- La aprobación administrativa constituye la verificación gratuita del perfil; Premium será un concepto comercial separado en la versión 2.
 
 ## 2. Requisitos funcionales
 

@@ -49,7 +49,7 @@ export function HomeActionBanner({
         <View pointerEvents="none" style={styles.scrim} />
         <View style={styles.actions}>
           <Pressable
-            accessibilityHint="Abre Explorar para buscar profesionales"
+            accessibilityHint="Abre Explorar para buscar trabajadores"
             accessibilityLabel="Necesito un servicio. Busca por oficio, zona o servicio"
             accessibilityRole="button"
             android_ripple={{ color: 'rgba(255, 255, 255, 0.18)' }}
@@ -67,7 +67,7 @@ export function HomeActionBanner({
           </Pressable>
 
           <Pressable
-            accessibilityHint="Abre tu perfil profesional"
+            accessibilityHint="Abre tu perfil laboral"
             accessibilityLabel={`${workerTitle}. ${workerDescription}`}
             accessibilityRole="button"
             accessibilityState={{ disabled: workerBusy, busy: workerBusy }}

@@ -16,12 +16,14 @@ import { MarketplaceHeader } from '@/components/ui/MarketplaceHeader';
 import { Screen } from '@/components/ui/Screen';
 import { ErrorMessage, FeedbackMessage } from '@/components/ui/Typography';
 import { colors, radii, sizing, spacing, typography } from '@/constants/theme';
+import { UserAvatar } from '@/modules/avatar/components/UserAvatar';
+import { useContextAvatarPaths } from '@/modules/avatar/use-context-avatars';
 import { useAuth } from '@/modules/auth/auth-context';
 import { chatFailureMessage } from '@/modules/chat/chat-errors';
+import { MessageBubble } from '@/modules/chat/components/MessageBubble';
 import {
   CHAT_MESSAGE_COUNTER_THRESHOLD,
   CHAT_MESSAGE_MAX_CHARACTERS,
-  formatChatTime,
   mergeMessages,
   newestMessageCursor,
   normalizeChatId,
@@ -63,7 +65,7 @@ export function ConversationScreen({
 }) {
   const conversationId = normalizeChatId(conversationIdParam);
   const requestId = normalizeChatId(requestIdParam);
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
   const callerId = user?.id ?? '';
   const [context, setContext] = useState<ContextState>(conversationId || requestId ? { kind: 'loading' } : { kind: 'unavailable' });
   const [messages, setMessages] = useState<ChatMessageView[]>([]);
@@ -221,16 +223,24 @@ export function ConversationScreen({
   }
 
   const ready = context.kind === 'ready' ? context.value : null;
+  const avatarPaths = useContextAvatarPaths('conversation', ready ? [ready.conversation_id] : []);
   const counterpart = ready
     ? ready.perspective === 'customer' ? ready.worker_display_name : ready.customer_display_name
     : 'Conversación';
+  const ownName = profile ? `${profile.first_name} ${profile.last_name}` : 'Tú';
   const validation = validateMessageText(draft);
 
   return (
     <Screen
       scroll={false}
       contentStyle={styles.screen}
-      header={<MarketplaceHeader back={() => router.back()} eyebrow="CHAT" title={counterpart} subtitle={ready?.service_title ?? 'Solicitud de servicio'} />}
+      header={<MarketplaceHeader
+        avatar={ready ? <UserAvatar name={counterpart} path={avatarPaths[ready.conversation_id]} size={44} /> : undefined}
+        back={() => router.back()}
+        eyebrow="CHAT"
+        title={counterpart}
+        subtitle={ready?.service_title ?? 'Solicitud de servicio'}
+      />}
       footer={ready ? (
         <Composer
           closed={ready.conversation_status === 'closed'}
@@ -282,7 +292,15 @@ export function ConversationScreen({
                   scrollAfterChangeRef.current = false;
                 }
               }}
-              renderItem={({ item }) => <MessageBubble message={item} />}
+              renderItem={({ item }) => (
+                <MessageBubble
+                  counterpartAvatarPath={ready ? avatarPaths[ready.conversation_id] : null}
+                  counterpartName={counterpart}
+                  message={item}
+                  ownAvatarPath={profile?.avatar_path}
+                  ownName={ownName}
+                />
+              )}
               showsVerticalScrollIndicator={false}
             />
           )}
@@ -308,20 +326,6 @@ function ConnectionNotice({ state, onRetry }: { state: ChatConnectionState; onRe
     <View style={styles.connection}>
       <Text style={styles.connectionText}>{text}</Text>
       {state === 'error' ? <Pressable accessibilityRole="button" onPress={onRetry}><Text style={styles.retryText}>Sincronizar</Text></Pressable> : null}
-    </View>
-  );
-}
-
-function MessageBubble({ message }: { message: ChatMessageView }) {
-  if (message.message_type === 'system') {
-    return <View style={styles.systemBubble}><Text style={styles.systemText}>{message.content}</Text><Text style={styles.systemTime}>{formatChatTime(message.created_at)}</Text></View>;
-  }
-  return (
-    <View style={[styles.messageRow, message.is_mine ? styles.mineRow : styles.theirRow]}>
-      <View style={[styles.bubble, message.is_mine ? styles.mineBubble : styles.theirBubble]}>
-        <Text style={[styles.messageText, message.is_mine && styles.mineText]}>{message.content}</Text>
-        <Text style={[styles.messageTime, message.is_mine && styles.mineTime]}>{formatChatTime(message.created_at)}</Text>
-      </View>
     </View>
   );
 }
@@ -392,19 +396,6 @@ const styles = StyleSheet.create({
   messageList: { flexGrow: 1, gap: spacing.sm, paddingVertical: spacing.md },
   emptyList: { justifyContent: 'center' },
   emptyText: { color: colors.textSecondary, textAlign: 'center', padding: spacing.xl, ...typography.body },
-  messageRow: { width: '100%', flexDirection: 'row' },
-  mineRow: { justifyContent: 'flex-end' },
-  theirRow: { justifyContent: 'flex-start' },
-  bubble: { maxWidth: '84%', gap: spacing.xs, paddingHorizontal: spacing.lg, paddingVertical: spacing.md, borderRadius: radii.lg },
-  mineBubble: { backgroundColor: colors.primary, borderBottomRightRadius: radii.sm },
-  theirBubble: { backgroundColor: colors.surfaceMuted, borderBottomLeftRadius: radii.sm },
-  messageText: { color: colors.text, ...typography.body },
-  mineText: { color: colors.white },
-  messageTime: { color: colors.textSecondary, textAlign: 'right', ...typography.caption },
-  mineTime: { color: colors.textOnDark },
-  systemBubble: { alignSelf: 'center', maxWidth: '90%', gap: spacing.xs, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radii.pill, backgroundColor: colors.greenSoft },
-  systemText: { color: colors.success, textAlign: 'center', ...typography.caption },
-  systemTime: { color: colors.textSecondary, textAlign: 'center', ...typography.caption },
   historyError: { gap: spacing.sm, paddingVertical: spacing.sm },
   composerWrap: { width: '100%', maxWidth: sizing.screenMaxWidth, alignSelf: 'center', gap: spacing.xs, paddingHorizontal: sizing.screenPadding, paddingTop: spacing.sm, backgroundColor: colors.surface },
   composerRow: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm },

@@ -91,3 +91,14 @@ Reset, pgTAP, controles móviles, export y diff deben aprobar. El dry-run debe l
 | Dry-run vinculado | Listó solo `20260929010000_mod05_public_worker_profile.sql`; no se aplicó remotamente. |
 | Diff | `git diff --check` aprobado; avisos LF/CRLF únicamente informativos. |
 | Android real | No ejecutado; diferido a integración móvil continua/E2E. |
+
+## Verificación gratuita del trabajador (`IMP-025`)
+
+| Prueba | Descripción | Tipo |
+|---|---|---|
+| `free_worker_verification.test.sql` | Trabajador aprobado con cuenta activa → verificado; pendiente, rechazado, suspendido, borrador o cuenta suspendida → no verificado. | pgTAP |
+| `free_worker_verification.test.sql` | La verificación no lee `certification_memberships`, no tiene precio ni vencimiento y no expone datos de aprobación, administración, notas ni ubicación. | pgTAP |
+| `free_worker_verification.test.sql` | Las RPC heredadas de certificación no son ejecutables por clientes y no se pueden crear nuevas solicitudes. | pgTAP |
+| `verification-model.test.ts` | El cliente móvil solo muestra «Trabajador verificado» cuando el contrato devuelve `is_verified = true`. | Jest |
+
+`TEST-128` sigue vigente: `get_public_worker_profile` no agrega campos de certificación ni de verificación.

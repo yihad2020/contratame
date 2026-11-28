@@ -1,7 +1,7 @@
 # MOD-14 — Ayuda, soporte y documentos legales
 
 - **Estado:** Implementado; pgTAP escrito pero NO EJECUTADO (sin Supabase CLI ni Docker)
-- **Requisitos:** `RF-158..RF-170`, `RNF-093..RNF-096`
+- **Requisitos:** `RF-158..RF-171`, `RNF-093..RNF-096`
 - **Pruebas:** `TEST-620..TEST-659`
 - **Registro:** `IMP-030`
 
@@ -38,6 +38,7 @@ notifications ← support_ticket_updated (related support_ticket)
 - `src/modules/support/`: modelo, servicio y pantallas `SupportTicketFormScreen`, `SupportTicketsScreen`, `SupportTicketDetailScreen`.
 - Rutas: `app/legal/terms.tsx`, `app/legal/privacy.tsx` (públicas), `app/(app)/help/index.tsx`, `app/(app)/help/[topic].tsx`, `app/(app)/support/index.tsx`, `new.tsx`, `[ticketId].tsx`.
 - Mi perfil: grupo «Ayuda y soporte».
+- Navegación autenticada: ilustración transparente y compacta de la mascota sobre la barra inferior, separada de las cinco pestañas, con acceso directo al Centro de ayuda y espacio inferior reservado para no ocultar contenido.
 
 ## 4. Panel administrativo
 

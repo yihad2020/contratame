@@ -2,16 +2,20 @@ import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AppIcon, type AppIconName } from '@/components/ui/AppIcon';
-import { colors, sizing, spacing, typography } from '@/constants/theme';
+import { HelpLauncher } from '@/components/ui/HelpLauncher';
+import { colors, radii, sizing, spacing } from '@/constants/theme';
 
 export function MarketplaceNav({ active }: { active: 'home' | 'explore' | 'requests' | 'chat' | 'profile' }) {
   return (
-    <View accessibilityRole="tablist" style={styles.nav}>
-      <NavItem active={active === 'home'} label="Inicio" icon="home" onPress={() => router.replace('/(app)/home')} />
-      <NavItem active={active === 'explore'} label="Explorar" icon="search" onPress={() => router.replace('/(app)/explore' as never)} />
-      <NavItem active={active === 'requests'} label="Solicitudes" icon="requests" onPress={() => router.replace('/(app)/requests' as never)} />
-      <NavItem active={active === 'chat'} label="Chat" icon="chat" onPress={() => router.replace('/(app)/chats' as never)} />
-      <NavItem active={active === 'profile'} label="Mi perfil" icon="account" onPress={() => router.replace('/(app)/profile')} />
+    <View style={styles.shell}>
+      <HelpLauncher />
+      <View accessibilityRole="tablist" style={styles.nav}>
+        <NavItem active={active === 'home'} label="Inicio" icon="home" onPress={() => router.replace('/(app)/home')} />
+        <NavItem active={active === 'explore'} label="Explorar" icon="search" onPress={() => router.replace('/(app)/explore' as never)} />
+        <NavItem active={active === 'requests'} label="Solicitudes" icon="requests" onPress={() => router.replace('/(app)/requests' as never)} />
+        <NavItem active={active === 'chat'} label="Chat" icon="chat" onPress={() => router.replace('/(app)/chats' as never)} />
+        <NavItem active={active === 'profile'} label="Mi perfil" icon="account" onPress={() => router.replace('/(app)/profile')} />
+      </View>
     </View>
   );
 }
@@ -19,16 +23,21 @@ export function MarketplaceNav({ active }: { active: 'home' | 'explore' | 'reque
 function NavItem({ active, label, icon, onPress }: { active: boolean; label: string; icon: AppIconName; onPress: () => void }) {
   return (
     <Pressable accessibilityRole="tab" accessibilityState={{ selected: active }} onPress={onPress} style={({ pressed }) => [styles.item, pressed && styles.pressed]}>
-      <AppIcon name={icon} size={sizing.iconMd} color={active ? colors.primary : colors.textSecondary} />
+      <View style={[styles.iconSurface, active && styles.iconSurfaceActive]}>
+        <AppIcon name={icon} size={sizing.iconMd} color={active ? colors.primary : colors.textSecondary} />
+      </View>
       <Text style={[styles.label, active && styles.active]}>{label}</Text>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  nav: { minHeight: 68, flexDirection: 'row', backgroundColor: colors.surface, borderTopWidth: 1, borderColor: colors.border, paddingHorizontal: spacing.sm },
-  item: { flex: 1, minHeight: 68, alignItems: 'center', justifyContent: 'center', gap: spacing.xs },
+  shell: { position: 'relative', backgroundColor: colors.surface, overflow: 'visible' },
+  nav: { minHeight: 68, flexDirection: 'row', backgroundColor: colors.surface, borderTopWidth: 1, borderColor: colors.borderStrong, paddingHorizontal: spacing.xs, paddingTop: spacing.xs },
+  item: { flex: 1, minHeight: 64, alignItems: 'center', justifyContent: 'center', gap: spacing.xxs, borderRadius: radii.md },
   pressed: { backgroundColor: colors.surfaceMuted },
-  label: { color: colors.textSecondary, ...typography.caption },
+  iconSurface: { minWidth: 40, height: 30, alignItems: 'center', justifyContent: 'center', borderRadius: radii.md },
+  iconSurfaceActive: { backgroundColor: colors.primarySoft },
+  label: { color: colors.textSecondary, fontSize: 11, lineHeight: 15, fontWeight: '600' },
   active: { color: colors.primary, fontWeight: '700' },
 });

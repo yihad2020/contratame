@@ -74,6 +74,8 @@ La aplicación no guarda la contraseña. La biometría protege la apertura local
 
 **IMP-031 (auditoría):** sin «Recordar acceso» la sesión vive solo en memoria (`RememberAwareAuthStorage`); el bloqueo vuelve tras 30 s en segundo plano; la pantalla de desbloqueo pide una sola vez y cae a la contraseña tras cancelar, bloqueo del sensor, indisponibilidad o 3 fallos; un cambio de biometría, una reinstalación con restos en el llavero o una sesión expirada exigen la contraseña con aviso; «Usar correo y contraseña» ya no desactiva la biometría. Reglas puras en `src/modules/auth/access-lock.ts`. Limitación: `expo-local-authentication` no detecta una huella nueva del mismo tipo.
 
+**IMP-045 (corrección de persistencia):** el flujo de acceso confirma en SecureStore las preferencias de acceso recordado y biometría después de que Supabase autentica, aunque el evento `SIGNED_IN` se reciba antes de que termine `signInWithPassword`. Si esa confirmación local falla, se revierte la sesión local para evitar un estado parcialmente recordado o sin la protección elegida. La contraseña continúa sin almacenarse.
+
 ### Perfil propio
 
 - Estado: RPC mínima para conocer el estado propio después de confirmar el correo.
@@ -127,6 +129,13 @@ Permanecen pendientes solo los comportamientos enumerados en la sección 4 del d
 
 - Migración `20261121040000_profile_avatars.sql`: bucket privado `avatars` (2 MB, JPEG/PNG/WebP); `private.avatar_path_pattern`, `private.can_read_avatar_object`; políticas `avatars_objects_select_allowed`, `avatars_objects_insert_owner`, `avatars_objects_delete_owner_unused`; RPC `set_my_avatar(text)`, `clear_my_avatar()`, `get_worker_avatar_paths(uuid[])`; `get_public_worker_reputation` agrega `reviewer_avatar_path`.
 - Móvil: `src/modules/avatar/` (`avatar-model`, `avatar-service`, `pending-avatar`, `use-avatar-url`, `use-worker-avatars`, `UserAvatar`, `AvatarEditor`, `SignUpAvatarPicker`, `PendingAvatarUploader`). Usa `expo-image-picker` y `expo-image-manipulator` ya instalados; sin dependencias nuevas.
+
+## Ampliación IMP-037 — Identidad visual contextual (RF-158, RNF-093)
+
+- Migración `20261122010000_context_profile_avatars.sql`: `get_context_avatar_paths(text, uuid[])` devuelve únicamente la ruta del avatar asociada a una solicitud, contratación, conversación o reporte que el usuario puede consultar.
+- La política privada de Storage permite a los participantes de una solicitud leer el avatar vigente de su contraparte, pero no convierte las fotos de clientes en información pública.
+- Móvil: `use-context-avatars` aplica la misma identidad visual en Solicitudes, Mis trabajos, Chat y Mis reportes; cada mensaje de usuario coloca la foto o iniciales de su remitente junto a la burbuja. Favoritos y selección de trabajador reutilizan la proyección pública existente.
+- `UserAvatar` conserva iniciales como respaldo ante ruta nula, permiso denegado, firma fallida o error de imagen.
 
 ## Ampliación IMP-032 — Registro por pasos y aceptación versionada (RF-177..RF-184)
 

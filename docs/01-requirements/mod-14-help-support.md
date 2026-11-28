@@ -1,7 +1,7 @@
 # MOD-14 — Requisitos de Ayuda, Soporte y Documentos Legales
 
 - **Estado:** IMPLEMENTED / DB VALIDATION NOT RUN
-- **Trazabilidad:** `RF-158..RF-170`, `RNF-093..RNF-096` → `MOD-14` → `TEST-620..TEST-659` → `IMP-030`
+- **Trazabilidad:** `RF-158..RF-171`, `RNF-093..RNF-096` → `MOD-14` → `TEST-620..TEST-660` → `IMP-030`, `IMP-039`
 
 ## Alcance aprobado
 
@@ -47,6 +47,9 @@ Razón social, NIT, domicilio, correo y teléfono de soporte, edad mínima, plaz
 
 ### RF-170 — Contenido de privacidad
 La política cubre: responsable, datos tratados, finalidades, consentimiento, con quién se comparten, datos públicos, retención, derechos (acceso, rectificación, actualización, cancelación, oposición, revocación), seguridad, menores y cambios. **CA:** las afirmaciones coinciden con el comportamiento real del sistema (p. ej., la dirección exacta solo se comparte con el trabajador una vez existe la reserva).
+
+### RF-171 — Acceso contextual al centro de ayuda
+Las pantallas autenticadas que incluyen la navegación principal muestran un acceso flotante compacto con la mascota y el mensaje «¿Necesitas ayuda?». **CA:** se muestra únicamente la ilustración transparente, sin contenedor de fondo; se ubica por encima de la barra inferior sin reemplazar ni cubrir sus cinco destinos, respeta el área segura, reserva espacio para no ocultar la última acción del contenido, tiene etiqueta accesible y abre `/(app)/help`; no se presenta como agente de IA.
 
 ## Requisitos no funcionales
 

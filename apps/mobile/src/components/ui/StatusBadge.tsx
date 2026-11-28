@@ -2,28 +2,29 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { colors, radii, spacing, typography } from '@/constants/theme';
 
-export function StatusBadge({ label, tone = 'success' }: { label: string; tone?: 'success' | 'warning' | 'danger' }) {
-  const backgroundStyle = tone === 'success'
-    ? styles.successBackground
-    : tone === 'warning' ? styles.warningBackground : styles.dangerBackground;
-  const dotStyle = tone === 'success'
-    ? styles.successDot
-    : tone === 'warning' ? styles.warningDot : styles.dangerDot;
-  const textStyle = tone === 'success'
-    ? styles.successText
-    : tone === 'warning' ? styles.warningText : styles.dangerText;
+type BadgeTone = 'success' | 'warning' | 'danger' | 'info' | 'neutral';
+
+export function StatusBadge({ label, tone = 'success' }: { label: string; tone?: BadgeTone }) {
+  const stylesByTone: Record<BadgeTone, { background: object; dot: object; text: object }> = {
+    success: { background: styles.successBackground, dot: styles.successDot, text: styles.successText },
+    warning: { background: styles.warningBackground, dot: styles.warningDot, text: styles.warningText },
+    danger: { background: styles.dangerBackground, dot: styles.dangerDot, text: styles.dangerText },
+    info: { background: styles.infoBackground, dot: styles.infoDot, text: styles.infoText },
+    neutral: { background: styles.neutralBackground, dot: styles.neutralDot, text: styles.neutralText },
+  };
+  const current = stylesByTone[tone];
 
   return (
-    <View style={[styles.badge, backgroundStyle]}>
-      <View style={[styles.dot, dotStyle]} />
-      <Text style={[styles.label, textStyle]}>{label}</Text>
+    <View style={[styles.badge, current.background]}>
+      <View style={[styles.dot, current.dot]} />
+      <Text style={[styles.label, current.text]}>{label}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  badge: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radii.pill },
-  dot: { width: 7, height: 7, borderRadius: radii.pill },
+  badge: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderRadius: radii.pill },
+  dot: { width: 6, height: 6, borderRadius: radii.pill },
   label: { ...typography.caption, fontWeight: '700' },
   successBackground: { backgroundColor: colors.successSoft },
   successDot: { backgroundColor: colors.success },
@@ -34,4 +35,10 @@ const styles = StyleSheet.create({
   dangerBackground: { backgroundColor: colors.dangerSoft },
   dangerDot: { backgroundColor: colors.danger },
   dangerText: { color: colors.danger },
+  infoBackground: { backgroundColor: colors.infoSoft },
+  infoDot: { backgroundColor: colors.info },
+  infoText: { color: colors.info },
+  neutralBackground: { backgroundColor: colors.surfaceMuted },
+  neutralDot: { backgroundColor: colors.textSecondary },
+  neutralText: { color: colors.textSecondary },
 });

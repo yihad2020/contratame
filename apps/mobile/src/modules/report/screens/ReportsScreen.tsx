@@ -11,6 +11,8 @@ import { StatusBadge } from '@/components/ui/StatusBadge';
 import { ErrorMessage } from '@/components/ui/Typography';
 import { cardSurface } from '@/components/ui/ListCard';
 import { colors, sizing, spacing, typography } from '@/constants/theme';
+import { UserAvatar } from '@/modules/avatar/components/UserAvatar';
+import { useContextAvatarPaths } from '@/modules/avatar/use-context-avatars';
 import { reportFailureMessage } from '@/modules/report/report-errors';
 import { mergeReportPages, oldestReportCursor, reportReasons, reportStatuses } from '@/modules/report/report-model';
 import { listMyReports, REPORT_PAGE_SIZE } from '@/modules/report/report-service';
@@ -22,6 +24,7 @@ export function ReportsScreen() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [hasMore, setHasMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const avatarPaths = useContextAvatarPaths('report', items.map((item) => item.report_id));
   const load = useCallback(async () => { setLoading(true); setError(null); try { const page = await listMyReports(null); setItems(page); setHasMore(page.length === REPORT_PAGE_SIZE); } catch (cause) { setError(reportFailureMessage(cause)); } finally { setLoading(false); } }, []);
   useEffect(() => {
     const initialLoad = setTimeout(() => { void load(); }, 0);
@@ -39,9 +42,13 @@ export function ReportsScreen() {
   return <Screen contentStyle={styles.screen} footer={<MarketplaceNav active="profile" />} header={<MarketplaceHeader back={() => router.back()} eyebrow="SEGURIDAD" title="Mis reportes" subtitle="Seguimiento privado de los reportes que enviaste." />}>
     {loading ? <View accessibilityRole="progressbar" style={styles.state}><ActivityIndicator color={colors.primary} /></View> : null}
     {!loading && error ? <View style={styles.state}><ErrorMessage>{error}</ErrorMessage><AppButton label="Reintentar" onPress={() => void load()} /></View> : null}
-    {!loading && !error && !items.length ? <View style={styles.state}><AppIcon name="report" size={sizing.iconLg} /><Text style={styles.title}>No enviaste reportes</Text><Text style={styles.muted}>Puedes reportar desde un perfil profesional público o desde el detalle de una contratación.</Text></View> : null}
+    {!loading && !error && !items.length ? <View style={styles.state}><AppIcon name="report" size={sizing.iconLg} /><Text style={styles.title}>No enviaste reportes</Text><Text style={styles.muted}>Puedes reportar desde un perfil laboral público o desde el detalle de una contratación.</Text></View> : null}
     {!error ? items.map((item) => <Pressable key={item.report_id} accessibilityRole="button" onPress={() => router.push({ pathname: '/(app)/report/[reportId]', params: { reportId: item.report_id } } as never)} style={styles.card}>
-      <View style={styles.row}><View style={styles.copy}><Text style={styles.title}>{reportReasons[item.reason]}</Text><Text style={styles.muted}>{item.reported_display_name ?? 'Perfil ya no disponible'} · {item.context_type === 'booking' ? 'Contratación' : 'Perfil público'}</Text></View><StatusBadge label={reportStatuses[item.status]} tone={item.status === 'resolved' ? 'success' : item.status === 'dismissed' ? 'danger' : 'warning'} /></View>
+      <View style={styles.row}>
+        <UserAvatar name={item.reported_display_name ?? 'Perfil'} path={avatarPaths[item.report_id]} size={44} />
+        <View style={styles.copy}><Text style={styles.title}>{reportReasons[item.reason]}</Text><Text style={styles.muted}>{item.reported_display_name ?? 'Perfil ya no disponible'} · {item.context_type === 'booking' ? 'Contratación' : 'Perfil público'}</Text></View>
+        <StatusBadge label={reportStatuses[item.status]} tone={item.status === 'resolved' ? 'success' : item.status === 'dismissed' ? 'danger' : 'warning'} />
+      </View>
       <Text numberOfLines={2} style={styles.description}>{item.description}</Text>
     </Pressable>) : null}
     {hasMore && !error ? <AppButton label="Cargar más" variant="secondary" loading={loadingMore} onPress={() => void more()} /> : null}

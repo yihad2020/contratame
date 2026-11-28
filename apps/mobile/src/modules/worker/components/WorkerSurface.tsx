@@ -1,7 +1,7 @@
 import type { PropsWithChildren } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { colors, radii, spacing, typography } from '@/constants/theme';
+import { colors, spacing, typography } from '@/constants/theme';
 
 export function WorkerSurface({ title, children }: PropsWithChildren<{ title?: string }>) {
   return (
@@ -13,6 +13,6 @@ export function WorkerSurface({ title, children }: PropsWithChildren<{ title?: s
 }
 
 const styles = StyleSheet.create({
-  surface: { gap: spacing.md, padding: spacing.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radii.xl },
+  surface: { gap: spacing.md, paddingHorizontal: spacing.xs, paddingTop: spacing.md, paddingBottom: spacing.lg, backgroundColor: colors.transparent, borderTopWidth: 2, borderTopColor: colors.ink },
   title: { color: colors.navy, ...typography.section },
 });

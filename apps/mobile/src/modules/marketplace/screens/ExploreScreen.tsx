@@ -1,7 +1,7 @@
 import * as Location from 'expo-location';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { AppButton } from '@/components/ui/AppButton';
 import { AppIcon } from '@/components/ui/AppIcon';
@@ -11,9 +11,14 @@ import { Screen } from '@/components/ui/Screen';
 import { ErrorMessage, FeedbackMessage } from '@/components/ui/Typography';
 import { colors, radii, sizing, spacing, typography } from '@/constants/theme';
 import { useWorkerAvatarPaths } from '@/modules/avatar/use-worker-avatars';
-import { CategoryBannerCarousel } from '@/modules/marketplace/components/CategoryBannerCarousel';
+import { CategoryBannerCarousel, hasMarketplaceCategoryBanner } from '@/modules/marketplace/components/CategoryBannerCarousel';
 import { MarketplaceFilters } from '@/modules/marketplace/components/MarketplaceFilters';
+import {
+  MatchmakingLoadingScreen,
+  waitForMatchmakingMinimum,
+} from '@/modules/marketplace/components/MatchmakingLoadingScreen';
 import { MarketplaceResultCard } from '@/modules/marketplace/components/MarketplaceResultCard';
+import { MarketplaceWorkerMap } from '@/modules/marketplace/components/MarketplaceWorkerMap';
 import { marketplaceFailureMessage } from '@/modules/marketplace/marketplace-errors';
 import {
   loadMarketplaceCategories,
@@ -32,6 +37,7 @@ import {
   withoutMarketplaceAppliedLocation,
   withoutMarketplaceDraftLocation,
 } from '@/modules/marketplace/validation';
+import { useMarketplaceMapPoints } from '@/modules/marketplace/use-marketplace-map-points';
 
 const initialFilterCheck = validateMarketplaceFilters(emptyMarketplaceDraft);
 if (!initialFilterCheck.ok) throw new Error('Invalid default marketplace filters');
@@ -43,6 +49,7 @@ export function ExploreScreen() {
   const [categories, setCategories] = useState<MarketplaceCategory[]>([]);
   const [results, setResults] = useState<MarketplaceResult[]>([]);
   const avatarPaths = useWorkerAvatarPaths(results.map((result) => result.worker_id));
+  const mapPoints = useMarketplaceMapPoints(results.map((result) => result.worker_id));
   const [totalCount, setTotalCount] = useState(0);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [failure, setFailure] = useState<string | null>(null);
@@ -53,12 +60,23 @@ export function ExploreScreen() {
   const [loadingPage, setLoadingPage] = useState(false);
   const [locating, setLocating] = useState(false);
   const [filtersVisible, setFiltersVisible] = useState(false);
+  const [matchmakingVisible, setMatchmakingVisible] = useState(false);
   const requestRef = useRef(0);
   const locatingRef = useRef(false);
 
-  const loadPage = useCallback(async (filters: AppliedFilters, offset: number, reset: boolean) => {
+  const loadPage = useCallback(async (
+    filters: AppliedFilters,
+    offset: number,
+    reset: boolean,
+    showMatchmaking = false,
+  ) => {
     const request = ++requestRef.current;
-    if (reset) { setLoading(true); setFailure(null); }
+    const matchmakingStartedAt = showMatchmaking ? Date.now() : null;
+    if (reset) {
+      setLoading(true);
+      setFailure(null);
+      setMatchmakingVisible(showMatchmaking);
+    }
     else { setLoadingPage(true); setPageFailure(null); }
     try {
       const next = await searchMarketplace(filters, offset);
@@ -71,7 +89,13 @@ export function ExploreScreen() {
       if (reset) setFailure(message); else setPageFailure(message);
     } finally {
       if (request === requestRef.current) {
-        if (reset) setLoading(false); else setLoadingPage(false);
+        if (reset) {
+          if (matchmakingStartedAt !== null) await waitForMatchmakingMinimum(matchmakingStartedAt);
+          if (request === requestRef.current) {
+            setMatchmakingVisible(false);
+            setLoading(false);
+          }
+        } else setLoadingPage(false);
       }
     }
   }, []);
@@ -89,20 +113,21 @@ export function ExploreScreen() {
         setFailure(marketplaceFailureMessage(cause, 'No pudimos buscar trabajadores. Inténtalo nuevamente.', 'initial search'));
       })
       .finally(() => {
-        if (request === requestRef.current) setLoading(false);
+        if (request !== requestRef.current) return;
+        setLoading(false);
       });
     void loadMarketplaceCategories()
-      .then(setCategories)
+      .then((items) => setCategories(items.filter(hasMarketplaceCategoryBanner)))
       .catch((cause) => setCategoryFailure(marketplaceFailureMessage(cause, 'No pudimos cargar las categorías. Puedes seguir buscando por texto.', 'load categories')));
   }, []);
 
-  function applyFilters() {
+  function applyFilters(showMatchmaking = false) {
     const checked = validateMarketplaceFilters(draft);
     if (!checked.ok) { setErrors(checked.errors); return; }
     setErrors({});
     setApplied(checked.value);
     setFiltersVisible(false);
-    void loadPage(checked.value, 0, true);
+    void loadPage(checked.value, 0, true, showMatchmaking);
   }
 
   function clearFilters() {
@@ -159,11 +184,17 @@ export function ExploreScreen() {
   const selectedCategory = categories.find((category) => category.id === applied.categoryId) ?? null;
 
   return (
-    <Screen
-      contentStyle={styles.screen}
-      footer={<MarketplaceNav active="explore" />}
-      header={<MarketplaceHeader brand title="Explorar" subtitle="Trabajadores aprobados cerca de ti" />}
-    >
+    <>
+      <MatchmakingLoadingScreen
+        categoryName={selectedCategory?.name ?? null}
+        filters={applied}
+        visible={matchmakingVisible}
+      />
+      <Screen
+        contentStyle={styles.screen}
+        footer={<MarketplaceNav active="explore" />}
+        header={<MarketplaceHeader brand title="Explorar" subtitle="Trabajadores aprobados cerca de ti" />}
+      >
       <View style={styles.searchRow}>
         <View style={[styles.searchShell, errors.query && styles.searchError]}>
           <AppIcon name="search" color={colors.textSecondary} size={sizing.iconMd} />
@@ -177,7 +208,7 @@ export function ExploreScreen() {
                 return next;
               });
             }}
-            onSubmitEditing={applyFilters}
+            onSubmitEditing={() => applyFilters(false)}
             placeholder="Buscar oficios o servicios"
             placeholderTextColor={colors.textSecondary}
             returnKeyType="search"
@@ -185,13 +216,13 @@ export function ExploreScreen() {
             value={draft.query}
           />
         </View>
-        <Pressable accessibilityLabel="Mostrar filtros" accessibilityRole="button" onPress={() => setFiltersVisible((current) => !current)} style={({ pressed }) => [styles.filterButton, pressed && styles.pressed]}>
+        <Pressable accessibilityLabel="Abrir filtros" accessibilityRole="button" onPress={() => setFiltersVisible(true)} style={({ pressed }) => [styles.filterButton, pressed && styles.pressed]}>
           <AppIcon name="filter" color={colors.white} size={sizing.iconMd} />
         </Pressable>
       </View>
       {errors.query ? <Text style={styles.errorText}>{errors.query}</Text> : null}
       <View style={styles.quickActions}>
-        <View style={styles.quickAction}><AppButton label="Buscar" icon="search" loading={loading && results.length > 0} onPress={applyFilters} /></View>
+        <View style={styles.quickAction}><AppButton label="Buscar" icon="search" loading={loading && results.length > 0} onPress={() => applyFilters(false)} /></View>
         <View style={styles.quickAction}><AppButton label={draft.location ? 'Actualizar ubicación' : 'Cerca de mí'} icon="location" variant="secondary" loading={locating} onPress={() => void locateCustomer()} /></View>
       </View>
       {locationNotice ? <FeedbackMessage tone="info">{locationNotice}</FeedbackMessage> : null}
@@ -200,7 +231,15 @@ export function ExploreScreen() {
         {categoryFailure ? <ErrorMessage>{categoryFailure}</ErrorMessage> : null}
         <CategoryBannerCarousel categories={categories} selectedCategoryId={draft.categoryId} onSelect={selectCategory} />
       </View>
-      {filtersVisible ? <MarketplaceFilters draft={draft} errors={errors} busy={loading} onChange={setDraft} onApply={applyFilters} onClear={clearFilters} /> : null}
+      <MarketplaceFilters draft={draft} errors={errors} busy={loading} visible={filtersVisible} onChange={setDraft} onApply={() => applyFilters(true)} onClear={clearFilters} onClose={() => setFiltersVisible(false)} />
+      {!loading && !failure && results.length > 0 ? (
+        <MarketplaceWorkerMap
+          avatarPaths={avatarPaths}
+          onOpen={(workerId) => router.push({ pathname: '/(app)/worker/[workerId]', params: { workerId } } as never)}
+          points={mapPoints}
+          results={results}
+        />
+      ) : null}
       <View style={styles.resultsHeader}>
         <View>
           <Text style={styles.sectionTitle}>{selectedCategory ? `Trabajadores de ${selectedCategory.name}` : 'Trabajadores'}</Text>
@@ -208,7 +247,6 @@ export function ExploreScreen() {
         </View>
         <Pressable accessibilityLabel="Actualizar resultados" accessibilityRole="button" onPress={() => void loadPage(applied, 0, true)} style={({ pressed }) => [styles.refresh, pressed && styles.pressed]}><AppIcon name="refresh" color={colors.primary} size={sizing.iconMd} /></Pressable>
       </View>
-      {loading && results.length === 0 ? <View style={styles.loading}><ActivityIndicator color={colors.primary} /><Text style={styles.loadingText}>Buscando trabajadores…</Text></View> : null}
       {failure ? <View style={styles.state}><ErrorMessage>{failure}</ErrorMessage><AppButton label="Reintentar" onPress={() => void loadPage(applied, 0, true)} /></View> : null}
       {!loading && !failure && results.length === 0 ? <View style={styles.empty}><Text style={styles.emptyTitle}>No encontramos trabajadores con estos filtros.</Text><Text style={styles.emptyCopy}>Prueba otra categoría, zona o rango de precio.</Text><AppButton label="Limpiar filtros" variant="secondary" onPress={clearFilters} /></View> : null}
       <View style={styles.resultList}>
@@ -216,7 +254,8 @@ export function ExploreScreen() {
       </View>
       {pageFailure ? <View style={styles.state}><ErrorMessage>{pageFailure}</ErrorMessage><AppButton label="Reintentar página" variant="secondary" onPress={() => void loadPage(applied, results.length, false)} /></View> : null}
       {hasMore ? <AppButton label="Cargar más" variant="secondary" loading={loadingPage} onPress={() => void loadPage(applied, results.length, false)} /> : null}
-    </Screen>
+      </Screen>
+    </>
   );
 }
 
@@ -233,14 +272,12 @@ const styles = StyleSheet.create({
   quickAction: { flex: 1 },
   categories: { gap: spacing.sm },
   sectionTitle: { color: colors.textSecondary, ...typography.overline, textTransform: 'uppercase' },
-  resultsHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  resultsHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingBottom: spacing.sm, borderBottomWidth: 2, borderBottomColor: colors.ink },
   resultCount: { color: colors.textSecondary, ...typography.caption },
   refresh: { width: sizing.touchTarget, height: sizing.touchTarget, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primarySoft },
-  loading: { minHeight: 160, alignItems: 'center', justifyContent: 'center', gap: spacing.md },
-  loadingText: { color: colors.textSecondary, ...typography.body },
   state: { gap: spacing.md },
   empty: { gap: spacing.md, padding: spacing.xl, borderWidth: 1, borderColor: colors.border, borderRadius: radii.xl, backgroundColor: colors.surface, alignItems: 'stretch' },
   emptyTitle: { color: colors.text, textAlign: 'center', ...typography.section },
   emptyCopy: { color: colors.textSecondary, textAlign: 'center', ...typography.body },
-  resultList: { borderTopWidth: 2, borderTopColor: colors.ink },
+  resultList: { gap: spacing.lg },
 });

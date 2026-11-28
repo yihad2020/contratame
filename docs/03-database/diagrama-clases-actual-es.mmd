@@ -1,0 +1,208 @@
+classDiagram
+direction LR
+
+class UsuarioAuth {
+  <<externa: auth.users>>
+  uuid id PK
+}
+class Perfil {
+  <<profiles>>
+  uuid id PK, FK
+  text nombre
+  text apellido
+  text telefono
+  text avatar_path
+  text estado_cuenta
+}
+class RolUsuario {
+  <<user_roles>>
+  uuid perfil_id PK, FK
+  text rol PK
+  uuid otorgado_por FK
+}
+class PerfilProfesional {
+  <<worker_profiles>>
+  uuid id PK
+  uuid perfil_id FK, UQ
+  text biografia
+  smallint anos_experiencia
+  text estado_aprobacion
+}
+class UbicacionProfesional {
+  <<worker_locations>>
+  uuid profesional_id PK, FK
+  geography ubicacion_privada
+  text zona_publica
+  text ciudad
+  integer radio_m
+}
+class CategoriaServicio {
+  <<service_categories>>
+  uuid id PK
+  text nombre
+  text slug UQ
+  boolean activa
+}
+class ServicioProfesional {
+  <<worker_services>>
+  uuid id PK
+  uuid profesional_id FK
+  uuid categoria_id FK
+  text titulo
+  text tipo_precio
+  numeric precio_bob
+}
+class DisponibilidadProfesional {
+  <<worker_availability>>
+  uuid id PK
+  uuid profesional_id FK
+  smallint dia_semana
+  time hora_inicio
+  time hora_fin
+}
+class ElementoPortafolio {
+  <<worker_portfolio_items>>
+  uuid id PK
+  uuid profesional_id FK
+  text ruta_storage
+  text titulo
+}
+class SolicitudAprobacion {
+  <<worker_approval_requests>>
+  uuid id PK
+  uuid profesional_id FK
+  text estado
+  jsonb snapshot
+  uuid revisado_por FK
+}
+class SolicitudServicio {
+  <<service_requests>>
+  uuid id PK
+  uuid cliente_id FK
+  uuid profesional_id FK
+  uuid servicio_id FK
+  text descripcion
+  text estado
+}
+class UbicacionSolicitud {
+  <<service_request_locations>>
+  uuid solicitud_id PK, FK
+  geography ubicacion_exacta
+  text direccion
+}
+class Conversacion {
+  <<conversations>>
+  uuid id PK
+  uuid solicitud_id FK, UQ
+  text estado
+}
+class Mensaje {
+  <<messages>>
+  uuid id PK
+  uuid conversacion_id FK
+  uuid remitente_id FK
+  text tipo
+  text contenido
+}
+class Notificacion {
+  <<notifications>>
+  uuid id PK
+  uuid perfil_id FK
+  text tipo
+  text titulo
+  uuid entidad_relacionada
+}
+class Cotizacion {
+  <<quotes>>
+  uuid id PK
+  uuid solicitud_id FK
+  integer revision
+  numeric monto_bob
+  text estado
+}
+class Contratacion {
+  <<bookings>>
+  uuid id PK
+  uuid solicitud_id FK, UQ
+  uuid cotizacion_aceptada_id FK, UQ
+  uuid cliente_id FK
+  uuid profesional_id FK
+  text estado
+}
+class HistorialContratacion {
+  <<booking_status_history>>
+  uuid id PK
+  uuid contratacion_id FK
+  text estado_anterior
+  text estado_nuevo
+  uuid cambiado_por FK
+}
+class Resena {
+  <<reviews>>
+  uuid id PK
+  uuid contratacion_id FK, UQ
+  smallint calificacion
+  text comentario
+}
+class Favorito {
+  <<favorites>>
+  uuid perfil_id PK, FK
+  uuid profesional_id PK, FK
+}
+class ReporteUsuario {
+  <<user_reports>>
+  uuid id PK
+  uuid denunciante_id FK
+  uuid denunciado_id FK
+  uuid contratacion_id FK
+  text motivo
+  text estado
+  uuid revisado_por FK
+}
+class CertificacionLegada {
+  <<actual legado: certification_memberships>>
+  uuid id PK
+  uuid profesional_id FK
+  text estado
+  numeric precio_bob
+  timestamptz inicio
+  timestamptz vencimiento
+}
+class RegistroAuditoria {
+  <<audit_logs>>
+  bigint id PK
+  uuid actor_id FK
+  text accion
+  text tipo_entidad
+  uuid entidad_id
+  jsonb metadata
+}
+
+UsuarioAuth "1" -- "1" Perfil : posee
+Perfil "1" -- "0..*" RolUsuario : tiene
+Perfil "1" -- "0..1" PerfilProfesional : habilita
+PerfilProfesional "1" *-- "0..1" UbicacionProfesional : define
+PerfilProfesional "1" *-- "0..*" ServicioProfesional : ofrece
+CategoriaServicio "1" -- "0..*" ServicioProfesional : clasifica
+PerfilProfesional "1" *-- "0..*" DisponibilidadProfesional : organiza
+PerfilProfesional "1" *-- "0..*" ElementoPortafolio : muestra
+PerfilProfesional "1" *-- "0..*" SolicitudAprobacion : solicita
+Perfil "1" -- "0..*" SolicitudServicio : crea
+PerfilProfesional "1" -- "0..*" SolicitudServicio : recibe
+ServicioProfesional "1" -- "0..*" SolicitudServicio : selecciona
+SolicitudServicio "1" *-- "1" UbicacionSolicitud : protege
+SolicitudServicio "1" *-- "1" Conversacion : origina
+Conversacion "1" *-- "0..*" Mensaje : contiene
+SolicitudServicio "1" *-- "0..*" Cotizacion : recibe
+SolicitudServicio "1" -- "0..1" Contratacion : concreta
+Cotizacion "1" -- "0..1" Contratacion : aceptada
+Contratacion "1" *-- "1..*" HistorialContratacion : registra
+Contratacion "1" -- "0..1" Resena : obtiene
+Perfil "1" -- "0..*" Notificacion : recibe
+Perfil "1" -- "0..*" Favorito : guarda
+PerfilProfesional "1" -- "0..*" Favorito : es_guardado
+Perfil "1" -- "0..*" ReporteUsuario : denuncia
+Perfil "1" -- "0..*" ReporteUsuario : es_denunciado
+Contratacion "0..1" -- "0..*" ReporteUsuario : contextualiza
+PerfilProfesional "1" -- "0..*" CertificacionLegada : registro_historico
+Perfil "0..1" -- "0..*" RegistroAuditoria : actua

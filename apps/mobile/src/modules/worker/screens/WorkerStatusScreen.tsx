@@ -1,29 +1,90 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useState, type ReactNode } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 
 import { AppButton } from '@/components/ui/AppButton';
-import { AppIcon } from '@/components/ui/AppIcon';
+import { AppIcon, type AppIconName } from '@/components/ui/AppIcon';
+import { InlineFeedbackBanner } from '@/components/ui/InlineFeedbackBanner';
 import { MarketplaceHeader } from '@/components/ui/MarketplaceHeader';
 import { Screen } from '@/components/ui/Screen';
 import { StatusBadge } from '@/components/ui/StatusBadge';
+import { StatusBottomSheet } from '@/components/ui/StatusBottomSheet';
 import { colors, radii, sizing, spacing, typography } from '@/constants/theme';
+import { ReviewTimeline } from '@/modules/worker/components/ReviewTimeline';
 import { useWorkerOnboarding } from '@/modules/worker/onboarding-context';
-import { pricingLabels, weekdayLabels } from '@/modules/worker/types';
+import { pricingLabels, weekdayLabels, type WorkerApprovalStatus } from '@/modules/worker/types';
+
+type StatusCopy = {
+  title: string;
+  body: string;
+  badge: string;
+  tone: 'success' | 'warning' | 'danger' | 'neutral';
+  icon: AppIconName;
+};
+
+/** IMP-046: copy per real approval_status. Nothing here suggests automatic approval or a quality guarantee. */
+export function workerStatusCopy(status: WorkerApprovalStatus): StatusCopy {
+  switch (status) {
+    case 'pending_approval':
+      return {
+        title: 'Perfil enviado',
+        body: 'Un administrador revisará tu información laboral. Te avisaremos en Notificaciones cuando haya una decisión. Mientras tanto, tus datos laborales quedan en solo lectura.',
+        badge: 'Revisión administrativa',
+        tone: 'warning',
+        icon: 'check',
+      };
+    case 'approved':
+      return {
+        title: 'Trabajador verificado',
+        body: 'Tu perfil laboral fue aprobado por un administrador y ya puede aparecer públicamente en Explorar con la insignia «Trabajador verificado».',
+        badge: 'Aprobado',
+        tone: 'success',
+        icon: 'certification',
+      };
+    case 'rejected':
+      return {
+        title: 'Corrige tu perfil',
+        body: 'Tu información sigue guardada. Corrige lo indicado y vuelve a enviarla; el envío anterior queda en el historial.',
+        badge: 'Requiere correcciones',
+        tone: 'danger',
+        icon: 'error',
+      };
+    case 'suspended':
+      return {
+        title: 'Perfil laboral suspendido',
+        body: 'Tu perfil no está visible y la información laboral no puede editarse desde este módulo.',
+        badge: 'Suspendido',
+        tone: 'danger',
+        icon: 'lock',
+      };
+    default:
+      return {
+        title: 'Continúa tu perfil',
+        body: 'Tu borrador está guardado y puedes retomarlo cuando quieras.',
+        badge: 'Borrador',
+        tone: 'neutral',
+        icon: 'briefcase',
+      };
+  }
+}
+
+const iconTint: Record<StatusCopy['tone'], { color: string; background: string }> = {
+  success: { color: colors.success, background: colors.successSoft },
+  warning: { color: colors.success, background: colors.successSoft },
+  danger: { color: colors.danger, background: colors.dangerSoft },
+  neutral: { color: colors.primary, background: colors.primarySoft },
+};
 
 export function WorkerStatusScreen() {
   const { draft } = useWorkerOnboarding();
+  const params = useLocalSearchParams<{ sent?: string }>();
+  const [sheetOpen, setSheetOpen] = useState(params.sent === '1');
   if (!draft) return null;
   const status = draft.worker.approval_status;
   const editable = status === 'draft' || status === 'rejected';
-  const copy = status === 'pending_approval'
-    ? { title: 'Perfil enviado', body: 'Tu perfil está en revisión. Tus datos profesionales permanecen en solo lectura hasta que termine la evaluación.', badge: 'En revisión' }
-    : status === 'approved'
-      ? { title: 'Perfil profesional aprobado', body: 'Tu perfil fue aprobado. La experiencia pública del marketplace llegará en un módulo posterior.', badge: 'Aprobado' }
-      : status === 'suspended'
-        ? { title: 'Perfil profesional suspendido', body: 'Tu perfil no está visible y la información profesional no puede editarse desde este módulo.', badge: 'Suspendido' }
-        : status === 'rejected'
-          ? { title: 'Corrige tu perfil', body: 'Puedes editar el mismo perfil y volver a enviarlo. El envío anterior permanecerá en el historial.', badge: 'Requiere correcciones' }
-          : { title: 'Continúa tu perfil', body: 'Tu borrador está guardado y puedes retomarlo cuando quieras.', badge: 'Borrador' };
+  const copy = workerStatusCopy(status);
+  const tint = iconTint[copy.tone];
+  const showTimeline = status === 'pending_approval' || status === 'approved' || status === 'rejected';
 
   const activeServices = draft.services.filter((service) => service.active);
   const activeAvailability = draft.availability.filter((range) => range.active);
@@ -31,99 +92,129 @@ export function WorkerStatusScreen() {
   return (
     <Screen
       contentStyle={styles.screen}
-      header={<MarketplaceHeader back={() => router.replace('/(app)/home')} eyebrow="MI TRABAJO" title="Perfil profesional" subtitle="Consulta el estado y los datos de tu perfil." />}
+      header={<MarketplaceHeader back={() => router.replace('/(app)/home')} eyebrow="Perfil laboral" title={copy.title} />}
     >
       <View style={styles.hero}>
-        <View style={styles.heroTop}>
-          <View style={styles.icon}><AppIcon name={status === 'approved' ? 'check' : status === 'suspended' ? 'lock' : 'briefcase'} size={34} color={status === 'approved' ? colors.success : colors.primary} /></View>
-          <StatusBadge label={copy.badge} tone={status === 'approved' ? 'success' : status === 'rejected' || status === 'suspended' ? 'danger' : 'warning'} />
+        <View style={[styles.icon, { backgroundColor: tint.background }]}>
+          <AppIcon color={tint.color} name={copy.icon} size={sizing.iconLg} />
         </View>
-        <Text style={styles.title}>{copy.title}</Text>
-        <Text style={styles.body}>{copy.body}</Text>
-        {editable ? <AppButton label={status === 'rejected' ? 'Corregir mi perfil' : 'Continuar mi perfil'} onPress={() => router.replace('/(app)/worker-onboarding/step/1' as never)} /> : null}
+        <View style={styles.heroCopy}>
+          <StatusBadge label={copy.badge} tone={copy.tone} />
+          <Text style={styles.body}>{copy.body}</Text>
+        </View>
       </View>
+
       {status === 'rejected' && draft.latestRejectionReason ? (
-        <View style={styles.rejectionCard}>
+        <View style={styles.rejectionCard} testID="rejection-reason">
           <Text style={styles.rejectionLabel}>MOTIVO DE LA REVISIÓN</Text>
-          <Text style={styles.rejectionText}>{draft.latestRejectionReason}</Text>
+          <Text selectable style={styles.rejectionText}>{draft.latestRejectionReason}</Text>
         </View>
       ) : null}
-      {draft.worker.bio ? (
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Sobre mi trabajo</Text>
-          <Text style={styles.body}>{draft.worker.bio}</Text>
+
+      {editable ? (
+        <AppButton label={status === 'rejected' ? 'Corregir y reenviar' : 'Continuar mi perfil'} onPress={() => router.replace('/(app)/worker-onboarding/step/1' as never)} />
+      ) : null}
+
+      {showTimeline ? <ReviewTimeline status={status} /> : null}
+
+      {status !== 'suspended' ? (
+        <InlineFeedbackBanner
+          message={status === 'approved'
+            ? 'La aprobación administrativa es la verificación del trabajador y no tuvo costo.'
+            : 'Un administrador revisa tu perfil laboral sin costo.'}
+          testID="free-verification-note"
+          title="La verificación es gratuita"
+          tone="success"
+        />
+      ) : null}
+
+      {status === 'approved' ? (
+        <Text style={styles.meta}>Tu información laboral aprobada no se edita desde esta sección. Tus datos de cuenta (nombre, teléfono y foto) se actualizan en Mi perfil.</Text>
+      ) : null}
+
+      <View style={styles.summary}>
+        <Text style={styles.summaryTitle}>{editable ? 'Tu información guardada' : 'Información enviada'}</Text>
+        <SummarySection icon="briefcase" title="Información laboral">
+          {draft.worker.bio ? <Text style={styles.line}>{draft.worker.bio}</Text> : <Text style={styles.meta}>Aún no agregaste tu biografía laboral.</Text>}
           {draft.worker.years_experience !== null ? <Text style={styles.meta}>{draft.worker.years_experience} años de experiencia</Text> : null}
-        </View>
-      ) : null}
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Servicios y precios</Text>
-        {activeServices.length ? activeServices.map((service) => (
-          <View key={service.id} style={styles.detailRow}>
-            <View style={styles.detailIcon}><AppIcon name="tools" size={sizing.iconSm} /></View>
-            <View style={styles.detailCopy}>
-              <Text style={styles.detailTitle}>{service.title}</Text>
-              <Text style={styles.meta}>{service.price_bob !== null ? `Bs ${service.price_bob} · ` : ''}{pricingLabels[service.pricing_type]}</Text>
-            </View>
-          </View>
-        )) : <Text style={styles.meta}>Aún no agregaste servicios.</Text>}
-      </View>
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Zona de trabajo</Text>
-        {draft.location ? (
-          <View style={styles.detailRow}>
-            <View style={styles.detailIcon}><AppIcon name="location" size={sizing.iconSm} /></View>
-            <View style={styles.detailCopy}>
-              <Text style={styles.detailTitle}>{draft.location.public_area_label}, {draft.location.city}</Text>
+        </SummarySection>
+        <SummarySection icon="tools" title="Servicios y precios">
+          {activeServices.length ? activeServices.map((service) => (
+            <Text key={service.id} style={styles.line}>{service.title} · {service.price_bob !== null ? `Bs ${service.price_bob} · ` : ''}{pricingLabels[service.pricing_type]}</Text>
+          )) : <Text style={styles.meta}>Aún no agregaste servicios.</Text>}
+        </SummarySection>
+        <SummarySection icon="location" title="Zona de trabajo">
+          {draft.location ? (
+            <>
+              <Text style={styles.line}>{draft.location.public_area_label}, {draft.location.city}</Text>
               <Text style={styles.meta}>Radio de servicio: {draft.location.service_radius_m / 1000} km · ubicación exacta privada</Text>
-            </View>
-          </View>
-        ) : <Text style={styles.meta}>Aún no agregaste tu zona de trabajo.</Text>}
+            </>
+          ) : <Text style={styles.meta}>Aún no agregaste tu zona de trabajo.</Text>}
+        </SummarySection>
+        <SummarySection icon="calendar" title="Disponibilidad">
+          {activeAvailability.length ? activeAvailability.map((range) => (
+            <Text key={range.id} style={styles.line}>{weekdayLabels[range.day_of_week]} · {range.start_time.slice(0, 5)}–{range.end_time.slice(0, 5)}</Text>
+          )) : <Text style={styles.meta}>Aún no agregaste horarios.</Text>}
+        </SummarySection>
+        {draft.portfolio.length ? (
+          <SummarySection icon="image" title="Portafolio">
+            <View style={styles.portfolio}>{draft.portfolio.map((item) => (
+              <View key={item.id} style={styles.portfolioItem}>
+                {item.preview_url ? <Image accessibilityLabel={`Trabajo ${item.title ?? ''}`} source={{ uri: item.preview_url }} style={styles.portfolioImage} /> : <View style={styles.portfolioImage} />}
+                <Text numberOfLines={2} style={styles.meta}>{item.title}</Text>
+              </View>
+            ))}</View>
+          </SummarySection>
+        ) : null}
       </View>
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Disponibilidad</Text>
-        {activeAvailability.length ? activeAvailability.map((range) => (
-          <View key={range.id} style={styles.detailRow}>
-            <View style={styles.detailIcon}><AppIcon name="time" size={sizing.iconSm} /></View>
-            <Text style={styles.detailTitle}>{weekdayLabels[range.day_of_week]} · {range.start_time.slice(0, 5)}–{range.end_time.slice(0, 5)}</Text>
-          </View>
-        )) : <Text style={styles.meta}>Aún no agregaste horarios.</Text>}
-      </View>
-      {draft.portfolio.length ? (
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Trabajos realizados</Text>
-          <View style={styles.portfolio}>{draft.portfolio.map((item) => (
-            <View key={item.id} style={styles.portfolioItem}>
-              {item.preview_url ? <Image source={{ uri: item.preview_url }} style={styles.portfolioImage} /> : <View style={styles.portfolioImage} />}
-              <Text numberOfLines={2} style={styles.meta}>{item.title}</Text>
-            </View>
-          ))}</View>
-        </View>
-      ) : null}
-      <AppButton label="Ir al inicio" variant="secondary" onPress={() => router.replace('/(app)/home')} />
+
+      <AppButton label="Volver al inicio" variant="secondary" onPress={() => router.replace('/(app)/home')} />
       <Text style={styles.customerNote}>Puedes seguir usando Contrátame! como cliente con normalidad.</Text>
+
+      <StatusBottomSheet
+        icon="time"
+        message="Te avisaremos en Notificaciones cuando un administrador tome una decisión. Mientras tanto puedes seguir usando Contrátame! como cliente."
+        onClose={() => setSheetOpen(false)}
+        testID="submitted-sheet"
+        title="Perfil enviado a revisión"
+        tone="warning"
+        visible={sheetOpen && status === 'pending_approval'}
+      />
     </Screen>
   );
 }
 
+function SummarySection({ icon, title, children }: { icon: AppIconName; title: string; children: ReactNode }) {
+  return (
+    <View style={styles.section}>
+      <View style={styles.sectionIcon}><AppIcon name={icon} size={sizing.iconSm} /></View>
+      <View style={styles.sectionCopy}>
+        <Text style={styles.sectionTitle}>{title}</Text>
+        {children}
+      </View>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
-  screen: { gap: spacing.md, paddingTop: spacing.xl },
-  hero: { alignItems: 'stretch', gap: spacing.md, padding: spacing.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radii.xl },
-  heroTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  icon: { width: 60, height: 60, borderRadius: radii.lg, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' },
-  title: { color: colors.navy, ...typography.title },
-  body: { color: colors.textSecondary, ...typography.body },
-  rejectionCard: { gap: spacing.sm, padding: spacing.lg, backgroundColor: colors.dangerSoft, borderWidth: 1, borderColor: colors.danger, borderRadius: radii.xl },
+  screen: { gap: spacing.lg, paddingTop: spacing.lg },
+  hero: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.lg },
+  icon: { width: 56, height: 56, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
+  heroCopy: { flex: 1, alignItems: 'flex-start', gap: spacing.sm },
+  body: { color: colors.text, ...typography.body },
+  rejectionCard: { gap: spacing.sm, padding: spacing.lg, backgroundColor: colors.dangerSoft, borderWidth: 1, borderColor: colors.danger, borderRadius: radii.lg },
   rejectionLabel: { color: colors.danger, ...typography.overline },
   rejectionText: { color: colors.text, ...typography.body },
-  section: { gap: spacing.md, padding: spacing.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radii.xl },
-  sectionTitle: { color: colors.navy, ...typography.section },
-  detailRow: { minHeight: sizing.touchTarget, flexDirection: 'row', alignItems: 'center', gap: spacing.md, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: spacing.sm },
-  detailIcon: { width: 34, height: 34, borderRadius: radii.md, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' },
-  detailCopy: { flex: 1, gap: spacing.xs },
-  detailTitle: { flex: 1, color: colors.text, ...typography.label },
+  summary: { gap: spacing.sm },
+  summaryTitle: { color: colors.navy, ...typography.section },
+  section: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md, padding: spacing.md, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
+  sectionIcon: { width: 32, height: 32, borderRadius: radii.pill, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' },
+  sectionCopy: { flex: 1, gap: spacing.xs },
+  sectionTitle: { color: colors.text, ...typography.bodyStrong },
+  line: { color: colors.text, ...typography.caption },
   meta: { color: colors.textSecondary, ...typography.caption },
   portfolio: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   portfolioItem: { width: '47%', gap: spacing.xs },
   portfolioImage: { width: '100%', aspectRatio: 4 / 3, borderRadius: radii.md, backgroundColor: colors.surfaceMuted },
-  customerNote: { textAlign: 'center', color: colors.textSecondary, ...typography.caption, minHeight: sizing.touchTarget },
+  customerNote: { textAlign: 'center', color: colors.textSecondary, ...typography.caption },
 });

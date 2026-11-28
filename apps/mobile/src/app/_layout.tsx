@@ -5,18 +5,20 @@ import { useEffect } from 'react';
 
 import { LoadingState } from '@/components/ui/LoadingState';
 import { colors } from '@/constants/theme';
+import { BiometricUnlockScreen } from '@/modules/auth/BiometricUnlockScreen';
 import { AuthProvider, useAuth } from '@/modules/auth/auth-context';
 
 void SplashScreen.preventAutoHideAsync();
 
 function Routes() {
-  const { state } = useAuth();
+  const { biometricLocked, securityReady, state } = useAuth();
 
   useEffect(() => {
-    if (state !== 'loading') void SplashScreen.hideAsync();
-  }, [state]);
+    if (state !== 'loading' && securityReady) void SplashScreen.hideAsync();
+  }, [securityReady, state]);
 
-  if (state === 'loading') return <LoadingState />;
+  if (state === 'loading' || !securityReady) return <LoadingState />;
+  if (state === 'active' && biometricLocked) return <BiometricUnlockScreen />;
 
   return (
     <>

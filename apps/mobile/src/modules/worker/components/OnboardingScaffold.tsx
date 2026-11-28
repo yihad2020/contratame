@@ -1,12 +1,24 @@
-import { router } from 'expo-router';
-import type { PropsWithChildren } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useState, type PropsWithChildren } from 'react';
+import { BackHandler, StyleSheet, View } from 'react-native';
 
 import { AppButton } from '@/components/ui/AppButton';
+import { ConfirmationDialog } from '@/components/ui/ConfirmationDialog';
 import { MarketplaceHeader } from '@/components/ui/MarketplaceHeader';
 import { Screen } from '@/components/ui/Screen';
-import { colors, radii, spacing, typography } from '@/constants/theme';
+import { StepProgress } from '@/components/ui/StepProgress';
+import { spacing } from '@/constants/theme';
+import { WORKER_STEP_COUNT, workerStepLabel } from '@/modules/worker/onboarding-steps';
 
+type PendingExit = 'back' | 'exit' | null;
+
+/**
+ * MOD-02 step frame. IMP-046 redesign:
+ * - «Perfil laboral · Paso X de 6» with a discreet segmented indicator (no percentage).
+ * - `onSaveAndExit` enables «Guardar y salir»; it must resolve `true` only after the
+ *   draft was really saved, otherwise the user stays on the step.
+ * - `dirty` protects unsaved input: leaving asks «¿Descartar cambios?» first.
+ */
 export function OnboardingScaffold({
   step,
   title,
@@ -16,6 +28,8 @@ export function OnboardingScaffold({
   nextLabel = 'Guardar y continuar',
   nextLoading = false,
   nextDisabled = false,
+  dirty = false,
+  onSaveAndExit,
 }: PropsWithChildren<{
   step: number;
   title: string;
@@ -24,39 +38,97 @@ export function OnboardingScaffold({
   nextLabel?: string;
   nextLoading?: boolean;
   nextDisabled?: boolean;
+  dirty?: boolean;
+  onSaveAndExit?: () => Promise<boolean>;
 }>) {
-  const goBack = () => step === 1 ? router.replace('/(app)/home') : router.push(`/(app)/worker-onboarding/step/${step - 1}` as never);
+  const [pendingExit, setPendingExit] = useState<PendingExit>(null);
+  const [confirmSave, setConfirmSave] = useState(false);
+  const [savingExit, setSavingExit] = useState(false);
+
+  const goBack = useCallback(() => (
+    step === 1 ? router.replace('/(app)/home') : router.push(`/(app)/worker-onboarding/step/${step - 1}` as never)
+  ), [step]);
+  const exitToHome = useCallback(() => router.replace('/(app)/home'), []);
+
+  const requestBack = useCallback(() => {
+    if (dirty) { setPendingExit('back'); return; }
+    goBack();
+  }, [dirty, goBack]);
+
+  function requestExit() {
+    if (onSaveAndExit) { setConfirmSave(true); return; }
+    if (dirty) { setPendingExit('exit'); return; }
+    exitToHome();
+  }
+
+  async function saveAndExit() {
+    if (!onSaveAndExit || savingExit) return;
+    setSavingExit(true);
+    try {
+      const saved = await onSaveAndExit();
+      setConfirmSave(false);
+      if (saved) exitToHome();
+    } finally {
+      setSavingExit(false);
+    }
+  }
+
+  function discard() {
+    const target = pendingExit;
+    setPendingExit(null);
+    if (target === 'back') goBack();
+    else exitToHome();
+  }
+
+  // Android back: ask before dropping unsaved input; otherwise keep the default behaviour.
+  useFocusEffect(useCallback(() => {
+    if (!dirty) return undefined;
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => { requestBack(); return true; });
+    return () => subscription.remove();
+  }, [dirty, requestBack]));
+
   return (
-    <Screen contentStyle={styles.screen} header={<MarketplaceHeader back={goBack} eyebrow={`PERFIL PROFESIONAL · PASO ${step} DE 6`} title={title} subtitle={description} />}>
-      <View style={styles.progressBlock}>
-        <View style={styles.progressCopy}>
-          <Text style={styles.progressLabel}>Tu progreso</Text>
-          <Text style={styles.progressName}>{Math.round((step / 6) * 100)}%</Text>
-        </View>
-        <View accessibilityLabel={`Paso ${step} de 6`} style={styles.progressSegments}>
-          {Array.from({ length: 6 }, (_, index) => <View key={index} style={[styles.segment, index < step && styles.segmentActive]} />)}
-        </View>
-      </View>
+    <Screen contentStyle={styles.screen} header={<MarketplaceHeader back={requestBack} eyebrow={workerStepLabel(step)} title={title} subtitle={description} />}>
+      <StepProgress current={step} hideLabel stepTitle={title} total={WORKER_STEP_COUNT} label={workerStepLabel(step)} />
       <View style={styles.content}>{children}</View>
       {onNext ? (
         <View style={styles.actions}>
           <AppButton label={nextLabel} loading={nextLoading} disabled={nextDisabled} onPress={onNext} />
-          <AppButton label={step === 1 ? 'Volver al inicio' : 'Volver'} variant="ghost" onPress={goBack} />
+          <AppButton disabled={nextLoading} label={onSaveAndExit ? 'Guardar y salir' : 'Salir'} variant="ghost" onPress={requestExit} />
         </View>
       ) : null}
+
+      <ConfirmationDialog
+        busy={savingExit}
+        cancelLabel="Seguir aquí"
+        confirmLabel="Guardar y salir"
+        icon="check"
+        message="Guardaremos lo que completaste en este paso. Podrás continuar después desde Inicio."
+        onCancel={() => setConfirmSave(false)}
+        onConfirm={() => void saveAndExit()}
+        testID="save-and-exit-dialog"
+        title="Guardar y salir"
+        tone="success"
+        visible={confirmSave}
+      />
+      <ConfirmationDialog
+        cancelLabel="Seguir editando"
+        confirmLabel="Descartar"
+        icon="trash"
+        message="Lo que escribiste y no guardaste en este paso se perderá. Lo que ya guardaste se conserva."
+        onCancel={() => setPendingExit(null)}
+        onConfirm={discard}
+        testID="discard-dialog"
+        title="¿Descartar cambios?"
+        tone="danger"
+        visible={pendingExit !== null}
+      />
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { gap: spacing.lg, paddingTop: spacing.xl },
-  progressBlock: { gap: spacing.md, padding: spacing.lg, borderRadius: radii.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
-  progressCopy: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.md },
-  progressLabel: { color: colors.navy, ...typography.label },
-  progressName: { flex: 1, textAlign: 'right', color: colors.primary, ...typography.label },
-  progressSegments: { flexDirection: 'row', gap: spacing.xs },
-  segment: { flex: 1, height: 6, backgroundColor: colors.border, borderRadius: radii.pill },
-  segmentActive: { backgroundColor: colors.green },
-  content: { gap: spacing.md },
+  screen: { gap: spacing.lg, paddingTop: spacing.lg },
+  content: { gap: spacing.lg },
   actions: { gap: spacing.sm, paddingTop: spacing.sm },
 });

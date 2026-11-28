@@ -43,7 +43,7 @@ La bandeja mostrará solo conversaciones propias con contraparte, servicio, esta
 
 ### RF-091 — Presentar una conversación móvil funcional
 
-La pantalla mostrará contexto, burbujas, remitente, timestamp, composer y estados. **Aceptación:** carga/vacío/error/reintento, envío/correcto/fallido, anteriores, teclado/safe-area Android, contador desde 1.800 y composer deshabilitado al cerrar.
+La pantalla mostrará contexto, burbujas, remitente, timestamp, composer y estados. **Aceptación:** cada mensaje de usuario presenta la foto o iniciales del remitente al lado correspondiente de la burbuja; los mensajes del sistema permanecen centrados y sin avatar. También cubre carga/vacío/error/reintento, envío/correcto/fallido, anteriores, teclado/safe-area Android, contador desde 1.800 y composer deshabilitado al cerrar.
 
 ### RF-092 — Recibir mensajes en tiempo real
 

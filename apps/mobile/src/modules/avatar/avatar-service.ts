@@ -110,6 +110,26 @@ export async function getWorkerAvatarPaths(workerIds: string[]): Promise<Record<
   return map;
 }
 
+export type AvatarContextType = 'request' | 'booking' | 'conversation' | 'report';
+
+export async function getContextAvatarPaths(
+  contextType: AvatarContextType,
+  contextIds: string[],
+): Promise<Record<string, string>> {
+  const ids = [...new Set(contextIds)].slice(0, 50);
+  if (ids.length === 0) return {};
+  const { data, error } = await supabase.rpc('get_context_avatar_paths', {
+    p_context_type: contextType,
+    p_context_ids: ids,
+  });
+  if (error) throw error;
+  const map: Record<string, string> = {};
+  for (const row of (Array.isArray(data) ? data : []) as { context_id?: unknown; avatar_path?: unknown }[]) {
+    if (typeof row.context_id === 'string' && isAvatarPath(row.avatar_path)) map[row.context_id] = row.avatar_path;
+  }
+  return map;
+}
+
 type CachedUrl = { url: string; expiresAt: number };
 const signedCache = new Map<string, CachedUrl>();
 const REFRESH_MARGIN_MS = 5 * 60 * 1000;

@@ -1,16 +1,18 @@
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AppButton } from '@/components/ui/AppButton';
 import { AppIcon } from '@/components/ui/AppIcon';
-import { FormField } from '@/components/ui/FormField';
-import { ErrorMessage } from '@/components/ui/Typography';
+import { ConfirmationDialog } from '@/components/ui/ConfirmationDialog';
+import { DateTimeField } from '@/components/ui/DateTimeField';
+import { InlineFeedbackBanner } from '@/components/ui/InlineFeedbackBanner';
 import { colors, radii, sizing, spacing, typography } from '@/constants/theme';
 import { InlineChoice } from '@/modules/worker/components/InlineChoice';
 import { OnboardingScaffold } from '@/modules/worker/components/OnboardingScaffold';
 import { WorkerSurface } from '@/modules/worker/components/WorkerSurface';
 import { useWorkerOnboarding } from '@/modules/worker/onboarding-context';
+import { workerSteps } from '@/modules/worker/onboarding-steps';
 import { workerFailureMessage } from '@/modules/worker/worker-errors';
 import { weekdayLabels, type WorkerAvailability } from '@/modules/worker/types';
 import { validateAvailabilityRange } from '@/modules/worker/validation';
@@ -24,6 +26,7 @@ export function AvailabilityStep() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [failure, setFailure] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [pendingDelete, setPendingDelete] = useState<WorkerAvailability | null>(null);
   const savingRef = useRef(false);
   if (!draft) return null;
   const currentDraft = draft;
@@ -42,10 +45,7 @@ export function AvailabilityStep() {
 
   function remove(range: WorkerAvailability) {
     if (savingRef.current) return;
-    Alert.alert('Eliminar horario', `${weekdayLabels[range.day_of_week]} ${range.start_time.slice(0, 5)}–${range.end_time.slice(0, 5)}`, [
-      { text: 'Cancelar', style: 'cancel' },
-      { text: 'Eliminar', style: 'destructive', onPress: () => void removeConfirmed(range) },
-    ]);
+    setPendingDelete(range);
   }
 
   async function removeConfirmed(range: WorkerAvailability) {
@@ -64,10 +64,11 @@ export function AvailabilityStep() {
   return (
     <OnboardingScaffold
       step={4}
-      title="Disponibilidad"
-      description="Indica horarios semanales generales. Esto no crea reservas automáticas y se interpreta en hora de Bolivia."
+      title={workerSteps[4].title}
+      description={workerSteps[4].purpose}
       onNext={() => currentDraft.availability.some((range) => range.active) ? router.push('/(app)/worker-onboarding/step/5' as never) : setFailure('Agrega al menos un horario antes de continuar.')}
       nextDisabled={saving}
+      dirty={day !== 1 || start !== '08:00' || end !== '12:00'}
     >
       {currentDraft.availability.length ? (
         <View style={styles.schedule}>
@@ -77,7 +78,7 @@ export function AvailabilityStep() {
                 <View key={range.id} style={styles.rangeRow}>
                   <AppIcon name="time" size={sizing.iconSm} color={colors.textSecondary} />
                   <Text style={styles.range}>{range.start_time.slice(0, 5)}–{range.end_time.slice(0, 5)}</Text>
-                  <Pressable accessibilityLabel="Eliminar horario" disabled={saving} onPress={() => remove(range)} style={styles.iconButton}><AppIcon name="trash" size={sizing.iconSm} color={colors.danger} /></Pressable>
+                  <Pressable accessibilityLabel={`Eliminar horario ${weekdayLabels[range.day_of_week]} ${range.start_time.slice(0, 5)}–${range.end_time.slice(0, 5)}`} accessibilityRole="button" disabled={saving} onPress={() => remove(range)} style={styles.iconButton}><AppIcon name="trash" size={sizing.iconSm} color={colors.danger} /></Pressable>
                 </View>
               ))}
             </WorkerSurface>
@@ -89,13 +90,25 @@ export function AvailabilityStep() {
         <Text style={styles.label}>Día</Text>
         <InlineChoice<number> options={weekdayLabels.map((label, value) => ({ label, value }))} value={day} onChange={setDay} />
         <View style={styles.timeRow}>
-          <View style={styles.timeField}><FormField label="Desde" value={start} onChangeText={setStart} error={errors.start} placeholder="08:00" maxLength={5} keyboardType="numbers-and-punctuation" /></View>
-          <View style={styles.timeField}><FormField label="Hasta" value={end} onChangeText={setEnd} error={errors.end} placeholder="12:00" maxLength={5} keyboardType="numbers-and-punctuation" /></View>
+          <View style={styles.timeField}><DateTimeField label="Desde" mode="time" value={start} onChange={setStart} error={errors.start} /></View>
+          <View style={styles.timeField}><DateTimeField label="Hasta" mode="time" value={end} onChange={setEnd} error={errors.end} /></View>
         </View>
-        <Text style={styles.help}>Usa HH:00 o HH:30. Puedes agregar varios rangos por día sin superponerlos.</Text>
+        <Text style={styles.help}>Puedes agregar varios rangos por día sin superponerlos. Esto no crea reservas automáticas.</Text>
         <AppButton label="Agregar horario" icon="plus" loading={saving} onPress={() => void addRange()} />
       </WorkerSurface>
-      {failure ? <ErrorMessage>{failure}</ErrorMessage> : null}
+      {failure ? <InlineFeedbackBanner message={failure} title="Revisa este paso" tone="danger" /> : null}
+      <ConfirmationDialog
+        cancelLabel="Cancelar"
+        confirmLabel="Eliminar"
+        icon="trash"
+        message={pendingDelete ? `Se eliminará el horario del ${weekdayLabels[pendingDelete.day_of_week].toLowerCase()} de ${pendingDelete.start_time.slice(0, 5)} a ${pendingDelete.end_time.slice(0, 5)}.` : ''}
+        onCancel={() => setPendingDelete(null)}
+        onConfirm={() => { const range = pendingDelete; setPendingDelete(null); if (range) void removeConfirmed(range); }}
+        testID="delete-availability-dialog"
+        title="¿Eliminar horario?"
+        tone="danger"
+        visible={pendingDelete !== null}
+      />
     </OnboardingScaffold>
   );
 }

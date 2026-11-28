@@ -86,6 +86,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  buttonContained: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+  buttonContained: { backgroundColor: colors.surfaceMuted },
   buttonPressed: { backgroundColor: colors.primarySoft },
 });

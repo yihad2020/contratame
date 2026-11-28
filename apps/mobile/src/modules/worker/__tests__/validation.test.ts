@@ -70,7 +70,7 @@ describe('MOD-02 worker validation', () => {
 
   test('maps every worker state to product-specific Home copy', () => {
     expect(getWorkerCardCopy(null).title).toBe('Quiero ofrecer mis servicios');
-    expect(getWorkerCardCopy('draft').title).toBe('Continuar mi perfil profesional');
+    expect(getWorkerCardCopy('draft').title).toBe('Continuar mi perfil laboral');
     expect(getWorkerCardCopy('pending_approval').description).toBe('En revisión');
     expect(getWorkerCardCopy('rejected').title).toBe('Corregir mi perfil');
     expect(getWorkerCardCopy('suspended').title).toContain('suspendido');

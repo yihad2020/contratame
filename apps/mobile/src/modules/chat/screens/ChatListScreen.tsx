@@ -4,13 +4,15 @@ import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import { AppButton } from '@/components/ui/AppButton';
 import { AppIcon } from '@/components/ui/AppIcon';
-import { CardLinkFooter, InfoChip, ListCard } from '@/components/ui/ListCard';
+import { CardLinkFooter, ListCard } from '@/components/ui/ListCard';
 import { MarketplaceHeader } from '@/components/ui/MarketplaceHeader';
 import { MarketplaceNav } from '@/components/ui/MarketplaceNav';
 import { Screen } from '@/components/ui/Screen';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { ErrorMessage } from '@/components/ui/Typography';
 import { colors, radii, sizing, spacing, typography } from '@/constants/theme';
+import { UserAvatar } from '@/modules/avatar/components/UserAvatar';
+import { useContextAvatarPaths } from '@/modules/avatar/use-context-avatars';
 import { chatFailureMessage } from '@/modules/chat/chat-errors';
 import {
   formatChatActivity,
@@ -29,6 +31,7 @@ export function ChatListScreen() {
   const [failure, setFailure] = useState<string | null>(null);
   const [pageFailure, setPageFailure] = useState<string | null>(null);
   const requestRef = useRef(0);
+  const avatarPaths = useContextAvatarPaths('conversation', items.map((item) => item.conversation_id));
 
   const load = useCallback(async (reset: boolean, cursor = null as ReturnType<typeof nextConversationCursor>) => {
     const request = ++requestRef.current;
@@ -82,7 +85,7 @@ export function ChatListScreen() {
         </View>
       ) : null}
       <View style={styles.list}>
-        {items.map((item) => <ConversationCard key={item.conversation_id} item={item} />)}
+        {items.map((item) => <ConversationCard avatarPath={avatarPaths[item.conversation_id]} key={item.conversation_id} item={item} />)}
       </View>
       {pageFailure ? (
         <View style={styles.feedback}>
@@ -95,7 +98,7 @@ export function ChatListScreen() {
   );
 }
 
-function ConversationCard({ item }: { item: ChatConversationListItem }) {
+function ConversationCard({ item, avatarPath }: { item: ChatConversationListItem; avatarPath?: string }) {
   const active = item.conversation_status === 'active';
   return (
     <ListCard
@@ -103,10 +106,10 @@ function ConversationCard({ item }: { item: ChatConversationListItem }) {
       onPress={() => router.push({ pathname: '/(app)/chat/[conversationId]', params: { conversationId: item.conversation_id } } as never)}
     >
       <View style={styles.cardTop}>
-        <View style={styles.avatar}><AppIcon name="account" color={colors.primary} /></View>
+        <UserAvatar name={item.counterpart_display_name} path={avatarPath} size={sizing.touchTarget} />
         <View style={styles.cardCopy}>
           <Text numberOfLines={1} style={styles.name}>{item.counterpart_display_name}</Text>
-          <InfoChip icon="tools" label={item.service_title} />
+          <Text numberOfLines={1} style={styles.serviceTitle}>{item.service_title}</Text>
         </View>
         <StatusBadge label={active ? 'Activa' : 'Cerrada'} tone={active ? 'success' : 'danger'} />
       </View>
@@ -126,9 +129,9 @@ const styles = StyleSheet.create({
   list: { gap: spacing.md },
   feedback: { gap: spacing.md },
   cardTop: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  avatar: { width: sizing.touchTarget, height: sizing.touchTarget, alignItems: 'center', justifyContent: 'center', borderRadius: radii.pill, backgroundColor: colors.primarySoft },
   cardCopy: { flex: 1, gap: spacing.xs },
   name: { color: colors.navy, ...typography.section, fontWeight: '800' },
+  serviceTitle: { color: colors.primary, ...typography.caption, fontWeight: '700' },
   preview: { color: colors.text, ...typography.body },
 });
 

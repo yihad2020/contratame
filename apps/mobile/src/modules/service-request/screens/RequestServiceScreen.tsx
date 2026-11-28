@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AppButton } from '@/components/ui/AppButton';
+import { DateTimeField } from '@/components/ui/DateTimeField';
 import { AppIcon } from '@/components/ui/AppIcon';
 import { FormField } from '@/components/ui/FormField';
 import { FormSection } from '@/components/ui/FormSection';
@@ -12,6 +13,8 @@ import { MarketplaceNav } from '@/components/ui/MarketplaceNav';
 import { Screen } from '@/components/ui/Screen';
 import { ErrorMessage, FeedbackMessage } from '@/components/ui/Typography';
 import { colors, radii, sizing, spacing, typography } from '@/constants/theme';
+import { UserAvatar } from '@/modules/avatar/components/UserAvatar';
+import { useWorkerAvatarPaths } from '@/modules/avatar/use-worker-avatars';
 import { formatMarketplacePrice } from '@/modules/marketplace/validation';
 import { publicWorkerFailureMessage } from '@/modules/public-worker/public-worker-errors';
 import { normalizePublicWorkerId } from '@/modules/public-worker/public-worker-model';
@@ -19,7 +22,7 @@ import { loadPublicWorkerRequestContext } from '@/modules/public-worker/public-w
 import type { PublicWorkerProfile } from '@/modules/public-worker/types';
 import { RequestLocationPicker } from '@/modules/service-request/components/RequestLocationPicker';
 import { serviceRequestFailureMessage } from '@/modules/service-request/service-request-errors';
-import { validateServiceRequest } from '@/modules/service-request/service-request-model';
+import { formatRequestDate, validateServiceRequest } from '@/modules/service-request/service-request-model';
 import { createServiceRequest } from '@/modules/service-request/service-request-service';
 import type { RequestCoordinate, ValidatedServiceRequest } from '@/modules/service-request/types';
 
@@ -53,7 +56,7 @@ export function RequestServiceScreen({ workerIdParam }: { workerIdParam: string 
     <Screen
       contentStyle={styles.screen}
       footer={<MarketplaceNav active="explore" />}
-      header={<MarketplaceHeader back={() => router.back()} eyebrow="SOLICITUD DIRECTA" title="Solicitar servicio" subtitle="Envía los detalles al profesional elegido." />}
+      header={<MarketplaceHeader back={() => router.back()} eyebrow="SOLICITUD DIRECTA" title="Solicitar servicio" subtitle="Envía los detalles al trabajador elegido." />}
     >
       {context.kind === 'loading' ? <LoadingContext /> : null}
       {context.kind === 'unavailable' ? <UnavailableContext /> : null}
@@ -71,13 +74,15 @@ function UnavailableContext() {
   return (
     <View style={styles.stateCard}>
       <Text style={styles.stateTitle}>No se puede crear la solicitud</Text>
-      <Text style={styles.muted}>El profesional ya no está disponible o el enlace no es válido.</Text>
+      <Text style={styles.muted}>El trabajador ya no está disponible o el enlace no es válido.</Text>
       <AppButton label="Volver a Explorar" variant="secondary" onPress={() => router.replace('/(app)/explore' as never)} />
     </View>
   );
 }
 
 function RequestForm({ profile }: { profile: PublicWorkerProfile }) {
+  const avatarPaths = useWorkerAvatarPaths([profile.worker_id]);
+  const avatarPath = avatarPaths[profile.worker_id];
   const [phase, setPhase] = useState<'form' | 'review' | 'success'>('form');
   const [selectedServiceId, setSelectedServiceId] = useState('');
   const [description, setDescription] = useState('');
@@ -143,7 +148,7 @@ function RequestForm({ profile }: { profile: PublicWorkerProfile }) {
     try {
       const permission = await Location.requestForegroundPermissionsAsync();
       if (!permission.granted) {
-        setNotice('No diste permiso de ubicación. Puedes marcar el lugar manualmente en el mapa.');
+        setNotice('No diste permiso de ubicación. Puedes marcar el lugar en el mapa cuando esté disponible.');
         return;
       }
       const current = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
@@ -201,7 +206,7 @@ function RequestForm({ profile }: { profile: PublicWorkerProfile }) {
       <View style={styles.successCard}>
         <View style={styles.successIcon}><AppIcon name="check" color={colors.success} size={sizing.iconLg} /></View>
         <Text style={styles.stateTitle}>Solicitud enviada</Text>
-        <Text style={styles.muted}>El profesional ya puede verla. Su estado inicial es Pendiente.</Text>
+        <Text style={styles.muted}>El trabajador ya puede verla. Su estado inicial es Pendiente.</Text>
         <AppButton label="Ver solicitud" onPress={() => router.replace({ pathname: '/(app)/request/[requestId]', params: { requestId: createdId } } as never)} />
         <AppButton label="Ir a Mis solicitudes" variant="secondary" onPress={() => router.replace('/(app)/requests' as never)} />
       </View>
@@ -211,14 +216,17 @@ function RequestForm({ profile }: { profile: PublicWorkerProfile }) {
   if (phase === 'review' && validated && selectedService) {
     return (
       <View style={styles.reviewStack}>
-        <FeedbackMessage tone="info">Revisa los datos. Al enviar se creará una solicitud directa para este profesional.</FeedbackMessage>
-        <ReviewRow label="Profesional" value={profile.display_name} />
+        <FeedbackMessage tone="info">Revisa los datos. Al enviar se creará una solicitud directa para este trabajador.</FeedbackMessage>
+        <View style={styles.workerIdentity}>
+          <UserAvatar name={profile.display_name} path={avatarPath} size={48} />
+          <ReviewRow label="Trabajador" value={profile.display_name} />
+        </View>
         <ReviewRow label="Servicio" value={selectedService.title} />
         <ReviewRow label="Detalle" value={validated.description} />
-        <ReviewRow label="Zona visible al profesional" value={validated.jobAreaLabel} />
+        <ReviewRow label="Zona visible al trabajador" value={validated.jobAreaLabel} />
         <ReviewRow label="Ubicación exacta" value="Registrada de forma privada" />
         {validated.addressText ? <ReviewRow label="Dirección privada" value={validated.addressText} /> : null}
-        <ReviewRow label="Fecha preferida" value={validated.preferredDate ?? 'Por acordar'} />
+        <ReviewRow label="Fecha preferida" value={formatRequestDate(validated.preferredDate)} />
         <ReviewRow label="Hora preferida" value={validated.preferredTime ?? 'Por acordar'} />
         <ReviewRow label="Presupuesto de referencia" value={validated.budgetReferenceBob === null ? 'No indicado' : `Bs ${validated.budgetReferenceBob}`} />
         {failure ? <ErrorMessage>{failure}</ErrorMessage> : null}
@@ -231,13 +239,16 @@ function RequestForm({ profile }: { profile: PublicWorkerProfile }) {
   return (
     <>
       <View style={styles.workerCard}>
-        <Text style={styles.overline}>PROFESIONAL SELECCIONADO</Text>
-        <Text style={styles.workerName}>{profile.display_name}</Text>
-        <Text style={styles.muted}>{profile.public_area_label}, {profile.city}</Text>
+        <UserAvatar name={profile.display_name} path={avatarPath} size={58} />
+        <View style={styles.workerCopy}>
+          <Text style={styles.overline}>TRABAJADOR SELECCIONADO</Text>
+          <Text style={styles.workerName}>{profile.display_name}</Text>
+          <Text style={styles.muted}>{profile.public_area_label}, {profile.city}</Text>
+        </View>
       </View>
 
       <FormSection label="Servicio">
-        <Text style={styles.help}>Elige uno de los servicios activos de este profesional.</Text>
+        <Text style={styles.help}>Elige uno de los servicios activos de este trabajador.</Text>
         {profile.services.map((service) => {
           const selected = service.service_id === selectedServiceId;
           return (
@@ -270,21 +281,24 @@ function RequestForm({ profile }: { profile: PublicWorkerProfile }) {
           helperText="Explica qué necesitas. Máximo 2000 caracteres."
           placeholder="Ej. Necesito revisar el tablero y dos enchufes."
         />
-        <FormField
-          label="Fecha preferida (opcional)"
+        <DateTimeField
+          label="Fecha preferida"
+          mode="date"
           value={preferredDate}
-          onChangeText={(value) => { setPreferredDate(value); clearError('preferredDate'); }}
+          onChange={(value) => { setPreferredDate(value); clearError('preferredDate'); }}
           error={errors.preferredDate}
-          helperText="Formato AAAA-MM-DD. La coordinación definitiva llegará en módulos posteriores."
-          placeholder="2026-10-15"
+          helperText="Es una preferencia; el horario definitivo se confirma al aceptar una cotización."
+          minimumDate={new Date()}
+          optional
         />
-        <FormField
-          label="Hora preferida (opcional)"
+        <DateTimeField
+          label="Hora preferida"
+          mode="time"
           value={preferredTime}
-          onChangeText={(value) => { setPreferredTime(value); clearError('preferredTime'); }}
+          onChange={(value) => { setPreferredTime(value); clearError('preferredTime'); }}
           error={errors.preferredTime}
-          helperText="Formato de 24 horas HH:MM."
-          placeholder="10:30"
+          helperText="Hora de Bolivia. Puedes dejarla sin definir."
+          optional
         />
         <FormField
           label="Presupuesto de referencia BOB (opcional)"
@@ -297,7 +311,7 @@ function RequestForm({ profile }: { profile: PublicWorkerProfile }) {
       </FormSection>
 
       <FormSection label="Lugar del trabajo">
-        <Text style={styles.help}>El profesional verá la zona general. Las coordenadas y la dirección exacta permanecen privadas antes de un booking.</Text>
+        <Text style={styles.help}>El trabajador verá la zona general. Las coordenadas y la dirección exacta permanecen privadas antes de un booking.</Text>
         <AppButton label="Usar mi ubicación actual" icon="location" variant="secondary" loading={locating} onPress={() => void selectCurrentLocation()} />
         {notice ? <FeedbackMessage tone="info">{notice}</FeedbackMessage> : null}
         <RequestLocationPicker key={`${mapCoordinate.latitude}:${mapCoordinate.longitude}:${location !== null}`} coordinate={mapCoordinate} selected={location !== null} onChange={(next) => void chooseLocation(next)} />
@@ -334,7 +348,9 @@ const styles = StyleSheet.create({
   screen: { gap: spacing.lg, paddingTop: spacing.xl },
   stateCard: { minHeight: 220, gap: spacing.md, justifyContent: 'center', padding: spacing.xl, borderWidth: 1, borderColor: colors.border, borderRadius: radii.xl, backgroundColor: colors.surface },
   stateTitle: { color: colors.navy, textAlign: 'center', ...typography.title },
-  workerCard: { gap: spacing.xs, padding: spacing.lg, borderWidth: 1, borderColor: colors.border, borderRadius: radii.xl, backgroundColor: colors.surface },
+  workerCard: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.lg, borderWidth: 1, borderColor: colors.border, borderRadius: radii.xl, backgroundColor: colors.surface },
+  workerCopy: { flex: 1, gap: spacing.xs },
+  workerIdentity: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   overline: { color: colors.textSecondary, ...typography.overline },
   workerName: { color: colors.navy, ...typography.title },
   help: { color: colors.textSecondary, ...typography.caption },

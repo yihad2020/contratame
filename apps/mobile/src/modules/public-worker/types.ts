@@ -40,8 +40,8 @@ export type PublicWorkerProfile = {
   services: PublicWorkerService[];
   availability: PublicWorkerAvailability[];
   portfolio: PublicWorkerPortfolioItem[];
+  /** Free verification derived from approval (ADR-001); no price or expiration. */
   is_verified: boolean;
-  certification_expires_at: string | null;
 };
 
 export type PublicWorkerProfileLoad = {
@@ -50,7 +50,7 @@ export type PublicWorkerProfileLoad = {
   reputation: PublicWorkerReputation;
 };
 
-export type PublicWorkerProfileRpcRow = Omit<PublicWorkerProfile, 'services' | 'availability' | 'portfolio' | 'is_verified' | 'certification_expires_at'> & {
+export type PublicWorkerProfileRpcRow = Omit<PublicWorkerProfile, 'services' | 'availability' | 'portfolio' | 'is_verified'> & {
   services: (Omit<PublicWorkerService, 'price_bob'> & { price_bob: unknown })[];
   availability: PublicWorkerAvailability[];
   portfolio: Omit<PublicWorkerPortfolioItem, 'signed_url'>[];

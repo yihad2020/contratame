@@ -11,6 +11,8 @@ import { StatusBadge } from '@/components/ui/StatusBadge';
 import { ErrorMessage } from '@/components/ui/Typography';
 import { cardSurface } from '@/components/ui/ListCard';
 import { colors, radii, sizing, spacing, typography } from '@/constants/theme';
+import { UserAvatar } from '@/modules/avatar/components/UserAvatar';
+import { useContextAvatarPaths } from '@/modules/avatar/use-context-avatars';
 import { usePerspective } from '@/modules/perspective/perspective-context';
 import { perspectiveCopy } from '@/modules/perspective/perspective-model';
 import { bookingFailureMessage } from '@/modules/booking/booking-errors';
@@ -34,6 +36,7 @@ export function BookingsScreen() {
   const [failure, setFailure] = useState<string | null>(null);
   const [pageFailure, setPageFailure] = useState<string | null>(null);
   const requestRef = useRef(0);
+  const avatarPaths = useContextAvatarPaths('booking', items.map((item) => item.booking_id));
 
   const load = useCallback(async (currentPerspective: ServiceRequestPerspective, offset: number, reset: boolean) => {
     const request = ++requestRef.current;
@@ -92,7 +95,7 @@ export function BookingsScreen() {
           <Text style={styles.muted}>Aparecerán aquí después de aceptar una cotización.</Text>
         </View>
       ) : null}
-      <View style={styles.list}>{items.map((item) => <BookingCard key={item.booking_id} item={item} />)}</View>
+      <View style={styles.list}>{items.map((item) => <BookingCard avatarPath={avatarPaths[item.booking_id]} key={item.booking_id} item={item} />)}</View>
       {pageFailure ? <View style={styles.feedback}><ErrorMessage>{pageFailure}</ErrorMessage><AppButton label="Reintentar página" variant="secondary" onPress={() => void load(perspective, items.length, false)} /></View> : null}
       {hasMore ? <AppButton label="Cargar más" variant="secondary" loading={loadingPage} onPress={() => void load(perspective, items.length, false)} /> : null}
     </Screen>
@@ -100,7 +103,7 @@ export function BookingsScreen() {
 }
 
 
-function BookingCard({ item }: { item: BookingListItem }) {
+function BookingCard({ item, avatarPath }: { item: BookingListItem; avatarPath?: string }) {
   return (
     <Pressable
       accessibilityRole="button"
@@ -108,6 +111,7 @@ function BookingCard({ item }: { item: BookingListItem }) {
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}
     >
       <View style={styles.cardTop}>
+        <UserAvatar name={item.counterpart_display_name} path={avatarPath} size={44} />
         <View style={styles.cardCopy}>
           <Text style={styles.service}>{item.service_title}</Text>
           <Text style={styles.counterpart}>{item.perspective === 'customer' ? 'Trabajador' : 'Cliente'}: {item.counterpart_display_name}</Text>

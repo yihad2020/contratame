@@ -98,6 +98,14 @@ Todos los controles disponibles deben pasar; cualquier integración que requiera
 
 Pruebas manuales pendientes: selector de fotos y recorte en Android real, subida diferida tras confirmar el correo, permisos denegados.
 
+## Ampliación IMP-037 — Avatares contextuales
+
+| ID | Escenario | Tipo | Estado |
+| --- | --- | --- | --- |
+| TEST-720 | `avatar-service.test.ts`: normaliza únicamente rutas válidas devueltas por `get_context_avatar_paths` | Jest | Pasa |
+| TEST-721 | Participante obtiene avatar de su contraparte; tercero y `anon` son rechazados; reseña anónima permanece sin avatar | pgTAP | Pendiente de ejecutar |
+| TEST-722 | Chat, solicitudes, trabajos, favoritos y reportes muestran foto o iniciales y conservan navegación | Android manual | Pendiente |
+
 ## Ampliación IMP-031 — Acceso recordado y biometría (TEST-660..TEST-689)
 
 | ID | Escenario | Tipo | Estado |

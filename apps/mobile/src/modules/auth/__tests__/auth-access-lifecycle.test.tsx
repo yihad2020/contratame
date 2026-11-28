@@ -19,6 +19,7 @@ const mockDisableBiometric = jest.fn();
 const mockForget = jest.fn();
 const mockAuthDetailed = jest.fn();
 const mockSetPersistence = jest.fn();
+const mockAuthStateChange = jest.fn();
 const mockCallOrder: string[] = [];
 
 jest.mock('@/lib/supabase', () => ({
@@ -27,7 +28,10 @@ jest.mock('@/lib/supabase', () => ({
       getSession: () => mockGetSession(),
       getUser: () => mockGetUser(),
       signOut: (options?: unknown) => mockSignOut(options),
-      onAuthStateChange: () => ({ data: { subscription: { unsubscribe: jest.fn() } } }),
+      onAuthStateChange: (handler: unknown) => {
+        mockAuthStateChange(handler);
+        return { data: { subscription: { unsubscribe: jest.fn() } } };
+      },
       signInWithPassword: (input: unknown) => { mockCallOrder.push('signIn'); return mockSignIn(input); },
       signUp: (input: unknown) => mockSignUp(input),
       resend: jest.fn(),
@@ -188,6 +192,29 @@ describe('IMP-031 remembered access lifecycle', () => {
     await act(async () => { await observed?.signIn('a@example.invalid', 'secret123', { rememberAccess: false, enableBiometrics: false }); });
     expect(mockCallOrder.slice(0, 2)).toEqual(['persist:false', 'signIn']);
     expect(mockSavePrefs).toHaveBeenCalledWith({ email: 'a@example.invalid', rememberAccess: false, biometricEnabled: false });
+  });
+
+  test('persists remembered access even when Supabase emits SIGNED_IN before sign-in resolves', async () => {
+    mockPrefs.mockResolvedValue(prefs({ rememberAccess: false, biometricEnabled: false, rememberedEmail: null }));
+    mockGetSession.mockResolvedValue({ data: { session: null } });
+    mockSignIn.mockImplementation(async () => {
+      const handler = mockAuthStateChange.mock.calls[0]?.[0] as ((event: string, nextSession: Session) => void) | undefined;
+      handler?.('SIGNED_IN', session);
+      await Promise.resolve();
+      return { data: { session }, error: null };
+    });
+
+    await render(<AuthProvider><Probe /></AuthProvider>);
+    await waitFor(() => expect(observed?.state).toBe('signedOut'));
+    await act(async () => {
+      await observed?.signIn('a@example.invalid', 'secret123', { rememberAccess: true, enableBiometrics: true });
+    });
+
+    expect(mockSavePrefs).toHaveBeenCalledWith({
+      email: 'a@example.invalid',
+      rememberAccess: true,
+      biometricEnabled: true,
+    });
   });
 
   test('forgetting the device clears remembered values and stops persisting the session', async () => {

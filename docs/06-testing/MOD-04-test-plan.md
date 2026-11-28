@@ -1,7 +1,7 @@
 # Contrátame! — Plan de pruebas de MOD-04
 
 **Módulo:** `MOD-04`  
-**Casos:** `TEST-080..TEST-109`  
+**Casos:** `TEST-080..TEST-113`
 **Implementación:** `IMP-006`  
 **Estado:** Completo y validado; verificación manual Android diferida
 
@@ -46,6 +46,10 @@
 | `TEST-107` | Filtros inválidos fallan con mensaje de usuario, no SQL crudo. | `RF-033`, `RF-041` | pgTAP/Jest |
 | `TEST-108` | Home, Explore, Perfil y contrato `workerId` navegan sin tabs futuros. | `RF-039`, `RF-040` | Jest/manual |
 | `TEST-109` | MOD-01, MOD-02 y MOD-03 conservan contratos y suites. | `RNF-027` | suite completa |
+| `TEST-110` | El filtro abre como modal, no ocupa espacio en el flujo de Explorar y ofrece cerrar, limpiar y aplicar. | `RF-033`, `RNF-024` | Jest/manual |
+| `TEST-111` | El carrusel muestra solo las cinco categorías con banner aprobado y omite categorías sin imagen sin fabricar placeholders. | `RF-037`, `RNF-025` | Jest |
+| `TEST-112` | La RPC del mapa exige cuenta activa, limita ids, filtra elegibilidad y devuelve solo puntos públicos aproximados distintos de la base privada. | `RF-042`, `RNF-021`, `RNF-022` | SQL/integración |
+| `TEST-113` | Tocar un marcador muestra la tarjeta rápida veraz y su acción abre el perfil seleccionado. | `RF-038`, `RF-042`, `RNF-024` | Jest/manual Android |
 
 ## 3. Supabase vinculado y verificación manual diferida
 
@@ -95,4 +99,8 @@ La implementación y validación automatizada se consideran completas cuando pas
 | Diff | `git diff --check` aprobado; advertencias LF/CRLF únicamente informativas. |
 | Android manual | No confirmado; diferido a integración móvil continua/E2E final. |
 
-Con estos resultados, `TEST-080..TEST-109` satisfacen el criterio automatizado de salida y MOD-04 queda **completo y validado**, preservando la verificación manual Android como diferida.
+`TEST-112` confirmó remotamente 12/12 puntos de demostración y una separación de 336 a 1364 metros entre la base privada y el punto público aproximado.
+
+`TEST-113` valida por Jest la selección del marcador, los datos rápidos y la navegación al perfil. La renderización real de Google Maps permanece sujeta al smoke test del APK Android.
+
+Con estos resultados, `TEST-080..TEST-113` satisfacen el criterio automatizado disponible, preservando la verificación visual Android como pendiente hasta instalar el APK.

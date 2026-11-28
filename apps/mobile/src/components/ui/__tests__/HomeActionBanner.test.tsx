@@ -4,7 +4,7 @@ import { HomeActionBanner, type HomeActionBannerProps } from '@/components/ui/Ho
 
 function setup(overrides: Partial<HomeActionBannerProps> = {}) {
   const props: HomeActionBannerProps = {
-    workerTitle: 'Continuar mi perfil profesional',
+    workerTitle: 'Continuar mi perfil laboral',
     workerDescription: 'Retoma tu información y prepárala para revisión.',
     workerLoading: false,
     startingWorker: false,
@@ -27,19 +27,19 @@ describe('HomeActionBanner', () => {
     expect(props.onExplore).toHaveBeenCalledTimes(1);
     expect(props.onWorkerPress).not.toHaveBeenCalled();
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Continuar mi perfil profesional. Retoma tu información y prepárala para revisión.' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Continuar mi perfil laboral. Retoma tu información y prepárala para revisión.' }));
     expect(props.onWorkerPress).toHaveBeenCalledTimes(1);
     expect(props.onExplore).toHaveBeenCalledTimes(1);
   }, 15000);
 
   test.each([
-    ['loading', { workerLoading: true, workerDescription: 'Cargando tu estado profesional…' }],
+    ['loading', { workerLoading: true, workerDescription: 'Cargando tu estado laboral…' }],
     ['starting', { startingWorker: true, workerDescription: 'Preparando tu perfil…' }],
   ] as const)('disables the worker action and marks it busy while %s', async (_state, overrides) => {
     const { props, screenPromise } = setup(overrides);
     const screen = await screenPromise;
 
-    const workerButton = screen.getByRole('button', { name: `Continuar mi perfil profesional. ${overrides.workerDescription}` });
+    const workerButton = screen.getByRole('button', { name: `Continuar mi perfil laboral. ${overrides.workerDescription}` });
     expect(workerButton.props.accessibilityState).toEqual(expect.objectContaining({ disabled: true, busy: true }));
     expect(screen.getByTestId('home-banner-worker-loading')).toBeTruthy();
 
@@ -48,12 +48,12 @@ describe('HomeActionBanner', () => {
   }, 15000);
 
   test('renders long dynamic worker copy without truncation and shows the error', async () => {
-    const longTitle = 'Perfil profesional suspendido temporalmente por revisión administrativa';
+    const longTitle = 'Perfil laboral suspendido temporalmente por revisión administrativa';
     const longDescription = 'Tu perfil no está visible y no puede editarse. Cuando el administrador termine la revisión, verás aquí el nuevo estado de tu perfil.';
     const { screenPromise } = setup({
       workerTitle: longTitle,
       workerDescription: longDescription,
-      workerError: 'No se pudo consultar tu perfil profesional. Toca la tarjeta para reintentar.',
+      workerError: 'No se pudo consultar tu perfil laboral. Toca la tarjeta para reintentar.',
     });
     const screen = await screenPromise;
 
@@ -61,6 +61,6 @@ describe('HomeActionBanner', () => {
     const description = screen.getByText(longDescription);
     expect(title.props.numberOfLines).toBeUndefined();
     expect(description.props.numberOfLines).toBeUndefined();
-    expect(screen.getByText('No se pudo consultar tu perfil profesional. Toca la tarjeta para reintentar.')).toBeTruthy();
+    expect(screen.getByText('No se pudo consultar tu perfil laboral. Toca la tarjeta para reintentar.')).toBeTruthy();
   }, 15000);
 });

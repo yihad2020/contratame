@@ -240,17 +240,32 @@ export function AuthProvider({ children }: PropsWithChildren) {
       // IMP-031 / RF-171: decide where the new session is written before it exists.
       await authStorage.setPersistence(options.rememberAccess);
       const { data, error } = await supabase.auth.signInWithPassword({ email: normalizedEmail, password });
-      if (operation !== authOperation.current) return;
       if (error) {
+        if (operation !== authOperation.current) return;
         if (error.code === 'email_not_confirmed') { setPendingEmail(normalizedEmail); setState('verificationRequired'); return; }
         clearLocalAccount('signedOut');
         throw error;
       }
-      await saveDeviceSecurityPreferences({
-        email: normalizedEmail,
-        rememberAccess: options.rememberAccess,
-        biometricEnabled: options.rememberAccess && options.enableBiometrics,
-      });
+      try {
+        // Supabase can emit SIGNED_IN before signInWithPassword resolves. That
+        // event starts its own hydration operation, but it must not prevent us
+        // from committing the remember-access and biometric preferences for
+        // the session that was just created.
+        await saveDeviceSecurityPreferences({
+          email: normalizedEmail,
+          rememberAccess: options.rememberAccess,
+          biometricEnabled: options.rememberAccess && options.enableBiometrics,
+        });
+      } catch {
+        // Do not leave an untracked persistent session when the device could
+        // not store its local security preferences.
+        beginAuthOperation();
+        await authStorage.setPersistence(false).catch(() => undefined);
+        await supabase.auth.signOut({ scope: 'local' }).catch(() => undefined);
+        clearLocalAccount('signedOut');
+        throw new Error('No se pudo guardar el acceso seguro en este dispositivo. Inténtalo de nuevo.');
+      }
+      if (operation !== authOperation.current) return;
       setRememberAccess(options.rememberAccess);
       setRememberedEmail(options.rememberAccess ? normalizedEmail : null);
       setBiometricEnabled(options.rememberAccess && options.enableBiometrics && biometricAvailable);

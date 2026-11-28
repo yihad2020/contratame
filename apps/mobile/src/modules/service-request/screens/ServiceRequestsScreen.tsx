@@ -4,13 +4,15 @@ import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import { AppButton } from '@/components/ui/AppButton';
 import { AppIcon } from '@/components/ui/AppIcon';
-import { CardActionBar, ListCard, MetaRow, ServicePhotoBanner } from '@/components/ui/ListCard';
+import { CardActionBar, ListCard, MetaRow } from '@/components/ui/ListCard';
 import { MarketplaceHeader } from '@/components/ui/MarketplaceHeader';
 import { MarketplaceNav } from '@/components/ui/MarketplaceNav';
 import { Screen } from '@/components/ui/Screen';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { ErrorMessage } from '@/components/ui/Typography';
 import { colors, radii, sizing, spacing, typography } from '@/constants/theme';
+import { UserAvatar } from '@/modules/avatar/components/UserAvatar';
+import { useContextAvatarPaths } from '@/modules/avatar/use-context-avatars';
 import { usePerspective } from '@/modules/perspective/perspective-context';
 import { perspectiveCopy } from '@/modules/perspective/perspective-model';
 import { serviceRequestFailureMessage } from '@/modules/service-request/service-request-errors';
@@ -38,6 +40,7 @@ export function ServiceRequestsScreen() {
   const [failure, setFailure] = useState<string | null>(null);
   const [pageFailure, setPageFailure] = useState<string | null>(null);
   const requestRef = useRef(0);
+  const avatarPaths = useContextAvatarPaths('request', items.map((item) => item.request_id));
 
   const load = useCallback(async (currentPerspective: ServiceRequestPerspective, offset: number, reset: boolean) => {
     const request = ++requestRef.current;
@@ -105,7 +108,7 @@ export function ServiceRequestsScreen() {
         </View>
       ) : null}
       <View style={styles.list}>
-        {items.map((item) => <RequestCard key={item.request_id} item={item} />)}
+        {items.map((item) => <RequestCard avatarPath={avatarPaths[item.request_id]} key={item.request_id} item={item} />)}
       </View>
       {pageFailure ? <View style={styles.feedback}><ErrorMessage>{pageFailure}</ErrorMessage><AppButton label="Reintentar página" variant="secondary" onPress={() => void load(perspective, items.length, false)} /></View> : null}
       {hasMore ? <AppButton label="Cargar más" variant="secondary" loading={loadingPage} onPress={() => void load(perspective, items.length, false)} /> : null}
@@ -114,13 +117,13 @@ export function ServiceRequestsScreen() {
 }
 
 
-function RequestCard({ item }: { item: ServiceRequestListItem }) {
+function RequestCard({ item, avatarPath }: { item: ServiceRequestListItem; avatarPath?: string }) {
   return (
     <ListCard
-      banner={<ServicePhotoBanner />}
       onPress={() => router.push({ pathname: '/(app)/request/[requestId]', params: { requestId: item.request_id } } as never)}
     >
       <View style={styles.cardTop}>
+        <UserAvatar name={item.counterpart_display_name} path={avatarPath} size={44} />
         <View style={styles.cardCopy}>
           <Text style={styles.service}>{item.service_title}</Text>
           <Text style={styles.counterpart}>{item.perspective === 'customer' ? 'Trabajador' : 'Cliente'}: {item.counterpart_display_name}</Text>

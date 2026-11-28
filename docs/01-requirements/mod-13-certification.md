@@ -1,5 +1,9 @@
 # MOD-13 — Requisitos de certificación de trabajadores
 
+> **SUPERADO POR `IMP-025` (2026-11-20):** la verificación del trabajador es gratuita y se deriva de la aprobación administrativa (`approval_status = 'approved'` y cuenta activa). Las RPC de esta certificación pagada quedaron revocadas para clientes, la interfaz fue retirada y `certification_memberships` se conserva temporalmente solo como historial. El contenido siguiente se mantiene sin cambios como registro histórico.
+
+> **SUPERADO POR DECISIÓN DE NEGOCIO:** este archivo conserva la trazabilidad de la implementación histórica de MOD-13, pero ya no define el producto final. La regla vigente establece aprobación/verificación administrativa gratuita y Premium opcional de Bs 50 mensuales en la segunda versión. La implementación descrita aquí deberá retirarse o migrarse antes de producción; véase `ADR-001`.
+
 **Estado:** IMPLEMENTED / AUTOMATED VALIDATION COMPLETE  
 **Trazabilidad:** `RF-122..RF-135`, `RNF-079..RNF-086` → `MOD-13` → `TEST-450..TEST-499` → `IMP-015`
 

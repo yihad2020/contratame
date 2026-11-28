@@ -13,7 +13,7 @@
 ## Decisiones conservadoras
 
 - Objetos inmutables con nombre aleatorio: evita cachés obsoletas y condiciones de carrera; el anterior se borra solo después de que la ruta nueva quedó guardada.
-- La lectura de avatares de clientes se limita a quienes tienen una reseña con nombre visible; el chat sigue mostrando iniciales.
+- La implementación inicial limitó los avatares de clientes a reseñas con nombre. IMP-037 amplía la lectura únicamente a la contraparte autorizada de solicitudes, trabajos y conversaciones existentes; los clientes no se vuelven públicos.
 - La foto del registro nunca se sube sin sesión; si la subida diferida falla, se mantienen las iniciales y se puede agregar desde Mi perfil.
 
 ## Validación

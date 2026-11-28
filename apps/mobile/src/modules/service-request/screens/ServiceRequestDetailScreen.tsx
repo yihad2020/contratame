@@ -9,6 +9,8 @@ import { Screen } from '@/components/ui/Screen';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { ErrorMessage, FeedbackMessage } from '@/components/ui/Typography';
 import { colors, radii, sizing, spacing, typography } from '@/constants/theme';
+import { UserAvatar } from '@/modules/avatar/components/UserAvatar';
+import { useContextAvatarPaths } from '@/modules/avatar/use-context-avatars';
 import { QuotePanel } from '@/modules/quote/components/QuotePanel';
 import { serviceRequestFailureMessage } from '@/modules/service-request/service-request-errors';
 import {
@@ -71,13 +73,15 @@ function UnavailableDetail() {
 
 function ReadyDetail({ detail, onRequestChanged }: { detail: ServiceRequestDetail; onRequestChanged: () => void }) {
   const counterpart = detail.perspective === 'customer' ? detail.worker_display_name : detail.customer_display_name;
+  const avatarPaths = useContextAvatarPaths('request', [detail.request_id]);
   return (
     <>
       <View style={styles.hero}>
         <View style={styles.heroTop}>
+          <UserAvatar name={counterpart} path={avatarPaths[detail.request_id]} size={52} />
           <View style={styles.heroCopy}>
             <Text style={styles.title}>{detail.service_title}</Text>
-            <Text style={styles.counterpart}>{detail.perspective === 'customer' ? 'Profesional' : 'Cliente'}: {counterpart}</Text>
+            <Text style={styles.counterpart}>{detail.perspective === 'customer' ? 'Trabajador' : 'Cliente'}: {counterpart}</Text>
           </View>
           <StatusBadge label={serviceRequestStatusLabels[detail.status]} tone={statusTone(detail.status)} />
         </View>
@@ -96,9 +100,9 @@ function ReadyDetail({ detail, onRequestChanged }: { detail: ServiceRequestDetai
         {detail.perspective === 'customer' || (detail.exact_latitude !== null && detail.exact_longitude !== null) ? (
           <>
             <DetailRow label="Dirección exacta privada" value={detail.address_text ?? 'No indicada'} />
-            <DetailRow label="Coordenadas privadas" value={detail.exact_latitude !== null && detail.exact_longitude !== null
-              ? `${detail.exact_latitude.toFixed(5)}, ${detail.exact_longitude.toFixed(5)}`
-              : 'No disponibles'} />
+            <DetailRow label="Ubicación exacta" value={detail.exact_latitude !== null && detail.exact_longitude !== null
+              ? 'Guardada de forma privada para esta solicitud'
+              : 'No disponible'} />
           </>
         ) : (
           <FeedbackMessage tone="info">Antes de una contratación puedes ver la zona general, pero no la dirección ni las coordenadas exactas.</FeedbackMessage>
@@ -140,9 +144,10 @@ function DetailRow({ label, value }: { label: string; value: string }) {
   return <View style={styles.row}><Text style={styles.label}>{label}</Text><Text style={styles.value}>{value}</Text></View>;
 }
 
-function statusTone(status: ServiceRequestStatus): 'success' | 'warning' | 'danger' {
+function statusTone(status: ServiceRequestStatus): 'success' | 'warning' | 'danger' | 'info' {
   if (status === 'pending') return 'warning';
-  if (status === 'quoted' || status === 'accepted') return 'success';
+  if (status === 'quoted') return 'info';
+  if (status === 'accepted') return 'success';
   return 'danger';
 }
 
@@ -151,12 +156,12 @@ const styles = StyleSheet.create({
   state: { minHeight: 240, gap: spacing.md, justifyContent: 'center', padding: spacing.xl, borderWidth: 1, borderColor: colors.border, borderRadius: radii.xl, backgroundColor: colors.surface },
   title: { color: colors.navy, ...typography.title },
   muted: { color: colors.textSecondary, textAlign: 'center', ...typography.body },
-  hero: { gap: spacing.md, padding: spacing.lg, borderWidth: 1, borderColor: colors.border, borderRadius: radii.xl, backgroundColor: colors.surface },
+  hero: { gap: spacing.md, paddingHorizontal: spacing.xs, paddingBottom: spacing.lg, borderBottomWidth: 1, borderColor: colors.border, backgroundColor: colors.transparent },
   heroTop: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
   heroCopy: { flex: 1, gap: spacing.xs },
   counterpart: { color: colors.primary, ...typography.label },
   timestamp: { color: colors.textSecondary, ...typography.caption },
-  section: { gap: spacing.md, padding: spacing.lg, borderWidth: 1, borderColor: colors.border, borderRadius: radii.xl, backgroundColor: colors.surface },
+  section: { gap: spacing.md, paddingHorizontal: spacing.xs, paddingTop: spacing.md, paddingBottom: spacing.lg, borderTopWidth: 2, borderTopColor: colors.ink, backgroundColor: colors.transparent },
   sectionTitle: { color: colors.navy, ...typography.section },
   row: { minHeight: sizing.touchTarget, gap: spacing.xs, paddingTop: spacing.md, borderTopWidth: 1, borderTopColor: colors.border },
   label: { color: colors.textSecondary, ...typography.caption },

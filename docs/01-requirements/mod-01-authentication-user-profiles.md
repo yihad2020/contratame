@@ -152,8 +152,10 @@ La conveniencia local no debilitará la protección de credenciales. **Aceptaci�
 | RF-155 | La foto se muestra en Inicio, Mi perfil, perfil público del trabajador, tarjetas de Explorar y reseñas con nombre. Nunca en reseñas anónimas. | Alta |
 | RF-156 | Sin foto, foto no disponible o URL firmada denegada → iniciales sobre el color de marca. | Media |
 | RF-157 | Las fotos de otras personas solo se leen mediante URL firmadas de una hora. | Media |
+| RF-158 | La foto acompaña el nombre en búsquedas, perfiles, solicitudes, trabajos contratados, chat, favoritos, reseñas con nombre y reportes propios. Dentro de una conversación, cada mensaje de usuario muestra la foto o iniciales de su remitente; los mensajes del sistema no simulan una identidad. En contextos privados solo se devuelve la foto de la contraparte al participante autorizado; sin foto o sin acceso se muestran iniciales. | Alta |
 | RNF-091 | Bucket privado con RLS de Storage: subir solo en la carpeta propia y con ruta válida; sin UPDATE (objetos inmutables); borrar solo objetos propios que no sean el avatar vigente; leer solo el propio, como admin, el avatar vigente de un trabajador públicamente elegible o el de un cliente con una reseña con nombre en un perfil público. | Alta |
 | RNF-092 | Ninguna clave de servicio en el móvil; ninguna URL guardada en la base de datos; ningún avatar_path en reseñas anónimas (PostgreSQL y normalización móvil). | Alta |
+| RNF-093 | Un cliente no se vuelve público por participar en un servicio. Su avatar solo puede firmarse para sí mismo, un administrador, una reseña pública con nombre o la contraparte de una solicitud existente. Las proyecciones contextuales no exponen el identificador del perfil ni datos de contacto. | Alta |
 
 ## Ampliación IMP-031 — Auditoría de acceso recordado y biometría (2026-11-21)
 
@@ -182,3 +184,12 @@ La conveniencia local no debilitará la protección de credenciales. **Aceptaci�
 | RF-184 | La aceptación se registra en el servidor (`legal_acceptances`) con la versión de cada documento y la hora del servidor, desde los metadatos del alta; `accept_current_legal_documents` permite aceptar versiones nuevas desde la app. | Alta |
 | RNF-099 | Las aceptaciones son inmutables, sin acceso directo a tablas, con RPC `SECURITY DEFINER`, `search_path = ''`, `auth.uid()` y cuenta activa; solo se registran versiones conocidas en `legal_document_versions`. | Alta |
 | RNF-100 | El alta nunca se bloquea por metadatos de aceptación ausentes o inválidos (clientes antiguos); simplemente no se registra aceptación. | Media |
+
+## Ampliación IMP-045 — Persistencia atómica del acceso recordado (2026-11-24)
+
+| ID | Requisito | Prioridad |
+| --- | --- | --- |
+| RF-185 | Después de un inicio de sesión correcto, la aplicación debe guardar las preferencias de «Recordar acceso» y biometría antes de dar por terminado el flujo, incluso si Supabase emite `SIGNED_IN` antes de resolver la solicitud de acceso. | Alta |
+| RNF-101 | Si no se pueden guardar de forma segura las preferencias locales, la aplicación debe cerrar la sesión local y comunicar el error; nunca debe conservar una sesión con un estado de protección distinto al elegido por el usuario. La contraseña no se almacena. | Alta |
+
+**Aceptación:** iniciar sesión con «Recordar acceso» y huella guarda el correo, las banderas y la sesión cifrada aunque el evento `SIGNED_IN` se adelante; al reabrir, la sesión queda detrás del bloqueo biométrico; una falla de SecureStore revierte la sesión local en lugar de continuar parcialmente.

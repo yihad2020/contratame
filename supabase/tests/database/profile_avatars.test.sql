@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(29);
+select plan(30);
 
 select is((select public from storage.buckets where id = 'avatars'), false, 'avatars bucket is private');
 select is((select file_size_limit from storage.buckets where id = 'avatars'), 2097152::bigint, 'avatars bucket limits objects to 2 MB');
@@ -97,7 +97,14 @@ select throws_ok($sql$insert into storage.objects (bucket_id, name) values ('ava
   '42501', null, 'cannot upload into another user folder');
 select lives_ok($sql$insert into storage.objects (bucket_id, name) values ('avatars', 'e9000000-0000-4000-8000-000000000010/a1000000-0000-4000-8000-0000000000bb.jpg')$sql$,
   'can upload into the own folder');
-delete from storage.objects where bucket_id = 'avatars' and name = 'e9000000-0000-4000-8000-000000000010/a1000000-0000-4000-8000-000000000002.jpg';
+select throws_ok(
+  $sql$delete from storage.objects
+    where bucket_id = 'avatars'
+      and name = 'e9000000-0000-4000-8000-000000000010/a1000000-0000-4000-8000-000000000002.jpg'$sql$,
+  '42501',
+  'Direct deletion from storage tables is not allowed. Use the Storage API instead.',
+  'raw SQL cannot bypass the Storage API deletion guard'
+);
 select is((select count(*)::integer from storage.objects
   where bucket_id = 'avatars' and name = 'e9000000-0000-4000-8000-000000000010/a1000000-0000-4000-8000-000000000002.jpg'),
   1, 'the current avatar cannot be deleted directly');

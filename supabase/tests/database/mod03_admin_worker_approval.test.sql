@@ -15,8 +15,8 @@ select ok(has_function_privilege('authenticated', 'public.approve_worker_submiss
 select ok(has_function_privilege('authenticated', 'public.reject_worker_submission(uuid,text)', 'EXECUTE'), 'authenticated may invoke controlled reject RPC');
 select ok(not has_function_privilege('anon', 'public.approve_worker_submission(uuid)', 'EXECUTE'), 'anonymous cannot invoke approve RPC');
 select ok(not has_table_privilege('authenticated', 'public.audit_logs', 'SELECT,INSERT,UPDATE,DELETE'), 'clients have no direct audit-log privileges');
-select ok(exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'profiles' and policyname = 'profiles_select_admin'), 'admins have an explicit profile-read policy');
-select ok(exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'worker_approval_requests' and policyname = 'worker_approval_requests_select_owner_or_admin'), 'approval requests retain explicit owner/admin read policy');
+select ok(to_regprocedure('public.get_admin_worker_identities(uuid[])') is not null, 'admins use a minimal worker-identity RPC instead of broad profile reads');
+select ok(exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'worker_approval_requests' and policyname = 'worker_approval_requests_select_admin'), 'approval requests retain explicit admin read policy');
 select ok(exists (select 1 from pg_policies where schemaname = 'storage' and tablename = 'objects' and policyname = 'worker_portfolio_objects_select_owner_or_admin'), 'private portfolio retains owner/admin read policy');
 
 -- Real MOD-01 provisioning for two admins, one normal user and two workers.
@@ -88,7 +88,7 @@ select throws_ok($sql$select public.reject_worker_submission('35000000-0000-4000
 select set_config('request.jwt.claim.sub', '30000000-0000-4000-8000-000000000001', true);
 select is(public.get_my_admin_access(), true, 'active confirmed admin is authorized');
 select is((select count(*)::integer from public.worker_approval_requests where status = 'pending'), 2, 'admin can list pending requests');
-select is((select count(*)::integer from public.profiles), 3, 'admin sees own profile plus workers with approval history, not unrelated accounts');
+select is((select count(*)::integer from public.profiles), 1, 'admin direct profile access is limited to the own row');
 select is((select profile_snapshot -> 'professional_profile' ->> 'bio' from public.worker_approval_requests where id = '35000000-0000-4000-8000-000000000001'), 'Snapshot eléctrico', 'admin reads the immutable submitted snapshot');
 select is((select count(*)::integer from public.worker_locations), 2, 'admin can read private locations for review');
 select is((select count(*)::integer from storage.objects where bucket_id = 'worker-portfolio'), 1, 'admin can read the submitted private portfolio object');
@@ -134,12 +134,14 @@ select set_config('request.jwt.claim.sub', '30000000-0000-4000-8000-000000000005
 select lives_ok($sql$update public.worker_profiles set bio = 'Realizo trabajos profesionales de plomería con descripción corregida y responsable.' where id = '31000000-0000-4000-8000-000000000002'$sql$, 'rejected worker becomes editable under MOD-02 rules');
 select lives_ok('select public.submit_worker_profile_for_approval()', 'rejected worker can resubmit the same worker profile');
 select is((select approval_status from public.worker_profiles where id = '31000000-0000-4000-8000-000000000002'), 'pending_approval', 'resubmission returns same worker to pending approval');
+reset role;
 select is((select count(*)::integer from public.worker_approval_requests where worker_id = '31000000-0000-4000-8000-000000000002'), 2, 'resubmission appends a new request');
 select is((select count(*)::integer from public.worker_approval_requests where worker_id = '31000000-0000-4000-8000-000000000002' and status = 'pending'), 1, 'resubmission leaves exactly one current pending request');
 select is((select status from public.worker_approval_requests where id = '35000000-0000-4000-8000-000000000002'), 'rejected', 'old rejected request remains historical');
 select is((select profile_snapshot from public.worker_approval_requests where id = '35000000-0000-4000-8000-000000000002'), current_setting('test.snapshot_b')::jsonb, 'old rejected snapshot remains immutable');
 
 -- Old history is stale; the new pending request is the only actionable submission.
+set local role authenticated;
 select set_config('request.jwt.claim.sub', '30000000-0000-4000-8000-000000000001', true);
 select throws_ok($sql$select public.approve_worker_submission('35000000-0000-4000-8000-000000000002')$sql$, '55000', 'approval request was already reviewed', 'stale historical request cannot affect current worker state');
 select lives_ok($sql$select public.approve_worker_submission((select id from public.worker_approval_requests where worker_id = '31000000-0000-4000-8000-000000000002' and status = 'pending'))$sql$, 'admin can approve the new current submission');

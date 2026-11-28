@@ -37,3 +37,16 @@
 - `IMP-033-sign-in-welcome-bear.md` — Inicio de sesión sin la cápsula del logotipo: el oso saludando dice «¡Bienvenido de nuevo!» con la tipografía y los colores del logotipo, y sin la línea negra sobre el formulario.
 - `IMP-034-chat-requests-cards.md` — Tarjetas de Chat y Solicitudes según el diseño de referencia y superficie de tarjeta compartida en contrataciones, favoritos, notificaciones y reportes.
 - `IMP-035-biometric-remember-audit.md` — Auditoría de huella digital y «Recordar acceso»: flujo completo revisado sin errores de código y pruebas nuevas del inicio de sesión.
+- `IMP-036-app-icon-safe-area.md` — Ícono móvil con fondo blanco y oso centrado dentro de la zona segura de las máscaras de Android.
+- `IMP-037-context-profile-avatars.md` — Foto o iniciales junto al nombre en búsquedas y contextos compartidos, con lectura privada limitada a participantes autorizados.
+- `IMP-038-marketplace-filter-modal.md` — Filtros de Explorar en modal responsive y carrusel limitado a las cinco categorías con banner aprobado.
+- `IMP-039-floating-help-launcher.md` — Acceso flotante transparente y compacto de la mascota al Centro de ayuda, separado de las cinco pestañas inferiores.
+- `IMP-040-marketplace-result-cards.md` — Tarjetas gráficas y responsive de trabajadores en Explorar, sin alterar datos ni contratos del marketplace.
+- `IMP-041-matchmaking-loading-experience.md` — Experiencia de búsqueda con mascota, mensajes breves y criterios aplicados reales mientras la RPC está pendiente.
+- `IMP-042-demo-marketplace-workers.md` — Catálogo visual de 12 trabajadores ficticios con perfiles completos y avatares privados para demostración.
+- `IMP-043-interactive-worker-map.md` — Mapa Google interactivo con puntos públicos aproximados y tarjetas rápidas de trabajadores.
+- `IMP-044-avatar-chat-filter-experience.md` — Identidad visual por mensaje, trabajos sin recursos decorativos y emparejamiento limitado a la confirmación de filtros.
+- `IMP-045-remembered-access-biometric-race.md` — Corrige la carrera entre `SIGNED_IN` y el guardado seguro de «Recordar acceso»/biometría, con reversión segura y prueba de regresión.
+- `IMP-046-account-worker-profile-redesign.md` — Rediseño visual de creación de cuenta, verificación de correo, perfil laboral y estado de revisión, con sistema reutilizable de diálogos y estados. Sin cambios de backend.
+- `IMP-047-worker-location-postgis-normalization.md` — Corrige la falsa sección de ubicación incompleta al normalizar las representaciones GeoJSON, WKT/EWKT y EWKB del punto PostGIS ya guardado.
+- `IMP-048-phase-zero-stabilization-checkpoint.md` — Punto de control integrado: límites de Git limpios, validación completa de mobile/admin y 1.029 pruebas pgTAP aprobadas después de reconstruir las 24 migraciones.

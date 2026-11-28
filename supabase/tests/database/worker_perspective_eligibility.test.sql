@@ -8,8 +8,9 @@ select plan(18);
 select ok(to_regprocedure('public.get_my_worker_mode_eligibility()') is not null, 'eligibility contract exists');
 select ok((select prosecdef from pg_proc where oid = 'public.get_my_worker_mode_eligibility()'::regprocedure), 'eligibility is SECURITY DEFINER');
 select ok(not has_function_privilege('anon', 'public.get_my_worker_mode_eligibility()', 'EXECUTE'), 'anonymous cannot query eligibility');
-select ok(not exists (select 1 from pg_proc p, unnest(p.proargnames) a
-  where p.oid = 'public.get_my_worker_mode_eligibility()'::regprocedure), 'eligibility accepts no client-supplied role or id');
+select is((select pronargs::integer from pg_proc
+  where oid = 'public.get_my_worker_mode_eligibility()'::regprocedure), 0,
+  'eligibility accepts no client-supplied role or id');
 
 insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, raw_user_meta_data)
 select ('e8000000-0000-4000-8000-00000000000' || n)::uuid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
@@ -22,6 +23,7 @@ insert into public.worker_profiles (id, profile_id, bio, years_experience, appro
 select ('e8100000-0000-4000-8000-00000000000' || n)::uuid, ('e8000000-0000-4000-8000-00000000000' || n)::uuid,
   'Trabajador de prueba para comprobar la perspectiva de trabajo en la aplicación.', 3, 'draft'
 from generate_series(2, 6) as n;
+select set_config('request.jwt.claim.sub', 'e8000000-0000-4000-8000-000000000006', true);
 insert into public.worker_services (id, worker_id, category_id, title, description, pricing_type, price_bob, active)
 values ('e8200000-0000-4000-8000-000000000006', 'e8100000-0000-4000-8000-000000000006',
   '00000000-0000-4000-8000-000000000001', 'Plomería', 'Servicio de plomería para prueba de perspectiva.', 'quote', null, true);
@@ -57,6 +59,7 @@ select is((select count(*)::integer from public.list_my_service_requests('worker
 select is((select count(*)::integer from public.list_my_service_requests('customer', 0, 12)), 0, 'approved worker in customer perspective sees no received requests');
 
 reset role;
+select set_config('request.jwt.claim.sub', '', true);
 update public.worker_profiles set approval_status = 'suspended' where id = 'e8100000-0000-4000-8000-000000000006';
 set local role authenticated;
 select set_config('request.jwt.claim.sub', 'e8000000-0000-4000-8000-000000000006', true);
@@ -65,6 +68,7 @@ select is((select count(*)::integer from public.list_my_service_requests('worker
 select is((select count(*)::integer from public.list_my_bookings('worker', 0, 12)), 0, 'suspended worker no longer lists worker bookings');
 
 reset role;
+select set_config('request.jwt.claim.sub', '', true);
 update public.profiles set account_status = 'suspended' where id = 'e8000000-0000-4000-8000-000000000002';
 set local role authenticated;
 select set_config('request.jwt.claim.sub', 'e8000000-0000-4000-8000-000000000002', true);

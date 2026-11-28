@@ -146,6 +146,8 @@ Reglas:
 
 # 4. Certificación
 
+> **Modelo legado:** esta sección conserva el diseño histórico implementado, pero fue superada por `ADR-001`. La verificación profesional vigente es gratuita; Premium costará Bs 50 mensuales y pertenece a la versión 2. Estas entidades no deben interpretarse como el modelo comercial final.
+
 La aprobación administrativa y la certificación son procesos diferentes.
 
 La certificación:
@@ -154,7 +156,8 @@ La certificación:
 - Tiene un precio inicial planteado de Bs 50.
 - Solo puede activarse para un trabajador administrativamente aprobado.
 - No sustituye la aprobación.
-- Su duración y renovación todavía no están definidas.
+- Su vigencia es de 12 meses calendario desde la aprobación administrativa.
+- El flujo futuro de renovación después del vencimiento todavía no está definido.
 
 La entidad principal es:
 
@@ -936,10 +939,10 @@ Se derivarán de:
 
 Continúan pendientes:
 
-1. Duración exacta de la certificación.
-2. Renovación.
-3. Criterios adicionales del badge.
-4. Proveedor de pagos.
+1. Beneficios exactos de Premium.
+2. Renovación, cancelación y período de gracia de Premium.
+3. Migración o retiro de la certificación pagada histórica.
+4. Proveedor de facturación Premium para la versión 2.
 5. Estrategia exacta para generar `public_location`.
 6. Radio mínimo y máximo permitido.
 7. Requisitos completos para enviar perfil a aprobación.

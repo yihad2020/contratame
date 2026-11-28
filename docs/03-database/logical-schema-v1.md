@@ -291,6 +291,8 @@ Regla crítica:
 
 La búsqueda pública deberá realizarse mediante función/RPC controlada basada en PostGIS.
 
+Desde `IMP-043`, `public_location` se deriva exclusivamente en PostgreSQL como el centro de una celda aproximada de 0,02 grados (cerca de 2 km). `get_marketplace_worker_map_points(uuid[])` expone únicamente esa aproximación para trabajadores públicamente elegibles y nunca devuelve `private_location`.
+
 ---
 
 # 7. service_categories
@@ -544,6 +546,10 @@ Reglas:
 ---
 
 # 12. certification_memberships
+
+> **Actualización `IMP-025`:** la tabla queda congelada como legado. La migración `20261120010000_free_worker_verification.sql` revoca el acceso de clientes a sus RPC, agrega el trigger `certification_memberships_block_new_rows` que impide nuevas filas y conserva temporalmente las existentes. La verificación del trabajador ya no depende de esta tabla: se deriva de `worker_profiles.approval_status = 'approved'` y `profiles.account_status = 'active'` mediante `public.get_public_worker_verifications(uuid[])`.
+
+> **Tabla legada:** representa una implementación anterior, superada por `ADR-001`. No define la verificación gratuita ni la futura suscripción Premium y deberá migrarse o retirarse antes de producción.
 
 ```text
 certification_memberships
@@ -1246,6 +1252,8 @@ is_certified
 
 `is_certified` es derivado, no almacenado.
 
+Desde `IMP-025`, el indicador público vigente es `is_verified`, derivado de la aprobación administrativa con cuenta activa; no se almacena ni depende de membresías.
+
 ---
 
 # 28. Relaciones resumidas
@@ -1487,22 +1495,21 @@ Todavía no deben crearse.
 
 Permanecen pendientes y deberán resolverse antes de implementar sus módulos:
 
-1. Duración de certificación.
-2. Renovación.
-3. Requisitos exactos del badge certificado.
-4. Proveedor de pagos.
-5. Estrategia exacta de `public_location`.
-6. Radio mínimo/máximo.
-7. Campos obligatorios para enviar a aprobación.
-8. Estructura definitiva de `profile_snapshot`.
-9. Política de cancelaciones.
-10. Disputas.
-11. No-show.
-12. Eliminación/anominización de cuentas.
-13. Retención de mensajes.
-14. Retención de audit logs.
-15. Proveedor de push.
-16. Moderación final de reviews.
+1. Beneficios exactos de Premium.
+2. Migración o retiro seguro de `certification_memberships`.
+3. Proveedor y conciliación de facturación Premium en la versión 2.
+4. Estrategia exacta de `public_location`.
+5. Radio mínimo/máximo.
+6. Campos obligatorios para enviar a aprobación.
+7. Estructura definitiva de `profile_snapshot`.
+8. Política de cancelaciones.
+9. Disputas.
+10. No-show.
+11. Eliminación/anominización de cuentas.
+12. Retención de mensajes.
+13. Retención de audit logs.
+14. Proveedor de push.
+15. Moderación final de reviews.
 
 ---
 

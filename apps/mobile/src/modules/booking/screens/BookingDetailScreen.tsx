@@ -10,6 +10,8 @@ import { Screen } from '@/components/ui/Screen';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { ErrorMessage, FeedbackMessage } from '@/components/ui/Typography';
 import { colors, radii, spacing, typography } from '@/constants/theme';
+import { UserAvatar } from '@/modules/avatar/components/UserAvatar';
+import { useContextAvatarPaths } from '@/modules/avatar/use-context-avatars';
 import { bookingFailureMessage } from '@/modules/booking/booking-errors';
 import {
   availableBookingAction,
@@ -90,10 +92,12 @@ function ReadyBooking({ detail, review, onChanged }: { detail: BookingDetail; re
   const counterpart = detail.perspective === 'customer'
     ? detail.worker_display_name
     : detail.customer_display_name;
+  const avatarPaths = useContextAvatarPaths('booking', [detail.booking_id]);
   return (
     <>
       <View style={styles.hero}>
         <View style={styles.headingRow}>
+          <UserAvatar name={counterpart} path={avatarPaths[detail.booking_id]} size={52} />
           <View style={styles.headingCopy}>
             <Text style={styles.title}>{detail.service_title}</Text>
             <Text style={styles.counterpart}>

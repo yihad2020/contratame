@@ -9,52 +9,142 @@ import { WORKER_VERIFIED_LABEL } from '@/modules/verification/verification-model
 
 export function MarketplaceResultCard({ result, onOpen, avatarPath = null }: { result: MarketplaceResult; onOpen: () => void; avatarPath?: string | null }) {
   const distance = formatMarketplaceDistance(result.distance_m);
+  const location = `${distance ? `${distance} · ` : ''}${result.public_area_label}, ${result.city}`;
+  const experience = result.years_experience === null
+    ? 'Experiencia no indicada'
+    : `${result.years_experience} años de experiencia`;
+  const price = formatMarketplacePrice(result.pricing_type, result.price_bob);
+
   return (
-    <Pressable accessibilityRole="button" onPress={onOpen} style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
-      <View style={styles.topRow}>
-        <UserAvatar name={result.display_name} path={avatarPath} size={50} />
+    <Pressable
+      accessibilityLabel={`Ver perfil de ${result.display_name}`}
+      accessibilityRole="button"
+      onPress={onOpen}
+      style={({ pressed }) => [styles.card, pressed && styles.pressed]}
+      testID={`marketplace-result-${result.worker_id}`}
+    >
+      <View pointerEvents="none" style={styles.cornerAccent} />
+      <View style={styles.header}>
+        <View style={styles.avatarRing}>
+          <UserAvatar name={result.display_name} path={avatarPath} size={68} />
+        </View>
         <View style={styles.identity}>
-          <View style={styles.nameRow}>
-            <Text style={styles.name}>{result.display_name}</Text>
-            {result.is_verified ? <View style={styles.verified}><AppIcon name="certification" color={colors.success} size={14} /><Text style={styles.verifiedText}>{WORKER_VERIFIED_LABEL}</Text></View> : null}
+          <Text numberOfLines={1} style={styles.name}>{result.display_name}</Text>
+          {result.is_verified ? (
+            <View style={styles.verified}>
+              <AppIcon name="certification" color={colors.success} size={16} />
+              <Text style={styles.verifiedText}>{WORKER_VERIFIED_LABEL}</Text>
+            </View>
+          ) : null}
+          <View style={styles.categoryChip}>
+            <AppIcon name="tools" color={colors.primary} size={sizing.iconSm} />
+            <Text numberOfLines={2} style={styles.category}>{result.category_name} · {result.service_title}</Text>
           </View>
-          <Text style={styles.category}>{result.category_name} · {result.service_title}</Text>
           <View style={styles.locationRow}>
             <AppIcon name="location" color={colors.textSecondary} size={sizing.iconSm} />
-            <Text style={styles.location} numberOfLines={1}>
-              {distance ? `${distance} · ` : ''}{result.public_area_label}, {result.city}
-            </Text>
+            <Text style={styles.location} numberOfLines={1}>{location}</Text>
           </View>
-        </View>
-        <View style={styles.priceColumn}>
-          <Text style={styles.priceHint}>precio</Text>
-          <Text style={styles.price}>{formatMarketplacePrice(result.pricing_type, result.price_bob)}</Text>
-          <AppIcon name="chevronRight" color={colors.textSecondary} size={sizing.iconSm} />
         </View>
       </View>
       {result.service_description ? <Text numberOfLines={2} style={styles.description}>{result.service_description}</Text> : null}
-      <Text style={styles.experience}>
-        {result.years_experience === null ? 'Experiencia no indicada' : `${result.years_experience} años de experiencia`}
-      </Text>
+      <View style={styles.factsRow}>
+        <View style={styles.experienceChip}>
+          <AppIcon name="briefcase" color={colors.success} size={sizing.iconSm} />
+          <Text numberOfLines={2} style={styles.experience}>{experience}</Text>
+        </View>
+        <View style={styles.priceColumn}>
+          <Text style={styles.priceHint}>Precio</Text>
+          <Text numberOfLines={2} style={styles.price}>{price}</Text>
+        </View>
+      </View>
+      <View style={styles.action}>
+        <Text style={styles.actionLabel}>Ver perfil</Text>
+        <AppIcon name="chevronRight" color={colors.white} size={sizing.iconSm} />
+      </View>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { gap: spacing.sm, paddingHorizontal: spacing.xs, paddingVertical: spacing.lg, backgroundColor: colors.transparent, borderBottomWidth: 1, borderColor: colors.border },
-  pressed: { backgroundColor: colors.surfaceMuted },
-  topRow: { flexDirection: 'row', gap: spacing.md, alignItems: 'center' },
-  identity: { flex: 1, gap: spacing.xxs },
-  name: { color: colors.text, ...typography.bodyStrong },
-  nameRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm },
-  verified: { flexDirection: 'row', alignItems: 'center', gap: spacing.xxs, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderRadius: radii.pill, backgroundColor: colors.successSoft },
-  verifiedText: { color: colors.success, ...typography.caption, fontWeight: '700' },
-  category: { color: colors.text, ...typography.caption, fontWeight: '600' },
+  card: {
+    gap: spacing.md,
+    padding: spacing.lg,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radii.xl,
+    overflow: 'hidden',
+    shadowColor: colors.navy,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.08,
+    shadowRadius: 10,
+    elevation: 2,
+  },
+  pressed: { opacity: 0.88, transform: [{ scale: 0.995 }] },
+  cornerAccent: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    width: 88,
+    height: 8,
+    borderBottomLeftRadius: radii.md,
+    backgroundColor: colors.navy,
+  },
+  header: { flexDirection: 'row', gap: spacing.md, alignItems: 'flex-start' },
+  avatarRing: {
+    width: 74,
+    height: 74,
+    padding: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radii.pill,
+    borderWidth: 1,
+    borderColor: colors.primarySoft,
+    backgroundColor: colors.white,
+  },
+  identity: { flex: 1, minWidth: 0, gap: spacing.xs },
+  name: { paddingRight: spacing.xl, color: colors.text, ...typography.section },
+  verified: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  verifiedText: { flexShrink: 1, color: colors.success, ...typography.caption, fontWeight: '700' },
+  categoryChip: {
+    alignSelf: 'flex-start',
+    maxWidth: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    borderRadius: radii.md,
+    backgroundColor: colors.primarySoft,
+  },
+  category: { flexShrink: 1, color: colors.primary, ...typography.caption, fontWeight: '700' },
   locationRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   location: { flex: 1, color: colors.textSecondary, ...typography.caption },
-  description: { color: colors.textSecondary, ...typography.caption },
-  experience: { color: colors.textSecondary, ...typography.caption },
-  priceColumn: { alignItems: 'flex-end', gap: spacing.xxs },
+  description: { color: colors.textSecondary, ...typography.body },
+  factsRow: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: spacing.sm },
+  experienceChip: {
+    flex: 1,
+    minHeight: 36,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    borderRadius: radii.pill,
+    backgroundColor: colors.successSoft,
+  },
+  experience: { flex: 1, color: colors.success, ...typography.caption, fontWeight: '700' },
+  priceColumn: { flex: 1, alignItems: 'flex-end', gap: spacing.xxs },
   priceHint: { color: colors.textSecondary, fontSize: 11, lineHeight: 14 },
-  price: { color: colors.ink, ...typography.label },
+  price: { maxWidth: '100%', color: colors.ink, textAlign: 'right', ...typography.label, fontWeight: '700' },
+  action: {
+    minHeight: sizing.touchTarget,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.xs,
+    borderRadius: radii.md,
+    backgroundColor: colors.primary,
+  },
+  actionLabel: { color: colors.white, ...typography.bodyStrong },
 });

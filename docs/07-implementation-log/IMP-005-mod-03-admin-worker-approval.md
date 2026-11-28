@@ -17,7 +17,7 @@
 - Dashboard mínimo, filtros de solicitudes, detalle basado en snapshot, portafolio firmado, historial, confirmación de aprobación y rechazo con motivo.
 - Migración MOD-03 con RPC de acceso, aprobación y rechazo; locks, revalidación de solicitud actual, transiciones atómicas y grants mínimos.
 - Implementación de `audit_logs` según el modelo lógico congelado, con RLS y sin privilegios directos de cliente.
-- Política admin de lectura de `profiles` para contexto mínimo; se conservan políticas owner/admin de MOD-02 para solicitudes, worker, ubicación y Storage.
+- La implementación inicial usó política admin de `profiles` y owner/admin para solicitudes; `IMP-016` sustituyó esas lecturas amplias por RPC de identidad mínima, solicitud cruda admin-only y RPC owner del motivo de rechazo, sin cambiar el flujo MOD-03.
 - Integración móvil mínima para mostrar el último motivo de rechazo al propietario.
 - Suite pgTAP MOD-03 con 62 aserciones y pruebas unitarias admin del motivo de rechazo.
 

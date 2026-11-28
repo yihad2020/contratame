@@ -1,3 +1,12 @@
+import {
+  authenticateWithBiometrics,
+  authenticateWithBiometricsDetailed,
+  disableBiometricAccess,
+  forgetDeviceAccess,
+  getDeviceSecurityPreferences,
+  saveDeviceSecurityPreferences,
+} from '@/modules/auth/device-security.native';
+
 const mockSecureValues = new Map<string, string>();
 const mockAuthenticate = jest.fn();
 const mockHasHardware = jest.fn();
@@ -30,15 +39,6 @@ jest.mock('expo-local-authentication', () => ({
   getEnrolledLevelAsync: () => mockEnrolledLevel(),
   authenticateAsync: (options: unknown) => mockAuthenticate(options),
 }));
-
-import {
-  authenticateWithBiometrics,
-  authenticateWithBiometricsDetailed,
-  disableBiometricAccess,
-  forgetDeviceAccess,
-  getDeviceSecurityPreferences,
-  saveDeviceSecurityPreferences,
-} from '@/modules/auth/device-security.native';
 
 describe('device security preferences', () => {
   beforeEach(() => {

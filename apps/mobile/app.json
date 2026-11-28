@@ -4,7 +4,7 @@
     "slug": "contratame",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/images/icon.png",
+    "icon": "./assets/images/contratame-app-icon.png",
     "scheme": "contratame",
     "userInterfaceStyle": "light",
     "ios": {
@@ -12,13 +12,15 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/images/android-icon-foreground.png",
-        "backgroundImage": "./assets/images/android-icon-background.png",
-        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+        "backgroundColor": "#FFFFFF",
+        "foregroundImage": "./assets/images/contratame-app-icon-foreground.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.contratamebo.app"
+      "package": "com.contratamebo.app",
+      "permissions": [
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_FINE_LOCATION"
+      ]
     },
     "web": {
       "output": "single",
@@ -36,9 +38,15 @@
       ],
       "expo-secure-store",
       [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Permite a Contrátame! usar la biometría del dispositivo para proteger tu acceso."
+        }
+      ],
+      [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Contrátame! usa tu ubicación solo cuando la solicitas para buscar profesionales o elegir tu base de trabajo. No realiza seguimiento continuo."
+          "locationWhenInUsePermission": "Contrátame! usa tu ubicación solo cuando la solicitas para buscar trabajadores o elegir tu base de trabajo. No realiza seguimiento continuo."
         }
       ],
       [
@@ -48,11 +56,18 @@
           "cameraPermission": false,
           "microphonePermission": false
         }
-      ]
+      ],
+      "@react-native-community/datetimepicker"
     ],
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": false
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "e4efa2af-84ea-4fe2-9f60-65f8410a0f1d"
+      }
     }
   }
 }

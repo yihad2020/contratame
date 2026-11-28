@@ -10,6 +10,9 @@ import { MarketplaceNav } from '@/components/ui/MarketplaceNav';
 import { Screen } from '@/components/ui/Screen';
 import { ErrorMessage, FeedbackMessage } from '@/components/ui/Typography';
 import { colors, radii, sizing, spacing, typography } from '@/constants/theme';
+import { UserAvatar } from '@/modules/avatar/components/UserAvatar';
+import { useContextAvatarPaths } from '@/modules/avatar/use-context-avatars';
+import { useAuth } from '@/modules/auth/auth-context';
 import { formatBookingAmount, formatBookingDateTime, normalizeBookingId } from '@/modules/booking/booking-model';
 import { getMyBooking } from '@/modules/booking/booking-service';
 import type { BookingDetail } from '@/modules/booking/types';
@@ -27,6 +30,8 @@ type State =
 
 export function BookingReviewScreen({ bookingIdParam }: { bookingIdParam: string | string[] | undefined }) {
   const bookingId = normalizeBookingId(bookingIdParam);
+  const { profile } = useAuth();
+  const avatarPaths = useContextAvatarPaths('booking', bookingId ? [bookingId] : []);
   const [state, setState] = useState<State>(bookingId ? { kind: 'loading' } : { kind: 'unavailable' });
   const [rating, setRating] = useState<number | null>(null);
   const [comment, setComment] = useState('');
@@ -83,9 +88,16 @@ export function BookingReviewScreen({ bookingIdParam }: { bookingIdParam: string
       {state.kind === 'ready' ? (
         <>
           <View style={styles.context}>
-            <Text style={styles.title}>{state.booking.service_title}</Text>
-            <Text style={styles.meta}>Trabajador: {state.booking.worker_display_name}</Text>
-            <Text style={styles.meta}>{formatBookingAmount(state.booking.agreed_price_bob)} · {formatBookingDateTime(state.booking.completed_at ?? state.booking.scheduled_at)}</Text>
+            <UserAvatar
+              name={state.booking.worker_display_name}
+              path={state.booking.perspective === 'customer' ? avatarPaths[state.booking.booking_id] : profile?.avatar_path}
+              size={52}
+            />
+            <View style={styles.contextCopy}>
+              <Text style={styles.title}>{state.booking.service_title}</Text>
+              <Text style={styles.meta}>Trabajador: {state.booking.worker_display_name}</Text>
+              <Text style={styles.meta}>{formatBookingAmount(state.booking.agreed_price_bob)} · {formatBookingDateTime(state.booking.completed_at ?? state.booking.scheduled_at)}</Text>
+            </View>
           </View>
           {state.review ? (
             <View style={styles.section}>
@@ -162,7 +174,8 @@ function RatingPicker({ value, onChange }: { value: number | null; onChange: (ra
 
 const styles = StyleSheet.create({
   screen: { gap: spacing.lg, paddingTop: spacing.xl },
-  context: { gap: spacing.xs, paddingHorizontal: spacing.xs, paddingVertical: spacing.lg, borderBottomWidth: 1, borderColor: colors.border, backgroundColor: colors.transparent },
+  context: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.xs, paddingVertical: spacing.lg, borderBottomWidth: 1, borderColor: colors.border, backgroundColor: colors.transparent },
+  contextCopy: { flex: 1, gap: spacing.xs },
   title: { color: colors.navy, ...typography.title },
   meta: { color: colors.textSecondary, ...typography.body },
   section: { gap: spacing.md, paddingHorizontal: spacing.xs, paddingTop: spacing.md, paddingBottom: spacing.lg, borderTopWidth: 2, borderTopColor: colors.ink, backgroundColor: colors.transparent },

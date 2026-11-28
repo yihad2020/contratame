@@ -1,4 +1,4 @@
-import { forgetSignedAvatar, getAvatarSignedUrl, removeMyAvatar, uploadAvatar } from '@/modules/avatar/avatar-service';
+import { forgetSignedAvatar, getAvatarSignedUrl, getContextAvatarPaths, removeMyAvatar, uploadAvatar } from '@/modules/avatar/avatar-service';
 
 const mockUpload = jest.fn();
 const mockRemove = jest.fn();
@@ -71,5 +71,19 @@ describe('avatar service (RF-152..RF-153)', () => {
     await expect(getAvatarSignedUrl('https://example.invalid/a.jpg')).resolves.toBeNull();
     mockSign.mockResolvedValue({ data: null, error: new Error('denied') });
     await expect(getAvatarSignedUrl(`${OWNER}/a1000000-0000-4000-8000-000000000009.jpg`)).resolves.toBeNull();
+  });
+
+  test('loads only valid avatar paths for authorized contexts', async () => {
+    mockRpc.mockResolvedValue({ data: [
+      { context_id: 'a1000000-0000-4000-8000-000000000010', avatar_path: OLD },
+      { context_id: 'a1000000-0000-4000-8000-000000000011', avatar_path: 'invalid' },
+    ], error: null });
+    await expect(getContextAvatarPaths('conversation', ['a1000000-0000-4000-8000-000000000010'])).resolves.toEqual({
+      'a1000000-0000-4000-8000-000000000010': OLD,
+    });
+    expect(mockRpc).toHaveBeenCalledWith('get_context_avatar_paths', {
+      p_context_type: 'conversation',
+      p_context_ids: ['a1000000-0000-4000-8000-000000000010'],
+    });
   });
 });

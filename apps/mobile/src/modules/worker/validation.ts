@@ -136,7 +136,7 @@ export function getCompletionSections(draft: WorkerDraft): CompletionSection[] {
     && /^\d{2}:(00|30)(?::00(?:\.0+)?)?$/.test(range.start_time)
     && /^\d{2}:(00|30)(?::00(?:\.0+)?)?$/.test(range.end_time));
   return [
-    { key: 'profile', title: 'Perfil profesional', step: 1, complete: professional.ok, detail: professional.ok ? 'Biografía y experiencia completas.' : 'Completa una biografía de 40–600 caracteres y tus años de experiencia.' },
+    { key: 'profile', title: 'Perfil laboral', step: 1, complete: professional.ok, detail: professional.ok ? 'Biografía y experiencia completas.' : 'Completa una biografía de 40–600 caracteres y tus años de experiencia.' },
     { key: 'services', title: 'Servicios y precios', step: 2, complete: validServices, detail: validServices ? `${activeServices.length} servicio${activeServices.length === 1 ? '' : 's'} activo${activeServices.length === 1 ? '' : 's'}.` : 'Agrega o corrige un servicio activo con categoría vigente, descripción y precio o cotización.' },
     { key: 'location', title: 'Zona de trabajo', step: 3, complete: validLocation, detail: validLocation ? `${draft.location?.public_area_label}, radio de ${(draft.location?.service_radius_m ?? 0) / 1000} km.` : 'Selecciona una base, completa la zona y define un radio entre 1 y 50 km.' },
     { key: 'availability', title: 'Disponibilidad', step: 4, complete: validAvailability, detail: validAvailability ? `${activeAvailability.length} rango${activeAvailability.length === 1 ? '' : 's'} semanal${activeAvailability.length === 1 ? '' : 'es'}.` : 'Agrega o corrige un rango semanal válido, sin superposiciones.' },
@@ -150,11 +150,11 @@ export function canSubmitWorkerDraft(draft: WorkerDraft) {
 
 export function getWorkerCardCopy(status: WorkerDraft['worker']['approval_status'] | null) {
   switch (status) {
-    case 'draft': return { title: 'Continuar mi perfil profesional', description: 'Retoma tu información y prepárala para revisión.' };
-    case 'pending_approval': return { title: 'Perfil profesional', description: 'En revisión' };
-    case 'approved': return { title: 'Mi perfil profesional', description: 'Tu perfil profesional está aprobado.' };
+    case 'draft': return { title: 'Continuar mi perfil laboral', description: 'Retoma tu información y prepárala para revisión.' };
+    case 'pending_approval': return { title: 'Perfil laboral', description: 'En revisión' };
+    case 'approved': return { title: 'Mi perfil laboral', description: 'Tu perfil laboral está aprobado.' };
     case 'rejected': return { title: 'Corregir mi perfil', description: 'Revisa tu información y vuelve a enviarla.' };
-    case 'suspended': return { title: 'Perfil profesional suspendido', description: 'Tu perfil no está visible y no puede editarse.' };
-    default: return { title: 'Quiero ofrecer mis servicios', description: 'Crea tu perfil profesional.' };
+    case 'suspended': return { title: 'Perfil laboral suspendido', description: 'Tu perfil no está visible y no puede editarse.' };
+    default: return { title: 'Quiero ofrecer mis servicios', description: 'Crea tu perfil laboral.' };
   }
 }

@@ -23,7 +23,15 @@ const PORTFOLIO_COLUMNS = 'id,worker_id,storage_path,title,description,sort_orde
 const PORTFOLIO_BUCKET = 'worker-portfolio';
 
 export async function getOwnWorkerProfile(): Promise<WorkerProfile | null> {
-  const { data, error } = await supabase.from('worker_profiles').select(WORKER_COLUMNS).maybeSingle();
+  const { data: authData, error: authError } = await supabase.auth.getUser();
+  if (authError) throw authError;
+  if (!authData.user?.id) throw new WorkerUserError('Tu sesión ya no está disponible. Vuelve a iniciar sesión.');
+
+  const { data, error } = await supabase
+    .from('worker_profiles')
+    .select(WORKER_COLUMNS)
+    .eq('profile_id', authData.user.id)
+    .maybeSingle();
   if (error) throw error;
   return data as WorkerProfile | null;
 }
@@ -36,7 +44,7 @@ export async function startOrResumeWorkerOnboarding(): Promise<WorkerProfile> {
 
 export async function loadWorkerDraft(worker?: WorkerProfile): Promise<WorkerDraft> {
   const ownWorker = worker ?? await getOwnWorkerProfile();
-  if (!ownWorker) throw new WorkerUserError('Primero inicia tu perfil profesional.');
+  if (!ownWorker) throw new WorkerUserError('Primero inicia tu perfil laboral.');
   const [categoriesResult, servicesResult, locationResult, availabilityResult, portfolioResult] = await Promise.all([
     supabase.from('service_categories').select('id,name,slug,icon_key,active,sort_order').eq('active', true).order('sort_order'),
     supabase.from('worker_services').select(SERVICE_COLUMNS).eq('worker_id', ownWorker.id).order('created_at'),
@@ -47,13 +55,13 @@ export async function loadWorkerDraft(worker?: WorkerProfile): Promise<WorkerDra
   const firstError = [categoriesResult.error, servicesResult.error, locationResult.error, availabilityResult.error, portfolioResult.error].find(Boolean);
   if (firstError) throw firstError;
   const rejectionResult = ownWorker.approval_status === 'rejected'
-    ? await supabase.from('worker_approval_requests').select('rejection_reason').eq('worker_id', ownWorker.id).eq('status', 'rejected').order('submitted_at', { ascending: false }).limit(1).maybeSingle()
+    ? await supabase.rpc('get_my_latest_worker_rejection_reason')
     : { data: null, error: null };
   if (rejectionResult.error) throw rejectionResult.error;
   const portfolio = await addPortfolioPreviewUrls((portfolioResult.data ?? []) as WorkerPortfolioItem[]);
   return {
     worker: ownWorker,
-    latestRejectionReason: rejectionResult.data?.rejection_reason ?? null,
+    latestRejectionReason: rejectionResult.data ?? null,
     categories: (categoriesResult.data ?? []) as ServiceCategory[],
     services: (servicesResult.data ?? []) as WorkerService[],
     location: parseWorkerLocation(locationResult.data as Omit<WorkerLocation, 'latitude' | 'longitude'> | null),
@@ -209,14 +217,58 @@ export async function submitWorkerProfileForApproval() {
   return data as string;
 }
 
+type ParsedPoint = { latitude: number; longitude: number };
+
+function validPoint(longitude: unknown, latitude: unknown): ParsedPoint | null {
+  if (typeof longitude !== 'number' || typeof latitude !== 'number'
+      || !Number.isFinite(longitude) || !Number.isFinite(latitude)
+      || longitude < -180 || longitude > 180 || latitude < -90 || latitude > 90) return null;
+  return { longitude, latitude };
+}
+
+function parseWkbPoint(value: string): ParsedPoint | null {
+  const hex = value.replace(/^\\x/i, '');
+  if (!/^[0-9a-f]+$/i.test(hex) || hex.length % 2 !== 0 || hex.length < 42) return null;
+  const bytes = new Uint8Array(hex.length / 2);
+  for (let index = 0; index < bytes.length; index += 1) bytes[index] = Number.parseInt(hex.slice(index * 2, index * 2 + 2), 16);
+  const littleEndian = bytes[0] === 1;
+  if (!littleEndian && bytes[0] !== 0) return null;
+  const view = new DataView(bytes.buffer);
+  const type = view.getUint32(1, littleEndian);
+  const baseType = type & 0x0fffffff;
+  if (baseType !== 1 || (type & 0x40000000) !== 0) return null;
+  const coordinateOffset = 5 + ((type & 0x20000000) !== 0 ? 4 : 0);
+  if (bytes.length < coordinateOffset + 16) return null;
+  return validPoint(
+    view.getFloat64(coordinateOffset, littleEndian),
+    view.getFloat64(coordinateOffset + 8, littleEndian),
+  );
+}
+
+/** Normalizes the PostgREST representations used for PostGIS points. */
+export function parseWorkerLocationPoint(value: unknown): ParsedPoint | null {
+  if (value && typeof value === 'object') {
+    const coordinates = (value as { coordinates?: unknown }).coordinates;
+    if (Array.isArray(coordinates)) return validPoint(coordinates[0], coordinates[1]);
+  }
+  if (typeof value !== 'string') return null;
+  const clean = value.trim();
+  if (!clean) return null;
+  if (clean.startsWith('{') || clean.startsWith('[')) {
+    try { return parseWorkerLocationPoint(JSON.parse(clean)); } catch { return null; }
+  }
+  const wkt = /^(?:SRID=\d+;)?POINT\s*\(\s*(-?\d+(?:\.\d+)?(?:e[+-]?\d+)?)\s+(-?\d+(?:\.\d+)?(?:e[+-]?\d+)?)\s*\)$/i.exec(clean);
+  if (wkt) return validPoint(Number(wkt[1]), Number(wkt[2]));
+  return parseWkbPoint(clean);
+}
+
 function parseWorkerLocation(row: Omit<WorkerLocation, 'latitude' | 'longitude'> | null): WorkerLocation | null {
   if (!row) return null;
-  const point = row.private_location as { coordinates?: unknown } | null;
-  const coordinates = point && Array.isArray(point.coordinates) ? point.coordinates : null;
+  const point = parseWorkerLocationPoint(row.private_location);
   return {
     ...row,
-    longitude: coordinates && typeof coordinates[0] === 'number' ? coordinates[0] : null,
-    latitude: coordinates && typeof coordinates[1] === 'number' ? coordinates[1] : null,
+    longitude: point?.longitude ?? null,
+    latitude: point?.latitude ?? null,
   };
 }
 

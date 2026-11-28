@@ -176,8 +176,8 @@ reset role;
 select is((select count(*)::integer from public.favorites
   where worker_id = 'c2000000-0000-4000-8000-000000000013'), 0,
   'failed ineligible add leaves no favorite');
-select is((select count(*)::integer from public.notifications), 0,
-  'favorites do not notify the worker');
+select is((select count(*)::integer from public.notifications), 3,
+  'favorites add no notifications beyond the three worker approval decisions');
 
 -- Multiple favorites and cross-user isolation.
 set local role authenticated;

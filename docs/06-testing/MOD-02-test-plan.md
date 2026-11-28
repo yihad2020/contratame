@@ -51,7 +51,7 @@ El SQL transaccional de `supabase/tests/database/mod02_worker_onboarding.test.sq
 
 | Caso | Operación con token de usuario (sin `service_role` en el cliente) | Resultado esperado |
 |---|---|---|
-| A | A consulta `worker_profiles`, `worker_services`, `worker_availability`, `worker_portfolio_items` y `worker_approval_requests` de B por ID. | Cero filas; solo propietario o administrador autorizado ve datos privados. |
+| A | A consulta `worker_profiles`, `worker_services`, `worker_availability`, `worker_portfolio_items` y `worker_approval_requests` de B por ID. | Cero filas; los datos profesionales son owner/admin, la historia cruda de aprobación es admin-only y el owner obtiene solo el motivo propio por RPC. |
 | B | A intenta insertar, actualizar y borrar servicios de B. | Denegado o cero filas; servicio de B intacto. |
 | C | A consulta `worker_locations` de B, incluyendo `private_location`; consultar como `anon` y revisar respuestas de lista. | Cero filas/sin coordenadas exactas ajenas; no existe SELECT público amplio. |
 | D | A intenta `UPDATE worker_profiles.approval_status = 'approved'`. | Sin privilegio; estado no cambia. |
