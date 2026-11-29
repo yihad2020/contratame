@@ -20,5 +20,6 @@
 - Jest: 48 suites y 333 pruebas aprobadas.
 - pgTAP: `context_profile_avatars.test.sql` aprobado con 13 aserciones. Comprueba contrato y privilegios de la RPC, acceso recíproco entre cliente y trabajador, denegación a terceros y `anon`, lectura privada del objeto autorizado, tipo de contexto válido y límite máximo de 50 identificadores.
 - Suite completa de base de datos local: 22 archivos y 1042 pruebas aprobadas después de reproducir las 24 migraciones desde cero.
+- Supabase remoto: migración aplicada el 2026-11-29; historial 24/24 alineado y contrato/permisos confirmados mediante inspección de solo lectura. Véase `IMP-049`.
 - `git diff --check`: sin errores; únicamente avisos de conversión LF/CRLF en dos archivos Markdown.
 - Prueba manual con dos cuentas en Android real: pendiente para la fase final de validación móvil.
