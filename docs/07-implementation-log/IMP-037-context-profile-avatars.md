@@ -18,5 +18,7 @@
 - TypeScript: aprobado (`npx tsc --noEmit`).
 - ESLint: aprobado sin errores; permanece una advertencia preexistente en `device-security.test.ts`.
 - Jest: 48 suites y 333 pruebas aprobadas.
+- pgTAP: `context_profile_avatars.test.sql` aprobado con 13 aserciones. Comprueba contrato y privilegios de la RPC, acceso recíproco entre cliente y trabajador, denegación a terceros y `anon`, lectura privada del objeto autorizado, tipo de contexto válido y límite máximo de 50 identificadores.
+- Suite completa de base de datos local: 22 archivos y 1042 pruebas aprobadas después de reproducir las 24 migraciones desde cero.
 - `git diff --check`: sin errores; únicamente avisos de conversión LF/CRLF en dos archivos Markdown.
-- pgTAP y prueba manual con dos cuentas: pendientes hasta disponer de Supabase local/remoto y dispositivo.
+- Prueba manual con dos cuentas en Android real: pendiente para la fase final de validación móvil.

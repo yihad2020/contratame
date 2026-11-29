@@ -103,7 +103,7 @@ Pruebas manuales pendientes: selector de fotos y recorte en Android real, subida
 | ID | Escenario | Tipo | Estado |
 | --- | --- | --- | --- |
 | TEST-720 | `avatar-service.test.ts`: normaliza únicamente rutas válidas devueltas por `get_context_avatar_paths` | Jest | Pasa |
-| TEST-721 | Participante obtiene avatar de su contraparte; tercero y `anon` son rechazados; reseña anónima permanece sin avatar | pgTAP | Pendiente de ejecutar |
+| TEST-721 | `context_profile_avatars.test.sql`: contrato seguro, permisos, cliente y trabajador obtienen únicamente el avatar de su contraparte; tercero y `anon` son rechazados; lectura privada autorizada, tipo válido y consulta limitada a 50 contextos (13 aserciones) | pgTAP | Pasa |
 | TEST-722 | Chat, solicitudes, trabajos, favoritos y reportes muestran foto o iniciales y conservan navegación | Android manual | Pendiente |
 
 ## Ampliación IMP-031 — Acceso recordado y biometría (TEST-660..TEST-689)
