@@ -83,12 +83,12 @@ Todos los controles disponibles deben pasar; cualquier integración que requiera
 
 | ID | Caso | Tipo | Estado |
 | --- | --- | --- | --- |
-| TEST-580..TEST-585 | Bucket privado, límite 2 MB, MIME permitidos, SECURITY DEFINER, sin acceso anon a RPC/ayudantes, sin política UPDATE | pgTAP | Escrito, NO EJECUTADO |
-| TEST-586..TEST-587 | Fixture: reseña con nombre (A) y anónima (B) | pgTAP | Escrito, NO EJECUTADO |
-| TEST-588..TEST-592 | Ruta de otra carpeta, objeto inexistente y URL rechazados; reemplazo devuelve la ruta anterior | pgTAP | Escrito, NO EJECUTADO |
-| TEST-593..TEST-595 | Subida a carpeta ajena denegada; propia permitida; avatar vigente no borrable | pgTAP | Escrito, NO EJECUTADO |
-| TEST-596..TEST-606 | Lectura por terceros: trabajador público sí, avatar reemplazado no, reseñador con nombre sí, cliente solo anónimo no; `reviewer_avatar_path` null en anónimas; proyección de trabajadores acotada | pgTAP | Escrito, NO EJECUTADO |
-| TEST-607..TEST-608 | `clear_my_avatar` devuelve y borra la ruta | pgTAP | Escrito, NO EJECUTADO |
+| TEST-580..TEST-585 | Bucket privado, límite 2 MB, MIME permitidos, SECURITY DEFINER, sin acceso anon a RPC/ayudantes, sin política UPDATE | pgTAP | Pasa |
+| TEST-586..TEST-587 | Fixture: reseña con nombre (A) y anónima (B) | pgTAP | Pasa |
+| TEST-588..TEST-592 | Ruta de otra carpeta, objeto inexistente y URL rechazados; reemplazo devuelve la ruta anterior | pgTAP | Pasa |
+| TEST-593..TEST-595 | Subida a carpeta ajena denegada; propia permitida; avatar vigente no borrable | pgTAP | Pasa |
+| TEST-596..TEST-606 | Lectura por terceros: trabajador público sí, avatar reemplazado no, reseñador con nombre sí, cliente solo anónimo no; `reviewer_avatar_path` null en anónimas; proyección de trabajadores acotada | pgTAP | Pasa |
+| TEST-607..TEST-608 | `clear_my_avatar` devuelve y borra la ruta | pgTAP | Pasa |
 | TEST-609 | `avatar-model.test.ts`: validación MIME/tamaño/dimensión, recorte, rutas propias, iniciales | Jest | Pasa |
 | TEST-610 | `avatar-service.test.ts`: subida, limpieza del anterior, rollback, no borrar rutas ajenas, tamaño, URL firmadas en caché | Jest | Pasa |
 | TEST-611 | `pending-avatar.test.ts`: solo mismo correo, una vez, caducidad y datos corruptos | Jest | Pasa |
@@ -122,7 +122,7 @@ Pruebas manuales pendientes (NO REALIZADAS): Android real con huella registrada/
 
 | ID | Escenario | Tipo | Estado |
 | --- | --- | --- | --- |
-| TEST-690..TEST-705 | `legal_consent.test.sql`: tablas con RLS y sin acceso directo; RPC no ejecutables por `anon`; `SECURITY DEFINER` + `search_path`; aceptación del alta registrada; alta sin aceptación no bloqueada; versión desconocida no registrada; inmutabilidad; estado aceptado/no aceptado; versión no vigente rechazada; aceptación en la app idempotente; cuenta suspendida rechazada | pgTAP | Escrito, NO EJECUTADO |
+| TEST-690..TEST-705 | `legal_consent.test.sql`: tablas con RLS y sin acceso directo; RPC no ejecutables por `anon`; `SECURITY DEFINER` + `search_path`; aceptación del alta registrada; alta sin aceptación no bloqueada; versión desconocida no registrada; inmutabilidad; estado aceptado/no aceptado; versión no vigente rechazada; aceptación en la app idempotente; cuenta suspendida rechazada | pgTAP | Pasa |
 | TEST-706..TEST-713 | `sign-up-flow.test.ts`: siete pasos, navegación, progreso, validación de acceso y datos personales (negativos), aceptación obligatoria, destino de errores del servidor, sin términos prohibidos | Jest | Pasa |
 | TEST-714..TEST-717 | `SignUpWizard.test.tsx`: bienvenida «cliente» sin rol y enlaces legales; Continuar bloqueado con datos inválidos y valores conservados al volver; aceptación obligatoria, un solo envío con versiones, «Creando» → «Cuenta creada» → verificación; correo ya registrado vuelve a «Datos de acceso» | Jest | Pasa |
 | TEST-718 | `auth-access-lifecycle.test.tsx`: metadatos con aceptación versionada y verificación diferida; correo ya registrado (sin identidades) se informa | Jest | Pasa |

@@ -3,7 +3,7 @@
 - **Módulo:** `MOD-14`
 - **Casos:** `TEST-620..TEST-660`
 - **Implementación:** `IMP-030`
-- **Estado:** Jest y Vitest aprobados; pgTAP escrito (`supabase/tests/database/support_tickets.test.sql`, plan 34) pero NO EJECUTADO; pruebas manuales no realizadas.
+- **Estado:** Jest, Vitest y pgTAP aprobados; `support_tickets.test.sql` pasa sus 34 aserciones dentro de la suite local reproducible. Pruebas manuales Android diferidas para la fase final.
 
 ## Casos
 

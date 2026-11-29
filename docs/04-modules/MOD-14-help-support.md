@@ -1,8 +1,8 @@
 # MOD-14 — Ayuda, soporte y documentos legales
 
-- **Estado:** Implementado; pgTAP escrito pero NO EJECUTADO (sin Supabase CLI ni Docker)
+- **Estado:** Implementado; pgTAP aprobado localmente (34 aserciones) dentro de la suite reproducible de base de datos
 - **Requisitos:** `RF-158..RF-171`, `RNF-093..RNF-096`
-- **Pruebas:** `TEST-620..TEST-659`
+- **Pruebas:** `TEST-620..TEST-660`
 - **Registro:** `IMP-030`
 
 ## 1. Modelo
