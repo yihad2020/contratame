@@ -5,6 +5,7 @@ module.exports = ({ config }) => {
     ...config,
     plugins: [
       ...(config.plugins ?? []),
+      './plugins/withReleaseSigning',
       ...(googleMapsApiKey
         ? [[
             'react-native-maps',

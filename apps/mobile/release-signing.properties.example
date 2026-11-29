@@ -1,0 +1,6 @@
+# After Android prebuild, copy this file to android/release-signing.properties.
+# The destination is ignored by Git. Use an absolute path with forward slashes.
+CONTRATAME_UPLOAD_STORE_FILE=C:/secure/contratame-upload.jks
+CONTRATAME_UPLOAD_STORE_PASSWORD=replace-locally
+CONTRATAME_UPLOAD_KEY_ALIAS=contratame-upload
+CONTRATAME_UPLOAD_KEY_PASSWORD=replace-locally
