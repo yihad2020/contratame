@@ -52,3 +52,4 @@
 - `IMP-048-phase-zero-stabilization-checkpoint.md` — Punto de control integrado: límites de Git limpios, validación completa de mobile/admin y 1.029 pruebas pgTAP aprobadas después de reconstruir las 24 migraciones.
 - `IMP-049-phase-one-remote-schema-alignment.md` — Alinea de forma conservadora las 24 migraciones locales/remotas y despliega únicamente el contrato faltante de avatares contextuales, sin fixtures remotos.
 - `IMP-050-phase-four-release-hardening.md` — Endurece paginación, recuperación, accesibilidad, dependencias y configuración; valida mobile, admin y 1042 pruebas pgTAP sin usar emulador.
+- `IMP-051-local-cross-module-journey.md` — Añade un recorrido local integrado de aprobación, marketplace, solicitud, cotización, booking, reseña y controles negativos; 21 aserciones nuevas y 1.063 pgTAP totales.

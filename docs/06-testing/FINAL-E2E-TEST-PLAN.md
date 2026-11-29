@@ -1,8 +1,8 @@
 # Contrátame! — Plan E2E final
 
 **Alcance:** flujo integrado `MOD-01..MOD-13` bajo congelamiento funcional
-**Implementación:** `IMP-016`
-**Estado:** validación automatizada ejecutada; Android físico pendiente de ejecución manual
+**Implementación:** `IMP-016`, `IMP-051`
+**Estado:** recorrido integrado local automatizado; Android físico pendiente de ejecución manual
 
 ## 1. Objetivo y criterio de salida
 
@@ -72,15 +72,19 @@ Todos los casos siguientes están **PENDIENTES / NO EJECUTADOS** hasta confirmac
 
 ## 5. Evidencia automatizada final
 
-| Control | Resultado 2026-10-26 |
+| Control | Resultado 2026-11-29 |
 |---|---|
-| Reset Supabase local | PASS; aplicó MOD-01..MOD-13 y `20261026010000_final_hardening.sql`. |
-| pgTAP | PASS; 14 archivos / 906 aserciones. |
-| Mobile | PASS: TypeScript, ESLint, 18 suites/180 Jest, Expo Doctor 21/21, dependencias alineadas y export web. |
-| Admin | PASS: TypeScript, ESLint, 3 archivos/10 Vitest y build Next.js de producción. |
-| Esquema/dry-run/diff | PASS: lint sin errores; dry-run listó solo hardening y no desplegó; `git diff --check` PASS. |
+| Reset Supabase local | PASS; 24 migraciones reconstruidas en el cierre de fase 4. |
+| pgTAP completo | PASS; 23 archivos / 1.063 aserciones. |
+| Recorrido transversal | PASS; 21 aserciones enlazan aprobación administrativa, marketplace, solicitud, privacidad de ubicación, cotización, booking, cierre, reseña, reputación y notificaciones. |
+| Autorización negativa transversal | PASS; un cliente no aprueba perfiles, una cuenta ajena no lee el booking ni confirma su cierre y una reseña duplicada se rechaza. |
+| Mobile | PASS: TypeScript, ESLint, 60 suites/401 Jest, Expo Doctor 21/21 y export Android JS sin emulador, conforme a `IMP-050`. |
+| Admin | PASS: TypeScript, ESLint, 4 archivos/13 Vitest y build Next.js de producción, conforme a `IMP-050`. |
+| Esquema y repositorio | PASS: lint de esquemas sin errores y `git diff --check` aprobado en el cierre de fase 4. |
 | Android físico | **NO EJECUTADO / DIFERIDO**. Ningún paso de las secciones 3–4 se marca PASS. |
+
+El recorrido `final_cross_module_journey.test.sql` utiliza identidades `.invalid`, UUID reservados y una transacción revertida al terminar. Solo se ejecuta contra la pila Supabase local; no crea cuentas ni datos en el proyecto remoto. Esta evidencia reduce el riesgo de integración entre módulos, pero no sustituye los casos de interfaz, red, biometría, permisos o ciclo de vida Android de las secciones 3–4.
 
 ## 6. Trazabilidad
 
-Los casos recorren los requisitos aprobados `RF-001..RF-135` y `RNF-001..RNF-086` a través de `MOD-01..MOD-13`. Las correcciones transversales, la migración de hardening y la evidencia se registran en `IMP-016`; no se crean requisitos funcionales ni reglas de negocio nuevas.
+Los casos recorren los requisitos aprobados a través de los módulos vigentes. Las correcciones transversales y la evidencia histórica se registran en `IMP-016`; el recorrido automatizado integrado se registra en `IMP-051`. No se crean requisitos funcionales ni reglas de negocio nuevas.
