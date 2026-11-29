@@ -1,4 +1,5 @@
 import {
+  mergeSupportTicketPages,
   normalizeCategoryParam,
   normalizeRelated,
   normalizeSupportTicket,
@@ -78,6 +79,18 @@ describe('support model (RF-160..RF-163)', () => {
     expect(normalizeSupportTicket({ ...ticket, status: 'deleted' })).toBeNull();
     expect(normalizeSupportTicket({ ...ticket, category: 'billing' })).toBeNull();
     expect(normalizeSupportTicket(null)).toBeNull();
+  });
+
+  test('merges paginated tickets without duplicates and keeps newest first', () => {
+    const first = normalizeSupportTicket(ticket)!;
+    const older = normalizeSupportTicket({
+      ...ticket,
+      ticket_id: 'ea000000-0000-4000-8000-000000000004',
+      created_at: '2026-11-20T10:00:00Z',
+    })!;
+    const refreshed = { ...first, status: 'resolved' as const };
+
+    expect(mergeSupportTicketPages([first], [older, refreshed])).toEqual([refreshed, older]);
   });
 
   test('maps database errors to safe Spanish messages', () => {

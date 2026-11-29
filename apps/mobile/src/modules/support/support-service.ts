@@ -2,6 +2,8 @@ import { supabase } from '@/lib/supabase';
 import { normalizeSupportTicket } from '@/modules/support/support-model';
 import type { SupportCategory, SupportRelatedType, SupportTicket } from '@/modules/support/types';
 
+export const SUPPORT_TICKET_PAGE_SIZE = 20;
+
 function requireTicket(value: unknown): SupportTicket {
   const ticket = normalizeSupportTicket(value);
   if (!ticket) throw new Error('Respuesta de soporte inválida.');
@@ -26,7 +28,7 @@ export async function createSupportTicket(input: {
   return requireTicket(data);
 }
 
-export async function listMySupportTickets(offset = 0, limit = 20): Promise<SupportTicket[]> {
+export async function listMySupportTickets(offset = 0, limit = SUPPORT_TICKET_PAGE_SIZE): Promise<SupportTicket[]> {
   const { data, error } = await supabase.rpc('list_my_support_tickets', { p_offset: offset, p_limit: limit });
   if (error) throw error;
   return (Array.isArray(data) ? data : []).flatMap((row) => {

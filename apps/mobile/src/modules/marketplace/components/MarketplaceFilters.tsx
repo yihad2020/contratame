@@ -48,7 +48,7 @@ export function MarketplaceFilters({ draft, errors, busy, visible, onChange, onA
   return (
     <Modal animationType="fade" onRequestClose={onClose} statusBarTranslucent transparent visible={visible}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[styles.overlay, centered && styles.overlayCentered]}>
-        <Pressable accessibilityLabel="Cerrar filtros" onPress={onClose} style={styles.backdrop} />
+        <Pressable accessibilityLabel="Cerrar filtros" accessibilityRole="button" onPress={onClose} style={styles.backdrop} />
         <View
           accessibilityViewIsModal
           style={[

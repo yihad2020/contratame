@@ -35,7 +35,7 @@ notifications ← support_ticket_updated (related support_ticket)
 ## 3. Móvil
 
 - `src/modules/legal/`: `legal-config.ts` (valores nulos = bloqueantes), `legal-content.ts` (Términos 8 secciones, Privacidad 11), `help-content.ts` (temas y números verificados), pantallas `HelpCenterScreen`, `HelpTopicScreen`, `LegalDocumentScreen`, componente `LegalLinks`.
-- `src/modules/support/`: modelo, servicio y pantallas `SupportTicketFormScreen`, `SupportTicketsScreen`, `SupportTicketDetailScreen`.
+- `src/modules/support/`: modelo, servicio y pantallas `SupportTicketFormScreen`, `SupportTicketsScreen`, `SupportTicketDetailScreen`; «Mis consultas» pagina de 20 en 20, fusiona por identificador y conserva lo ya cargado ante errores de páginas posteriores.
 - Rutas: `app/legal/terms.tsx`, `app/legal/privacy.tsx` (públicas), `app/(app)/help/index.tsx`, `app/(app)/help/[topic].tsx`, `app/(app)/support/index.tsx`, `new.tsx`, `[ticketId].tsx`.
 - Mi perfil: grupo «Ayuda y soporte».
 - Navegación autenticada: ilustración transparente y compacta de la mascota sobre la barra inferior, separada de las cinco pestañas, con acceso directo al Centro de ayuda y espacio inferior reservado para no ocultar contenido.

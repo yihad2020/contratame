@@ -85,7 +85,7 @@ export function MatchmakingLoadingScreen({
   return (
     <Modal animationType="fade" onRequestClose={() => undefined} statusBarTranslucent visible={visible}>
       <SafeAreaView style={styles.safeArea}>
-        <View accessibilityLiveRegion="polite" accessibilityViewIsModal style={styles.screen}>
+        <View accessibilityLabel={messages[messageIndex]} accessibilityLiveRegion="polite" accessibilityRole="progressbar" accessibilityViewIsModal style={styles.screen}>
           <View style={styles.logo}><BrandLogo width={compact ? 152 : 176} /></View>
           <View style={[styles.card, compact && styles.cardCompact]}>
             <Image

@@ -113,6 +113,15 @@ export function normalizeSupportTicket(value: unknown): SupportTicket | null {
   };
 }
 
+export function mergeSupportTicketPages(current: SupportTicket[], incoming: SupportTicket[]) {
+  const byId = new Map(current.map((ticket) => [ticket.ticket_id, ticket]));
+  for (const ticket of incoming) byId.set(ticket.ticket_id, ticket);
+  return [...byId.values()].sort((left, right) => {
+    const byDate = right.created_at.localeCompare(left.created_at);
+    return byDate || right.ticket_id.localeCompare(left.ticket_id);
+  });
+}
+
 export function supportFailureMessage(cause: unknown) {
   const detail = cause && typeof cause === 'object' ? cause as { code?: unknown; message?: unknown } : null;
   const code = typeof detail?.code === 'string' ? detail.code : null;

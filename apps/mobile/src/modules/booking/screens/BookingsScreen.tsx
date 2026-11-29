@@ -86,7 +86,7 @@ export function BookingsScreen() {
         </View>
       ) : null}
       {!loading && !failure ? <Text style={styles.count}>{totalCount} trabajo{totalCount === 1 ? '' : 's'}</Text> : null}
-      {loading && items.length === 0 ? <View style={styles.loading}><ActivityIndicator color={colors.primary} /><Text style={styles.muted}>Cargando trabajos…</Text></View> : null}
+      {loading && items.length === 0 ? <View accessibilityLabel="Cargando trabajos" accessibilityRole="progressbar" style={styles.loading}><ActivityIndicator color={colors.primary} /><Text style={styles.muted}>Cargando trabajos…</Text></View> : null}
       {failure ? <View style={styles.feedback}><ErrorMessage>{failure}</ErrorMessage><AppButton label="Reintentar" onPress={() => void load(perspective, 0, true)} /></View> : null}
       {!loading && !failure && items.length === 0 ? (
         <View style={styles.empty}>
@@ -106,6 +106,7 @@ export function BookingsScreen() {
 function BookingCard({ item, avatarPath }: { item: BookingListItem; avatarPath?: string }) {
   return (
     <Pressable
+      accessibilityLabel={`Ver trabajo ${item.service_title} con ${item.counterpart_display_name}`}
       accessibilityRole="button"
       onPress={() => router.push({ pathname: '/(app)/booking/[bookingId]', params: { bookingId: item.booking_id } } as never)}
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}

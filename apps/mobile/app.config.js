@@ -1,13 +1,10 @@
-const appJson = require('./app.json');
-
-module.exports = () => {
+module.exports = ({ config }) => {
   const googleMapsApiKey = process.env.GOOGLE_MAPS_API_KEY?.trim();
-  const expo = appJson.expo;
 
   return {
-    ...expo,
+    ...config,
     plugins: [
-      ...expo.plugins,
+      ...(config.plugins ?? []),
       ...(googleMapsApiKey
         ? [[
             'react-native-maps',
@@ -16,7 +13,7 @@ module.exports = () => {
         : []),
     ],
     extra: {
-      ...expo.extra,
+      ...config.extra,
       googleMapsConfigured: Boolean(googleMapsApiKey),
     },
   };

@@ -103,6 +103,7 @@ function ConversationCard({ item, avatarPath }: { item: ChatConversationListItem
   return (
     <ListCard
       accent={active}
+      accessibilityLabel={`Abrir conversación con ${item.counterpart_display_name} sobre ${item.service_title}`}
       onPress={() => router.push({ pathname: '/(app)/chat/[conversationId]', params: { conversationId: item.conversation_id } } as never)}
     >
       <View style={styles.cardTop}>

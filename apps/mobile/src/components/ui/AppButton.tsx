@@ -39,6 +39,7 @@ export function AppButton({
 
   return (
     <Pressable
+      accessibilityLabel={loading ? `${label}, en progreso` : label}
       accessibilityRole="button"
       accessibilityState={{ busy: loading, disabled: isDisabled }}
       disabled={isDisabled}

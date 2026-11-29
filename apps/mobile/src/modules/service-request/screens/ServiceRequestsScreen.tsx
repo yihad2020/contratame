@@ -97,7 +97,7 @@ export function ServiceRequestsScreen() {
         onPress={() => router.push('/(app)/bookings' as never)}
       />
       {!loading && !failure ? <Text style={styles.count}>{totalCount} solicitud{totalCount === 1 ? '' : 'es'}</Text> : null}
-      {loading && items.length === 0 ? <View style={styles.loading}><ActivityIndicator color={colors.primary} /><Text style={styles.muted}>Cargando solicitudes…</Text></View> : null}
+      {loading && items.length === 0 ? <View accessibilityLabel="Cargando solicitudes" accessibilityRole="progressbar" style={styles.loading}><ActivityIndicator color={colors.primary} /><Text style={styles.muted}>Cargando solicitudes…</Text></View> : null}
       {failure ? <View style={styles.feedback}><ErrorMessage>{failure}</ErrorMessage><AppButton label="Reintentar" onPress={() => void load(perspective, 0, true)} /></View> : null}
       {!loading && !failure && items.length === 0 ? (
         <View style={styles.empty}>
@@ -120,6 +120,7 @@ export function ServiceRequestsScreen() {
 function RequestCard({ item, avatarPath }: { item: ServiceRequestListItem; avatarPath?: string }) {
   return (
     <ListCard
+      accessibilityLabel={`Ver solicitud ${item.service_title} con ${item.counterpart_display_name}`}
       onPress={() => router.push({ pathname: '/(app)/request/[requestId]', params: { requestId: item.request_id } } as never)}
     >
       <View style={styles.cardTop}>

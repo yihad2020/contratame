@@ -1,7 +1,7 @@
 # MOD-14 — Requisitos de Ayuda, Soporte y Documentos Legales
 
-- **Estado:** IMPLEMENTED / DB VALIDATION NOT RUN
-- **Trazabilidad:** `RF-158..RF-171`, `RNF-093..RNF-096` → `MOD-14` → `TEST-620..TEST-660` → `IMP-030`, `IMP-039`
+- **Estado:** IMPLEMENTED / DB VALIDATION PASSED
+- **Trazabilidad:** `RF-158..RF-171`, `RNF-093..RNF-096` → `MOD-14` → `TEST-620..TEST-661` → `IMP-030`, `IMP-039`, `IMP-050`
 
 ## Alcance aprobado
 
@@ -28,7 +28,7 @@ Opcionalmente se vincula una solicitud, reserva, conversación, perfil laboral o
 No se permite otra consulta abierta de la misma categoría y el mismo contexto (`23505`); máximo 5 consultas nuevas en 24 h (`54000`). **CA:** mensajes amigables en la app.
 
 ### RF-164 — Mis consultas
-El usuario lista sus consultas, ve el detalle con mensajes, responde y cierra. Responder en `waiting_user` o `resolved` vuelve la consulta a `in_review`. **CA:** nadie ve consultas ajenas.
+El usuario lista sus consultas con paginación, ve el detalle con mensajes, responde y cierra. Responder en `waiting_user` o `resolved` vuelve la consulta a `in_review`. **CA:** nadie ve consultas ajenas; cargar una página adicional no duplica consultas ni oculta las ya cargadas si la red falla.
 
 ### RF-165 — Ciclo de vida en PostgreSQL
 `open → in_review | waiting_user | resolved | closed`; `in_review → waiting_user | resolved | closed`; `waiting_user → in_review | resolved | closed`; `resolved → in_review | closed`; `closed` es terminal. Asunto, descripción, categoría y dueño son inmutables. **CA:** un trigger rechaza transiciones inválidas.
