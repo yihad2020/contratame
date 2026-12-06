@@ -9,6 +9,11 @@
 - `diagrama-clases-actual-es.mmd` - Fuente Mermaid del diagrama de clases actual.
 - `diagrama-confianza-soporte-propuesto-es.mmd` - Fuente Mermaid de la ampliación conceptual no implementada.
 - `diagrama-premium-v2-propuesto-es.mmd` - Fuente Mermaid de la suscripción Premium propuesta para la segunda versión.
+- `../02-architecture/backup-and-recovery-plan.md` - Plan operativo de full semanal, incremental diario y bitácora transaccional privada.
+
+## Bitácora de respaldo
+
+La migración `20261205010000_backup_change_journal.sql` crea el esquema privado `backup`, registra cada cambio de las tablas de negocio y sirve como fuente de incrementales. No se expone por Data API ni sustituye WAL/PITR.
 
 ## Versión imprimible
 

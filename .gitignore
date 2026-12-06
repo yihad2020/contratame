@@ -3,6 +3,7 @@
 /.tmp/
 /.tmp_*/
 /tmp/
+/.backups/
 
 # Generated deliverables
 /output/

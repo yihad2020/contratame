@@ -54,3 +54,4 @@
 - `IMP-050-phase-four-release-hardening.md` — Endurece paginación, recuperación, accesibilidad, dependencias y configuración; valida mobile, admin y 1042 pruebas pgTAP sin usar emulador.
 - `IMP-051-local-cross-module-journey.md` — Añade un recorrido local integrado de aprobación, marketplace, solicitud, cotización, booking, reseña y controles negativos; 21 aserciones nuevas y 1.063 pgTAP totales.
 - `IMP-052-release-preflight-and-signing.md` — Retira la firma debug del build release y agrega configuración local segura y un preflight reproducible de publicación.
+- `IMP-053-backup-recovery-plan.md` — Implementa full semanal, incremental diario y bitácora transaccional privada para Supabase Free.

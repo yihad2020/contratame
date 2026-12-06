@@ -201,6 +201,8 @@ La estructura exacta será definida en:
 
 `docs/03-database/`
 
+La continuidad de datos se define en `backup-and-recovery-plan.md`: full semanal, incremental diario y bitácora transaccional privada. En Supabase Free esta solución es lógica y no se presenta como equivalente a PITR/WAL.
+
 ---
 
 ## 8. Geolocalización

@@ -16,6 +16,7 @@ Esta sección contiene los requisitos funcionales (`RF-XXX`), requisitos no func
 - `mod-10-chat.md` — Requisitos de `MOD-10 — Chat / Mensajería en tiempo real`.
 - `mod-11-notifications.md` — Requisitos de `MOD-11 — Notificaciones`.
 - `mod-12-favorites-reports.md` — Requisitos de `MOD-12 — Favoritos, Reportes y Moderación Administrativa`.
+- `continuidad-operativa.md` — Requisitos transversales `RNF-102` a `RNF-104` para respaldos y recuperación.
 
 ## Identificadores asignados
 
@@ -48,3 +49,5 @@ MOD-12 continúa con requisitos funcionales `RF-107` a `RF-121` y no funcionales
 MOD-13 continúa con requisitos funcionales `RF-122` a `RF-135` y no funcionales `RNF-079` a `RNF-086`.
 
 MOD-14 continúa con requisitos funcionales `RF-158` a `RF-170` y no funcionales `RNF-093` a `RNF-096`.
+
+Los requisitos transversales de continuidad operativa continúan con `RNF-102` a `RNF-104`.
