@@ -123,11 +123,35 @@ order by id;
             throw "Supabase query exited with code $LASTEXITCODE. $($queryOutput -join ' ')"
         }
         $queryJson = $queryOutput -join [Environment]::NewLine
-        $queryResult = $queryJson | ConvertFrom-Json
-        if ($null -eq $queryResult.rows) {
-            throw 'Supabase query returned no rows collection.'
+        # Preserve a one-row JSON array as an array; without -NoEnumerate,
+        # PowerShell unwraps it into a single object.
+        $queryResult = $queryJson | ConvertFrom-Json -NoEnumerate
+        $rowsProperty = if ($null -ne $queryResult) {
+            $queryResult.PSObject.Properties['rows']
         }
-        $queryResult | ConvertTo-Json -Depth 20 | Set-Content -LiteralPath $journalPath -Encoding utf8
+        else {
+            $null
+        }
+
+        # Supabase CLI versions have returned both a top-level JSON array and
+        # an object containing `rows`. Normalize both formats so scheduled
+        # backups do not depend on one CLI response envelope.
+        if ($null -ne $rowsProperty) {
+            $journalRows = @($rowsProperty.Value)
+        }
+        elseif ($queryResult -is [System.Array]) {
+            $journalRows = @($queryResult)
+        }
+        elseif ($queryJson.Trim() -eq '[]') {
+            $journalRows = @()
+        }
+        else {
+            throw "Supabase query returned an unsupported JSON structure. Top-level properties: $(@($queryResult.PSObject.Properties.Name) -join ', ')"
+        }
+
+        [ordered]@{ rows = $journalRows } |
+            ConvertTo-Json -Depth 20 |
+            Set-Content -LiteralPath $journalPath -Encoding utf8
         Remove-Item -LiteralPath $queryPath -Force
 
         $files = @(Get-FileDescriptor $journalPath)

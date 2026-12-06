@@ -17,9 +17,11 @@
 - GitHub Actions programa incremental diario y full semanal, cifra antes de publicar el artifact y no versiona secretos.
 - Se documentaron restauración aislada, RPO/RTO, límites de Supabase Free y exclusión de binarios Storage.
 
-## Activación externa pendiente
+## Activación externa
 
-El código no puede inventar ni almacenar credenciales. Para activar el workflow deben configurarse `SUPABASE_ACCESS_TOKEN` y `BACKUP_ENCRYPTION_PASSWORD` como secretos del repositorio. Hasta entonces la automatización está preparada, pero no ejecutándose.
+`SUPABASE_ACCESS_TOKEN` y `BACKUP_ENCRYPTION_PASSWORD` se configuraron como secretos del repositorio y el workflow quedó activo en `main`. Ningún secreto se almacena en el código.
+
+La primera ejecución remota reveló una diferencia entre versiones del CLI: el resultado JSON incremental puede llegar como arreglo de nivel superior o como objeto con `rows`. El exportador ahora normaliza ambos formatos, conserva correctamente arreglos de una sola fila y acepta un arreglo vacío. La corrección se validó con los tres casos antes de repetir la ejecución remota.
 
 ## Validación requerida
 
@@ -33,6 +35,7 @@ El código no puede inventar ni almacenar credenciales. Para activar el workflow
 | Sintaxis PowerShell | Aprobada |
 | Full local + manifiesto/SHA-256 | Generado y validado |
 | Incremental local + manifiesto/SHA-256 | Generado y validado |
+| Parser incremental: arreglo, objeto `rows` y resultado vacío | Generado y validado |
 | Migración remota | Aplicada a `contratame-dev`; 26 triggers y privilegios denegados verificados |
 
-La primera restauración integral en un proyecto aislado permanece pendiente hasta disponer de un artifact remoto cifrado y un proyecto destino. La automatización programada también requiere que el workflow llegue a la rama predeterminada y que se configuren sus dos secretos.
+La primera restauración integral en un proyecto aislado permanece pendiente hasta disponer de un artifact remoto cifrado y un proyecto destino.
