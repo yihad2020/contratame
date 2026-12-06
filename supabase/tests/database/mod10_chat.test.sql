@@ -394,7 +394,7 @@ select ok(
   to_regprocedure('public.create_service_request(uuid,uuid,text,text,double precision,double precision,date,time,numeric,text)') is not null
   and to_regprocedure('public.accept_service_request_quote(uuid,date,time)') is not null
   and to_regprocedure('public.confirm_booking_completion(uuid)') is not null
-  and to_regprocedure('public.create_booking_review(uuid,smallint,text)') is not null,
+  and to_regprocedure('public.create_booking_review(uuid,smallint,text,boolean)') is not null,
   'MOD-06 through MOD-09 core contracts remain available');
 select is((select count(*)::integer from public.conversations
   where service_request_id = 'a4000000-0000-4000-8000-000000000001'),

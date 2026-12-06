@@ -1,3 +1,4 @@
+import { isAvatarPath } from '@/modules/avatar/avatar-model';
 import type { BookingStatus } from '@/modules/booking/types';
 import type { ServiceRequestPerspective } from '@/modules/service-request/types';
 import type {
@@ -37,7 +38,32 @@ export function buildCreateReviewParams(bookingId: string, draft: ReviewDraft) {
     p_booking_id: cleanBookingId,
     p_rating: validation.rating,
     p_comment: validation.comment,
+    p_is_anonymous: draft.identity === 'anonymous',
   };
+}
+
+export const ANONYMOUS_REVIEWER_LABEL = 'Usuario anónimo';
+export const FALLBACK_REVIEWER_LABEL = 'Cliente de Contrátame!';
+
+export const reviewIdentityOptions = [
+  {
+    value: 'named',
+    label: 'Mostrar mi nombre',
+    description: 'Se verá tu nombre y la inicial de tu apellido, por ejemplo «Ana P.».',
+  },
+  {
+    value: 'anonymous',
+    label: 'Publicar como anónimo',
+    description: 'Se verá «Usuario anónimo». La reseña sigue vinculada internamente a la contratación para moderación y prevención de fraude.',
+  },
+] as const;
+
+/** Defense in depth: never display a name for an anonymous review even if one arrives. */
+export function publicReviewerLabel(isAnonymous: boolean, displayName: unknown) {
+  if (isAnonymous) return ANONYMOUS_REVIEWER_LABEL;
+  if (typeof displayName !== 'string') return FALLBACK_REVIEWER_LABEL;
+  const clean = displayName.trim().replace(/\s+/gu, ' ');
+  return clean && clean.length <= 60 ? clean : FALLBACK_REVIEWER_LABEL;
 }
 
 export function canCreateBookingReview(
@@ -62,6 +88,7 @@ export function normalizeBookingReview(value: unknown): BookingReview | null {
   if (typeof row.review_id !== 'string' || typeof row.booking_id !== 'string'
       || typeof row.created_at !== 'string' || rating === null) return null;
   return {
+    is_anonymous: row.is_anonymous === true,
     review_id: row.review_id,
     booking_id: row.booking_id,
     rating,
@@ -77,10 +104,14 @@ function normalizePublicReviews(value: unknown): PublicReview[] {
     const row = candidate as Record<string, unknown>;
     const rating = normalizeRating(row.rating);
     if (typeof row.review_id !== 'string' || typeof row.created_at !== 'string' || rating === null) return [];
+    const isAnonymous = row.is_anonymous === true;
     return [{
       review_id: row.review_id,
       rating,
       comment: typeof row.comment === 'string' ? row.comment : null,
+      is_anonymous: isAnonymous,
+      reviewer_display_name: publicReviewerLabel(isAnonymous, row.reviewer_display_name),
+      reviewer_avatar_path: !isAnonymous && isAvatarPath(row.reviewer_avatar_path) ? row.reviewer_avatar_path : null,
       created_at: row.created_at,
     }];
   }).sort((left, right) => right.created_at.localeCompare(left.created_at)

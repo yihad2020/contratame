@@ -6,7 +6,7 @@ export function serviceRequestFailureMessage(cause: unknown) {
 
   if (code === '42501') return 'Tu cuenta no puede realizar esta operación. Vuelve a iniciar sesión si el problema continúa.';
   if (code === '22023' && /worker or service is not eligible/i.test(message)) {
-    return 'Este profesional o servicio ya no está disponible. Vuelve a su perfil y elige una opción vigente.';
+    return 'Este trabajador o servicio ya no está disponible. Vuelve a su perfil y elige una opción vigente.';
   }
   if (code === '22023') return 'Revisa los datos de la solicitud e inténtalo nuevamente.';
   if (/failed to fetch|network request failed|networkerror/i.test(message)) {

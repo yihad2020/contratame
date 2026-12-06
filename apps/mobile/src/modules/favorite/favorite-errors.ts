@@ -10,7 +10,7 @@ export function favoriteFailureMessage(cause: unknown) {
     return 'No pudimos conectar con tus favoritos. Revisa tu conexión e inténtalo nuevamente.';
   }
   if (code === 'P0002' && /public worker not available/i.test(message)) {
-    return 'Este profesional ya no está disponible públicamente.';
+    return 'Este trabajador ya no está disponible públicamente.';
   }
   if (code === '42501') return 'Tu cuenta no puede realizar esta operación.';
   if (code === '22023') return 'La solicitud de favoritos no es válida.';

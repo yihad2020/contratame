@@ -1,4 +1,8 @@
-# MOD-13 — Plan de pruebas
+# MOD-13 — Plan histórico de pruebas
+
+> **SUPERADO POR `IMP-025` (2026-11-20):** la verificación del trabajador es gratuita y se deriva de la aprobación administrativa (`approval_status = 'approved'` y cuenta activa). Las RPC de esta certificación pagada quedaron revocadas para clientes, la interfaz fue retirada y `certification_memberships` se conserva temporalmente solo como historial. El contenido siguiente se mantiene sin cambios como registro histórico.
+
+> **PLAN LEGADO:** estas pruebas demuestran el comportamiento de la implementación anterior; no validan la regla de negocio vigente. El módulo deberá reemplazarse por pruebas de aprobación/verificación gratuita y, en la segunda versión, por un plan separado de Premium conforme a `ADR-001`.
 
 **Estado:** AUTOMATED VALIDATION COMPLETE / MANUAL E2E DEFERRED  
 **Pruebas:** `TEST-450..TEST-499`

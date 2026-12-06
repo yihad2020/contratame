@@ -26,7 +26,7 @@ export function WorkerOnboardingProvider({ children }: PropsWithChildren) {
       setDraft(result);
       return result;
     } catch (cause) {
-      setError(workerFailureMessage(cause, 'No se pudo cargar tu perfil profesional.', 'reload draft'));
+      setError(workerFailureMessage(cause, 'No se pudo cargar tu perfil laboral.', 'reload draft'));
       throw cause;
     } finally {
       setLoading(false);
@@ -37,7 +37,7 @@ export function WorkerOnboardingProvider({ children }: PropsWithChildren) {
     let active = true;
     void loadWorkerDraft()
       .then((result) => { if (active) setDraft(result); })
-      .catch((cause) => { if (active) setError(workerFailureMessage(cause, 'No se pudo cargar tu perfil profesional.', 'load draft')); })
+      .catch((cause) => { if (active) setError(workerFailureMessage(cause, 'No se pudo cargar tu perfil laboral.', 'load draft')); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, []);

@@ -2,17 +2,20 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
-import { Avatar } from '@/components/ui/Avatar';
-import { Card, IconBubble, StatusPill } from '@/components/ui/Kit';
+import { AppButton } from '@/components/ui/AppButton';
+import { AppIcon } from '@/components/ui/AppIcon';
+import { CardLinkFooter, ListCard } from '@/components/ui/ListCard';
 import { MarketplaceHeader } from '@/components/ui/MarketplaceHeader';
 import { MarketplaceNav } from '@/components/ui/MarketplaceNav';
-import { PillButton } from '@/components/ui/PillButton';
 import { Screen } from '@/components/ui/Screen';
+import { StatusBadge } from '@/components/ui/StatusBadge';
 import { ErrorMessage } from '@/components/ui/Typography';
-import { ui } from '@/constants/theme';
-import { formatChatListTime } from '@/modules/chat/chat-dates';
+import { colors, radii, sizing, spacing, typography } from '@/constants/theme';
+import { UserAvatar } from '@/modules/avatar/components/UserAvatar';
+import { useContextAvatarPaths } from '@/modules/avatar/use-context-avatars';
 import { chatFailureMessage } from '@/modules/chat/chat-errors';
 import {
+  formatChatActivity,
   mergeConversationPages,
   messagePreview,
   nextConversationCursor,
@@ -28,6 +31,7 @@ export function ChatListScreen() {
   const [failure, setFailure] = useState<string | null>(null);
   const [pageFailure, setPageFailure] = useState<string | null>(null);
   const requestRef = useRef(0);
+  const avatarPaths = useContextAvatarPaths('conversation', items.map((item) => item.conversation_id));
 
   const load = useCallback(async (reset: boolean, cursor = null as ReturnType<typeof nextConversationCursor>) => {
     const request = ++requestRef.current;
@@ -54,86 +58,81 @@ export function ChatListScreen() {
     return () => { requestRef.current += 1; };
   }, [load]));
 
-
   return (
     <Screen
       contentStyle={styles.screen}
       footer={<MarketplaceNav active="chat" />}
-      header={<MarketplaceHeader brand title="Mensajes" subtitle="Conversaciones vinculadas a tus solicitudes reales." />}
+      header={<MarketplaceHeader brand title="Chat" subtitle="Conversaciones vinculadas a tus solicitudes reales." />}
     >
       {loading && items.length === 0 ? (
         <View accessibilityRole="progressbar" style={styles.state}>
-          <ActivityIndicator color={ui.accent} />
+          <ActivityIndicator color={colors.primary} />
           <Text style={styles.muted}>Cargando conversaciones…</Text>
         </View>
       ) : null}
       {failure ? (
         <View style={styles.state}>
           <ErrorMessage>{failure}</ErrorMessage>
-          <PillButton label="Reintentar" icon="refresh" onPress={() => void load(true)} />
+          <AppButton label="Reintentar" onPress={() => void load(true)} />
         </View>
       ) : null}
       {!loading && !failure && items.length === 0 ? (
-        <Card style={styles.empty}>
-          <View style={styles.emptyIcon}><IconBubble name="message-processing" variant="soft" size={64} /></View>
+        <View style={styles.empty}>
+          <View style={styles.emptyIcon}><AppIcon name="chat" size={sizing.iconLg} /></View>
           <Text style={styles.emptyTitle}>Aún no tienes conversaciones</Text>
           <Text style={styles.muted}>El chat aparece cuando envías o recibes una solicitud directa de servicio.</Text>
-          <PillButton label="Ver solicitudes" variant="outline" chevron onPress={() => router.push('/(app)/requests' as never)} style={styles.emptyAction} />
-        </Card>
+          <AppButton label="Ver solicitudes" variant="secondary" onPress={() => router.push('/(app)/requests' as never)} />
+        </View>
       ) : null}
       <View style={styles.list}>
-        {items.map((item) => <ConversationCard key={item.conversation_id} item={item} />)}
+        {items.map((item) => <ConversationCard avatarPath={avatarPaths[item.conversation_id]} key={item.conversation_id} item={item} />)}
       </View>
       {pageFailure ? (
         <View style={styles.feedback}>
           <ErrorMessage>{pageFailure}</ErrorMessage>
-          <PillButton label="Reintentar página" variant="outline" onPress={() => void load(false, nextConversationCursor(items))} />
+          <AppButton label="Reintentar página" variant="secondary" onPress={() => void load(false, nextConversationCursor(items))} />
         </View>
       ) : null}
-      {hasMore ? <PillButton label="Cargar más" variant="soft" loading={loadingPage} onPress={() => void load(false, nextConversationCursor(items))} /> : null}
+      {hasMore ? <AppButton label="Cargar más" variant="secondary" loading={loadingPage} onPress={() => void load(false, nextConversationCursor(items))} /> : null}
     </Screen>
   );
 }
 
-function ConversationCard({ item }: { item: ChatConversationListItem }) {
+function ConversationCard({ item, avatarPath }: { item: ChatConversationListItem; avatarPath?: string }) {
   const active = item.conversation_status === 'active';
   return (
-    <Card
+    <ListCard
+      accent={active}
+      accessibilityLabel={`Abrir conversación con ${item.counterpart_display_name} sobre ${item.service_title}`}
       onPress={() => router.push({ pathname: '/(app)/chat/[conversationId]', params: { conversationId: item.conversation_id } } as never)}
-      style={styles.card}
     >
-      <Avatar name={item.counterpart_display_name} size={56} />
-      <View style={styles.cardCopy}>
-        <View style={styles.cardTopRow}>
+      <View style={styles.cardTop}>
+        <UserAvatar name={item.counterpart_display_name} path={avatarPath} size={sizing.touchTarget} />
+        <View style={styles.cardCopy}>
           <Text numberOfLines={1} style={styles.name}>{item.counterpart_display_name}</Text>
-          <Text style={styles.time}>{formatChatListTime(item.activity_at)}</Text>
+          <Text numberOfLines={1} style={styles.serviceTitle}>{item.service_title}</Text>
         </View>
-        <View style={styles.cardMidRow}>
-          <Text numberOfLines={1} style={styles.service}>{item.service_title}</Text>
-          <StatusPill label={active ? 'Activa' : 'Cerrada'} tone={active ? 'success' : 'danger'} dot />
-        </View>
-        <Text numberOfLines={2} style={styles.preview}>{messagePreview(item)}</Text>
+        <StatusBadge label={active ? 'Activa' : 'Cerrada'} tone={active ? 'success' : 'danger'} />
       </View>
-    </Card>
+      <Text numberOfLines={2} style={styles.preview}>{messagePreview(item)}</Text>
+      <CardLinkFooter linkLabel="Abrir" meta={formatChatActivity(item.activity_at)} />
+    </ListCard>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { gap: 16, paddingTop: 20 },
-  state: { minHeight: 220, alignItems: 'center', justifyContent: 'center', gap: 14, padding: 24 },
-  empty: { minHeight: 260, justifyContent: 'center', gap: 12, padding: 24 },
-  emptyIcon: { alignSelf: 'center' },
-  emptyTitle: { color: ui.ink, textAlign: 'center', fontSize: 19, lineHeight: 25, fontWeight: '700' },
-  emptyAction: { alignSelf: 'center' },
-  muted: { color: ui.muted, textAlign: 'center', fontSize: 15, lineHeight: 21 },
-  list: { gap: 12 },
-  feedback: { gap: 12 },
-  card: { flexDirection: 'row', alignItems: 'flex-start', gap: 14 },
-  cardCopy: { flex: 1, gap: 4 },
-  cardTopRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  name: { flex: 1, color: ui.ink, fontSize: 17, lineHeight: 23, fontWeight: '700' },
-  time: { color: ui.muted, fontSize: 13, lineHeight: 18 },
-  cardMidRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  service: { flex: 1, color: ui.accent, fontSize: 13, lineHeight: 18, fontWeight: '600' },
-  preview: { color: ui.muted, fontSize: 15, lineHeight: 21 },
+  screen: { gap: spacing.lg, paddingTop: spacing.xl },
+  state: { minHeight: 220, alignItems: 'center', justifyContent: 'center', gap: spacing.md, padding: spacing.xl },
+  empty: { minHeight: 260, justifyContent: 'center', gap: spacing.md, padding: spacing.xl, borderWidth: 1, borderColor: colors.border, borderRadius: radii.xl, backgroundColor: colors.surface },
+  emptyIcon: { width: 58, height: 58, alignSelf: 'center', alignItems: 'center', justifyContent: 'center', borderRadius: radii.pill, backgroundColor: colors.primarySoft },
+  emptyTitle: { color: colors.navy, textAlign: 'center', ...typography.title },
+  muted: { color: colors.textSecondary, textAlign: 'center', ...typography.body },
+  list: { gap: spacing.md },
+  feedback: { gap: spacing.md },
+  cardTop: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  cardCopy: { flex: 1, gap: spacing.xs },
+  name: { color: colors.navy, ...typography.section, fontWeight: '800' },
+  serviceTitle: { color: colors.primary, ...typography.caption, fontWeight: '700' },
+  preview: { color: colors.text, ...typography.body },
 });
+

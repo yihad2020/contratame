@@ -137,19 +137,18 @@ Possible rejection flow:
 
 Administrative approval is free.
 
-### Certification
+### Free professional verification and future Premium
 
-Administrative approval and certification are separate concepts.
+Administrative review and verification of a worker profile are the same free trust process for the initial product. Any person may register and prepare a professional profile, but an administrator must approve it before it becomes public. An approved profile may display the verification associated with that approval without payment.
 
-Certification:
-- Is optional.
-- Is paid.
-- Current planned price: Bs 50.
-- Gives an approved worker a certified badge.
+Premium is a different commercial concept:
+- It is optional.
+- It is planned for version 2, not the initial version.
+- Its planned price is Bs 50 per month.
+- It may only add explicitly documented commercial or productivity benefits.
+- It must never replace approval, verification, reputation, reviews, or moderation.
 
-Do not assume the duration or renewal period of the certification until it has been explicitly defined.
-
-A worker who has not been administratively approved must never appear publicly, even if a certification payment exists.
+Payments for services are agreed and settled directly between the customer and the professional. Contrátame! does not process those payments and does not retain a commission from them.
 
 ---
 

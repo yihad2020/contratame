@@ -4,9 +4,24 @@ import type { AccountSummary, ApprovalListItem, ApprovalRequest, ApprovalStatus,
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 
 const REQUEST_COLUMNS = 'id,worker_id,status,profile_snapshot,submitted_at,reviewed_at,reviewed_by_profile_id,rejection_reason,created_at';
+const IDENTITY_BATCH_SIZE = 50;
 
 function asRequests(value: unknown): ApprovalRequest[] {
   return Array.isArray(value) ? value as ApprovalRequest[] : [];
+}
+
+async function getAccountSummaries(profileIds: string[]) {
+  const supabase = await createSupabaseServerClient();
+  const uniqueIds = [...new Set(profileIds)];
+  const rows: (AccountSummary & { id: string })[] = [];
+  for (let offset = 0; offset < uniqueIds.length; offset += IDENTITY_BATCH_SIZE) {
+    const { data, error } = await supabase.rpc('get_admin_worker_identities', {
+      p_profile_ids: uniqueIds.slice(offset, offset + IDENTITY_BATCH_SIZE),
+    });
+    if (error) throw error;
+    rows.push(...((data ?? []) as (AccountSummary & { id: string })[]));
+  }
+  return new Map(rows.map((profile) => [profile.id, profile]));
 }
 
 export async function getApprovalCounts() {
@@ -30,11 +45,7 @@ export async function listApprovalRequests(status: ApprovalStatus): Promise<Appr
   const workers = await supabase.from('worker_profiles').select('id,profile_id').in('id', workerIds);
   if (workers.error) throw workers.error;
   const profileIds = (workers.data ?? []).map((worker) => worker.profile_id);
-  const profiles = profileIds.length
-    ? await supabase.from('profiles').select('id,first_name,last_name').in('id', profileIds)
-    : { data: [], error: null };
-  if (profiles.error) throw profiles.error;
-  const profileById = new Map((profiles.data ?? []).map((profile) => [profile.id, profile as AccountSummary & { id: string }]));
+  const profileById = await getAccountSummaries(profileIds);
   const accountByWorker = new Map((workers.data ?? []).map((worker) => [worker.id, profileById.get(worker.profile_id) ?? null]));
   return requests.map((request) => ({ ...request, account: accountByWorker.get(request.worker_id) ?? null }));
 }
@@ -47,15 +58,15 @@ export async function getApprovalDetail(requestId: string) {
   const request = result.data as ApprovalRequest;
   const worker = await supabase.from('worker_profiles').select('id,profile_id,approval_status').eq('id', request.worker_id).single();
   if (worker.error) throw worker.error;
-  const profile = await supabase.from('profiles').select('first_name,last_name').eq('id', worker.data.profile_id).single();
-  if (profile.error) throw profile.error;
+  const profile = (await getAccountSummaries([worker.data.profile_id])).get(worker.data.profile_id);
+  if (!profile) notFound();
   const history = await supabase.from('worker_approval_requests').select(REQUEST_COLUMNS).eq('worker_id', request.worker_id).order('submitted_at', { ascending: false }).order('created_at', { ascending: false }).order('id', { ascending: false });
   if (history.error) throw history.error;
   const portfolio = await signSnapshotPortfolio(request.worker_id, request.profile_snapshot.portfolio ?? []);
   return {
     request: { ...request, profile_snapshot: { ...request.profile_snapshot, portfolio } },
     workerStatus: worker.data.approval_status as string,
-    account: profile.data as AccountSummary,
+    account: profile,
     history: asRequests(history.data),
   };
 }

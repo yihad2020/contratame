@@ -11,7 +11,7 @@
 - El marketplace está disponible para usuarios autenticados, con correo confirmado y cuenta `active`.
 - La elegibilidad pública se impone en PostgreSQL: cuenta `active`, worker `approved`, categoría activa y servicio coincidente activo.
 - Workers `draft`, `pending_approval`, `rejected` o `suspended`, cuentas no activas y servicios inactivos nunca aparecen.
-- La aplicación no recibe `private_location`, coordenadas, snapshots de aprobación, datos administrativos ni campos privados de cuenta.
+- La aplicación nunca recibe `private_location`; el mapa obtiene únicamente un punto público aproximado derivado en PostgreSQL sobre una cuadrícula cercana a 2 km.
 - La búsqueda usa una RPC controlada `SECURITY DEFINER`, `search_path = ''`, objetos calificados y permiso solo para `authenticated`; no se concede lectura pública amplia sobre tablas privadas.
 - Una ubicación de cliente es opcional, se mantiene solo en memoria durante la búsqueda y se usa con PostGIS sin seguimiento continuo.
 - No hay calificaciones, conteos de reseñas, estrellas, popularidad ni recomendación hasta que exista reputación real.
@@ -35,7 +35,7 @@ El usuario podrá buscar por título y descripción del servicio, categoría y c
 
 El usuario podrá combinar categoría, ciudad, departamento, tipo de precio, rango de precio, experiencia mínima y día de disponibilidad.
 
-**Aceptación:** los filtros se aplican en la misma RPC; precio mínimo/máximo solo coincide con servicios que tienen precio; el día usa `worker_availability.active`; valores o combinaciones inválidas se rechazan; limpiar filtros restaura la búsqueda general.
+**Aceptación:** los filtros se presentan en un modal que no desplaza los resultados; se aplican en la misma RPC; precio mínimo/máximo solo coincide con servicios que tienen precio; el día usa `worker_availability.active`; valores o combinaciones inválidas se rechazan; limpiar filtros restaura la búsqueda general; cerrar el modal no ejecuta una búsqueda nueva.
 
 ### RF-034 — Usar proximidad opcional
 
@@ -47,7 +47,7 @@ El usuario podrá solicitar permiso de ubicación en primer plano para buscar wo
 
 Los resultados usarán páginas limitadas y orden estable.
 
-**Aceptación:** tamaño por defecto móvil de 12 y máximo backend de 20; carga inicial, siguiente página, recarga, carga, vacío y fallo son explícitos; `total_count` determina si hay otra página; la app evita duplicados por `worker_id`; ninguna página evade elegibilidad.
+**Aceptación:** tamaño por defecto móvil de 12 y máximo backend de 20; carga inicial, siguiente página, recarga, carga, vacío y fallo son explícitos; `total_count` determina si hay otra página; la app evita duplicados por `worker_id`; ninguna página evade elegibilidad. La experiencia de emparejamiento se muestra únicamente después de que el usuario confirma «Ver resultados» en el modal de filtros, durante un mínimo de cinco segundos y hasta que la RPC termine, sin porcentajes, conteos ni resultados inventados. La entrada inicial, el cambio de categoría, la búsqueda textual, la recarga y la paginación usan estados de carga normales y no abren esa experiencia. Los criterios visibles usan únicamente valores aplicados reales y omiten los ausentes.
 
 ### RF-036 — Ordenar con datos actuales
 
@@ -57,15 +57,15 @@ El usuario podrá ordenar solo mediante datos existentes y comparables.
 
 ### RF-037 — Cargar categorías reales
 
-Explorar mostrará las categorías activas administradas en `service_categories`.
+Explorar cargará categorías activas administradas en `service_categories` y presentará las cinco categorías visuales aprobadas para la primera versión.
 
-**Aceptación:** no se hardcodean resultados de categorías; se ordenan por `sort_order`; una falla de catálogo se presenta como error recuperable y no fabrica contenido.
+**Aceptación:** los identificadores y nombres proceden del catálogo real y se ordenan por `sort_order`; la interfaz muestra únicamente Electricidad, Plomería, Carpintería, Construcción y Limpieza, que cuentan con banner aprobado; no crea tarjetas de relleno para categorías sin recurso visual; una falla de catálogo se presenta como error recuperable y no fabrica contenido. La limitación es de presentación y no elimina registros de la base de datos.
 
 ### RF-038 — Presentar tarjetas compactas y veraces
 
 Cada resultado mostrará únicamente información segura y disponible.
 
-**Aceptación:** incluye identificador público, nombre minimizado derivado, bio, experiencia, zona pública, ciudad/departamento, radio, servicio/categoría, descripción, tipo/precio y distancia opcional; el precio usa BOB o “Precio según cotización”; no muestra dirección exacta, coordenadas, estados internos, estrellas ni conteos ficticios.
+**Aceptación:** incluye identificador público, nombre minimizado derivado, foto autorizada o iniciales de respaldo, bio, experiencia, zona pública, ciudad/departamento, radio, servicio/categoría, descripción, tipo/precio y distancia opcional; el precio usa BOB o “Precio según cotización”. La tarjeta organiza estos datos en una superficie compacta con iconografía, verificación derivada de aprobación y una acción «Ver perfil» claramente identificable; no muestra dirección exacta, coordenadas, estados internos, estrellas ni conteos ficticios.
 
 ### RF-039 — Integrar Explore con Home y navegación
 
@@ -85,15 +85,21 @@ Explorar comunicará carga, búsqueda fallida, vacío, permiso denegado, catálo
 
 **Aceptación:** el vacío dice “No encontramos profesionales con estos filtros.” y ofrece “Limpiar filtros”; los fallos permiten reintentar; un error de página conserva resultados previos; nunca se muestra el mensaje crudo de Supabase.
 
+### RF-042 — Explorar trabajadores en un mapa interactivo
+
+El cliente podrá visualizar en Android los trabajadores de la página actual mediante marcadores interactivos.
+
+**Aceptación:** el mapa utiliza Google Maps, ajusta la cámara a los resultados y muestra únicamente coordenadas públicas aproximadas; tocar un marcador abre una tarjeta compacta con foto o iniciales, nombre minimizado, verificación, oficio, servicio, zona y precio, además de una acción al perfil. El mapa informa expresamente que las ubicaciones son aproximadas y nunca recibe la base privada.
+
 ## 3. Requisitos no funcionales y aceptación
 
 ### RNF-021 — Privacidad y mínimo privilegio
 
-La RPC será la única lectura marketplace de datos privados relacionados. **Aceptación:** no se amplían SELECT/RLS de tablas profesionales; salida allowlist sin geometrías, snapshots, notas, estados internos, email, teléfono ni datos administrativos; `anon` no ejecuta la RPC.
+Las RPC serán la única lectura marketplace de datos privados relacionados. **Aceptación:** no se amplían SELECT/RLS de tablas profesionales; la búsqueda conserva su allowlist sin geometrías y la RPC del mapa devuelve solo `worker_id`, latitud y longitud aproximadas para un máximo de 20 trabajadores elegibles; ninguna devuelve snapshots, notas, estados internos, email, teléfono ni datos administrativos; `anon` no ejecuta las RPC.
 
 ### RNF-022 — Seguridad geográfica
 
-PostGIS ejecutará distancia y cobertura. **Aceptación:** usa índice espacial existente cuando corresponde, no calcula coordenadas en el cliente, no devuelve punto exacto ni persiste ubicación del cliente.
+PostGIS ejecutará distancia, cobertura y derivación de la ubicación pública. **Aceptación:** usa índices espaciales cuando corresponde, no calcula coordenadas en el cliente, nunca devuelve el punto exacto, aproxima el punto público al centro de una celda cercana a 2 km y no persiste ubicación del cliente.
 
 ### RNF-023 — Rendimiento y paginación
 
@@ -117,11 +123,10 @@ MOD-04 conservará la trazabilidad completa. **Aceptación:** `RF-031..041` y `R
 
 ## 4. Fuera de alcance
 
-Perfil público completo de MOD-05; solicitudes de servicio, cotizaciones, bookings, reviews, chat, notificaciones, favoritos, certificación, pagos y transacciones cliente-worker; mapa público con marcadores; seguimiento continuo; publicación de portafolio privado; algoritmo de recomendación o reputación.
+Perfil público completo de MOD-05; solicitudes de servicio, cotizaciones, bookings, reviews, chat, notificaciones, favoritos, certificación, pagos y transacciones cliente-worker; seguimiento continuo; publicación de portafolio privado; algoritmo de recomendación o reputación.
 
 ## 5. Decisiones preservadas como pendientes
 
-- La estrategia definitiva para generar `worker_locations.public_location`; MOD-04 no la rellena ni la devuelve.
 - Un radio global predeterminado de búsqueda; sin ubicación no se aplica y con ubicación solo se usa un radio adicional cuando el usuario lo selecciona.
 - Reputación, certificación y perfil público completo; no se anticipan sus reglas.
 
@@ -129,5 +134,13 @@ Perfil público completo de MOD-05; solicitudes de servicio, cotizaciones, booki
 
 | Requisitos | Módulo | Pruebas | Implementación |
 |---|---|---|---|
-| `RF-031..RF-041` | `MOD-04` | `TEST-080..TEST-109` | `IMP-006` |
-| `RNF-021..RNF-027` | `MOD-04` | `TEST-080..TEST-109` | `IMP-006` |
+| `RF-031..RF-042` | `MOD-04` | `TEST-080..TEST-113` | `IMP-006`, `IMP-040`, `IMP-041`, `IMP-043` |
+| `RNF-021..RNF-027` | `MOD-04` | `TEST-080..TEST-113` | `IMP-006`, `IMP-040`, `IMP-041`, `IMP-043` |
+
+## Verificación gratuita del trabajador (`IMP-025`)
+
+- Un trabajador está verificado cuando su cuenta está activa y `worker_profiles.approval_status = 'approved'`. La verificación es gratuita, no vence y la otorga la aprobación administrativa de `MOD-03`.
+- El cliente obtiene el indicador con `public.get_public_worker_verifications(uuid[])` (1 a 50 ids, solo usuarios autenticados activos). Devuelve únicamente `worker_id` e `is_verified` para trabajadores públicamente elegibles; no expone historial de aprobación, identidad del administrador, notas, ubicación privada ni campos internos de la cuenta, y no lee `certification_memberships`.
+- La interfaz muestra un check verde con la etiqueta «Trabajador verificado». Nunca usa «Certificado», «Premium» ni «Pago verificado», ni sugiere garantía de calidad.
+- Perfiles en borrador, pendientes, rechazados o suspendidos, y cuentas no activas, nunca muestran verificación.
+- `get_public_worker_profile` y `search_marketplace_workers` no cambian; el indicador se consulta por separado para no alterar sus contratos.

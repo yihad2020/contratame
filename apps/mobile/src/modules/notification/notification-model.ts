@@ -18,10 +18,22 @@ const eventIcons: Record<KnownNotificationType, AppIconName> = {
   booking_completed: 'check',
   review_received: 'star',
   message_received: 'chat',
+  quote_sent: 'requests',
+  worker_profile_approved: 'certification',
+  worker_profile_rejected: 'error',
+  support_ticket_updated: 'info',
 };
 
+const TARGET_TYPES: readonly NotificationTargetType[] = [
+  'service_request',
+  'booking',
+  'conversation',
+  'worker_profile',
+  'support_ticket',
+];
+
 function isTargetType(value: unknown): value is NotificationTargetType {
-  return value === 'service_request' || value === 'booking' || value === 'conversation';
+  return typeof value === 'string' && (TARGET_TYPES as readonly string[]).includes(value);
 }
 
 function optionalString(value: unknown) {
@@ -73,7 +85,18 @@ export function notificationRoute(notification: AppNotification): NotificationRo
   if (notification.navigation_target_type === 'booking') {
     return { pathname: '/(app)/booking/[bookingId]', params: { bookingId: id } };
   }
-  return { pathname: '/(app)/chat/[conversationId]', params: { conversationId: id } };
+  if (notification.navigation_target_type === 'conversation') {
+    return { pathname: '/(app)/chat/[conversationId]', params: { conversationId: id } };
+  }
+  if (notification.navigation_target_type === 'worker_profile') {
+    // The status screen re-reads the caller's own worker profile; the id is not trusted.
+    return { pathname: '/(app)/worker-onboarding/status' };
+  }
+  if (notification.navigation_target_type === 'support_ticket') {
+    // MOD-14: the detail RPC only returns tickets owned by the caller.
+    return { pathname: '/(app)/support/[ticketId]', params: { ticketId: id } };
+  }
+  return null;
 }
 
 export function mergeNotifications(

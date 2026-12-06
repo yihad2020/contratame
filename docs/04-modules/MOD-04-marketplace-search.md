@@ -1,7 +1,7 @@
 # MOD-04 — Marketplace / Explorar
 
 **Estado:** Completo y validado  
-**Requisitos:** `RF-031..RF-041`, `RNF-021..RNF-027`  
+**Requisitos:** `RF-031..RF-042`, `RNF-021..RNF-027`
 **Pruebas:** `TEST-080..TEST-109`  
 **Registro:** `IMP-006`
 
@@ -28,7 +28,7 @@ search_marketplace_workers(...)
      salida explícita sin geometrías ni datos de revisión
 ```
 
-La salida contiene solo `worker_id`, `display_name`, bio, experiencia, zona/ciudad/departamento, radio de servicio, servicio/categoría coincidente, precio opcional, distancia opcional y `total_count`. `display_name` minimiza el apellido a su inicial. No se devuelve `profile_id`, `private_location`, `public_location`, `worker_approval_requests`, estado interno, contacto, email, roles ni rutas privadas de Storage.
+La búsqueda contiene solo `worker_id`, `display_name`, bio, experiencia, zona/ciudad/departamento, radio de servicio, servicio/categoría coincidente, precio opcional, distancia opcional y `total_count`. Una segunda RPC recibe hasta 20 identificadores visibles y devuelve solo `worker_id`, latitud y longitud públicas aproximadas. `display_name` minimiza el apellido a su inicial. Ninguna RPC devuelve `profile_id`, `private_location`, `worker_approval_requests`, estado interno, contacto, email, roles ni rutas privadas de Storage.
 
 ## 3. Contrato de búsqueda
 
@@ -53,10 +53,14 @@ No existe ranking por reputación, popularidad o recomendación.
 ## 5. Experiencia móvil
 
 - Ruta protegida `/(app)/explore`, enlazada desde Home y navegación inferior.
-- Búsqueda textual, chips de categoría, filtros desplegables y orden permitido.
+- Búsqueda textual, carrusel de las cinco categorías con banner aprobado, filtros dentro de un modal responsive y orden permitido.
+- El modal mantiene los resultados en su posición, organiza zona, precio, experiencia, disponibilidad y orden con iconografía, y se cierra sin aplicar cambios mediante el fondo, el botón de cierre o la acción nativa de Android.
+- Las categorías activas sin banner no generan placeholders; permanecen intactas en PostgreSQL y podrán incorporarse cuando cuenten con un recurso visual aprobado.
 - Ubicación foreground opcional mediante `expo-location`; permanece en memoria de pantalla.
-- Tarjetas compactas sin estrellas ni dirección exacta.
+- Tarjetas compactas en superficies blancas con foto autorizada o iniciales, verificación, oficio, ubicación pública, experiencia, precio veraz y acción «Ver perfil»; no muestran estrellas ni dirección exacta.
 - Carga inicial, recarga, vacío, error y carga de página adicional.
+- Solo la confirmación explícita de «Ver resultados» en el modal de filtros usa la pantalla de emparejamiento con la mascota, frases rotativas y hasta tres valores reales. Permanece un mínimo de cinco segundos para que la transición pueda apreciarse, no presenta etiquetas decorativas, porcentajes ni barra inferior. La entrada a Explorar, categoría, búsqueda textual, recarga y paginación conservan estados de carga normales.
+- Mapa Google interactivo en Android con cámara ajustada a la página actual. Cada marcador abre una tarjeta con avatar, datos rápidos y acceso al perfil; la interfaz indica que la ubicación es aproximada.
 - Ruta `/(app)/worker/[workerId]` como transición mínima para MOD-05, sin fabricar un perfil público.
 
 ## 6. Seguridad y privacidad
@@ -66,6 +70,8 @@ No existe ranking por reputación, popularidad o recomendación.
 - La RPC vuelve a exigir correo confirmado y cuenta activa mediante la frontera MOD-01.
 - No se cambian las políticas owner/admin ni se concede SELECT marketplace a tablas privadas.
 - PostGIS usa `private_location` solo internamente y retorna distancia redondeada.
+- `private.approximate_worker_location` deriva `public_location` al centro de una celda cercana a 2 km; el cliente no puede escribir ni reconstruir la base privada.
+- `get_marketplace_worker_map_points(uuid[])` exige cuenta activa, limita 20 ids y devuelve puntos solo para trabajadores públicamente elegibles.
 - La app usa únicamente la clave publicable; no hay secretos ni `service_role`.
 
 ## 7. Rendimiento
@@ -74,11 +80,11 @@ La migración agrega índices enfocados para elegibilidad aprobada, servicios/ca
 
 ## 8. Fuera de alcance
 
-Perfil público completo, portafolio público, mapas con workers, solicitudes, cotizaciones, reservas, reseñas, favoritos, chat, notificaciones, certificación y pagos.
+Perfil público completo, portafolio público, seguimiento geográfico, solicitudes, cotizaciones, reservas, reseñas, favoritos, chat, notificaciones, certificación y pagos.
 
 ## 9. Decisiones no resueltas
 
-MOD-04 no define `public_location`, un radio global automático, reputación, popularidad ni reglas del perfil MOD-05. Esos datos no se simulan.
+MOD-04 no define un radio global automático, reputación, popularidad ni reglas del perfil MOD-05. Esos datos no se simulan.
 
 ## 10. Validación final
 
@@ -91,3 +97,11 @@ La migración `20260928010000_mod04_marketplace_search.sql` fue aplicada satisfa
 Las pruebas confirmaron elegibilidad exclusiva de workers aprobados, exclusión de cuentas/workers/servicios no elegibles, allowlist segura, ausencia de coordenadas privadas, bloqueo de lectura cruzada de ubicaciones y bloqueo anónimo. Búsqueda, filtros, PostGIS, orden y paginación quedaron validados localmente.
 
 No existe confirmación explícita de un smoke test manual en Android. Esa comprobación queda diferida a la integración móvil continua y a las pruebas E2E finales; no se registra como aprobada.
+
+## Verificación gratuita del trabajador (`IMP-025`)
+
+- Un trabajador está verificado cuando su cuenta está activa y `worker_profiles.approval_status = 'approved'`. La verificación es gratuita, no vence y la otorga la aprobación administrativa de `MOD-03`.
+- El cliente obtiene el indicador con `public.get_public_worker_verifications(uuid[])` (1 a 50 ids, solo usuarios autenticados activos). Devuelve únicamente `worker_id` e `is_verified` para trabajadores públicamente elegibles; no expone historial de aprobación, identidad del administrador, notas, ubicación privada ni campos internos de la cuenta, y no lee `certification_memberships`.
+- La interfaz muestra un check verde con la etiqueta «Trabajador verificado». Nunca usa «Certificado», «Premium» ni «Pago verificado», ni sugiere garantía de calidad.
+- Perfiles en borrador, pendientes, rechazados o suspendidos, y cuentas no activas, nunca muestran verificación.
+- `get_public_worker_profile` y `search_marketplace_workers` no cambian; el indicador se consulta por separado para no alterar sus contratos.

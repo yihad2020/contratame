@@ -136,3 +136,11 @@ La ruta deberá validar localmente el parámetro antes de ejecutar la RPC.
 ## 4. Fuera de alcance y pendientes preservados
 
 MOD-05 no implementa solicitudes, cotizaciones, bookings, contacto, mensajería, favoritos, reseñas, calificaciones, certificación, pagos, avatar público ni distancia al cliente. Tampoco define la estrategia pendiente para generar `public_location`; esa geometría no se devuelve ni se usa en este detalle. Las reglas pendientes de los módulos futuros permanecen sin asumir.
+
+## Verificación gratuita del trabajador (`IMP-025`)
+
+- Un trabajador está verificado cuando su cuenta está activa y `worker_profiles.approval_status = 'approved'`. La verificación es gratuita, no vence y la otorga la aprobación administrativa de `MOD-03`.
+- El cliente obtiene el indicador con `public.get_public_worker_verifications(uuid[])` (1 a 50 ids, solo usuarios autenticados activos). Devuelve únicamente `worker_id` e `is_verified` para trabajadores públicamente elegibles; no expone historial de aprobación, identidad del administrador, notas, ubicación privada ni campos internos de la cuenta, y no lee `certification_memberships`.
+- La interfaz muestra un check verde con la etiqueta «Trabajador verificado». Nunca usa «Certificado», «Premium» ni «Pago verificado», ni sugiere garantía de calidad.
+- Perfiles en borrador, pendientes, rechazados o suspendidos, y cuentas no activas, nunca muestran verificación.
+- `get_public_worker_profile` y `search_marketplace_workers` no cambian; el indicador se consulta por separado para no alterar sus contratos.

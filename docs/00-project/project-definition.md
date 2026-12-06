@@ -120,7 +120,7 @@ Entre sus responsabilidades estarán:
 - Gestionar categorías.
 - Gestionar usuarios.
 - Atender reportes.
-- Supervisar certificaciones.
+- Aprobar y verificar perfiles profesionales.
 - Moderar contenido.
 
 ---
@@ -157,28 +157,27 @@ La aprobación administrativa será gratuita.
 
 ---
 
-## 7. Certificación de trabajadores
+## 7. Verificación profesional y Premium
 
-La aprobación administrativa y la certificación representan procesos diferentes.
+### Aprobación y verificación profesional
 
-### Aprobación
+- Cualquier persona puede registrarse y preparar un perfil profesional.
+- La revisión administrativa es obligatoria antes de que el perfil sea público.
+- La aprobación y su verificación visible son gratuitas.
+- El administrador aprueba, rechaza o solicita correcciones conforme a los requisitos documentados.
+- Ningún pago puede sustituir la aprobación, alterar calificaciones ni ocultar reportes.
 
-- Obligatoria para aparecer públicamente.
-- Gratuita.
-- Realizada por un administrador.
+### Premium — versión 2
 
-### Certificación
+Premium es una suscripción comercial futura, opcional y separada de la confianza del perfil.
 
-- Opcional.
-- De pago.
-- Precio inicial planteado: **Bs 50**.
-- Permitirá mostrar una insignia de trabajador certificado.
+- Precio planificado: **Bs 50 mensuales**.
+- Se implementará en una segunda versión; no forma parte del MVP.
+- Solo podrá habilitar beneficios definidos expresamente para profesionales aprobados.
+- No otorgará aprobación, verificación, reputación ni mejores calificaciones.
+- Su facturación deberá verificarse en el backend y cumplir las reglas del canal de distribución.
 
-Un trabajador deberá estar aprobado antes de poder mostrar una certificación.
-
-La duración de la certificación, renovación, requisitos adicionales y mecanismo definitivo de pago se encuentran pendientes de definición.
-
-No se deben asumir estas reglas hasta que sean formalmente establecidas.
+Los beneficios concretos, la política de cancelación y el mecanismo definitivo de facturación deberán aprobarse antes de implementar la segunda versión.
 
 ---
 
@@ -237,7 +236,7 @@ Flujo conceptual inicial:
 → `Gestionar usuarios`
 → `Gestionar categorías`
 → `Revisar reportes`
-→ `Gestionar certificaciones`
+→ `Aprobar y verificar perfiles profesionales`
 → `Supervisar actividad de la plataforma`
 
 ---
@@ -271,7 +270,7 @@ El alcance inicial contempla:
 - Calificaciones y reseñas.
 - Favoritos.
 - Reportes básicos.
-- Certificación de trabajadores.
+- Aprobación y verificación gratuita de trabajadores.
 - Panel administrativo.
 
 Este alcance podrá ser refinado mediante los requisitos formales del proyecto.
@@ -283,8 +282,9 @@ Este alcance podrá ser refinado mediante los requisitos formales del proyecto.
 No forman parte obligatoria de la primera versión:
 
 - Aplicación iOS.
-- Procesamiento completo del pago de los servicios contratados.
-- Retención automática de comisiones por cada trabajo.
+- Procesamiento del pago de los servicios contratados; cliente y profesional lo coordinan directamente.
+- Retención de comisiones por cada trabajo; Contrátame! no cobra comisión sobre el servicio.
+- Suscripción Premium de Bs 50 mensuales, reservada para la segunda versión.
 - Sistema financiero tipo marketplace.
 - Microservicios.
 - Infraestructura Kubernetes.
@@ -393,12 +393,9 @@ Su uso deberá ser moderado y reservado principalmente para:
 
 Las siguientes decisiones todavía no han sido formalmente definidas:
 
-- Duración de la certificación de Bs 50.
-- Política de renovación de certificación.
-- Proceso exacto de verificación necesario para obtener la certificación.
-- Pasarela de pago para la certificación.
-- Método de pago futuro entre cliente y trabajador dentro de la plataforma.
-- Comisión futura de la plataforma, si existiera.
+- Beneficios exactos incluidos en Premium.
+- Política de cancelación, reintentos y períodos de gracia de Premium.
+- Integración definitiva de facturación para Premium en la segunda versión.
 - Radio máximo de búsqueda por defecto.
 - Política definitiva de ubicación y privacidad.
 - Alcance exacto de verificación de identidad.

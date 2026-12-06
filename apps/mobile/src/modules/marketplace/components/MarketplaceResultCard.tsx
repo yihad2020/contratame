@@ -1,77 +1,150 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Avatar } from '@/components/ui/Avatar';
-import { Icon } from '@/components/ui/Icon';
-import { Card, Tag } from '@/components/ui/Kit';
-import { PillButton } from '@/components/ui/PillButton';
-import { ui } from '@/constants/theme';
-import { marketplacePriceParts } from '@/modules/marketplace/price-display';
+import { AppIcon } from '@/components/ui/AppIcon';
+import { colors, radii, sizing, spacing, typography } from '@/constants/theme';
+import { UserAvatar } from '@/modules/avatar/components/UserAvatar';
 import type { MarketplaceResult } from '@/modules/marketplace/types';
 import { formatMarketplaceDistance, formatMarketplacePrice } from '@/modules/marketplace/validation';
+import { WORKER_VERIFIED_LABEL } from '@/modules/verification/verification-model';
 
-/** Worker card from the Inicio / Explorar mockups, built only from fields the marketplace search returns. */
-export function MarketplaceResultCard({ result, onOpen, showExperience = true }: { result: MarketplaceResult; onOpen: () => void; showExperience?: boolean }) {
+export function MarketplaceResultCard({ result, onOpen, avatarPath = null }: { result: MarketplaceResult; onOpen: () => void; avatarPath?: string | null }) {
   const distance = formatMarketplaceDistance(result.distance_m);
-  const price = marketplacePriceParts(result.pricing_type, result.price_bob);
+  const location = `${distance ? `${distance} · ` : ''}${result.public_area_label}, ${result.city}`;
   const experience = result.years_experience === null
     ? 'Experiencia no indicada'
     : `${result.years_experience} años de experiencia`;
+  const price = formatMarketplacePrice(result.pricing_type, result.price_bob);
+
   return (
-    <Card style={styles.card}>
-      <View style={styles.row}>
-        <Avatar badge={result.is_verified ? 'verified' : undefined} name={result.display_name} size={68} />
-        <View style={styles.body}>
-          <View style={styles.topRow}>
-            <View style={styles.identity}>
-              <Text
-                accessibilityLabel={result.is_verified ? `${result.display_name}, profesional verificado` : result.display_name}
-                numberOfLines={1}
-                style={styles.name}
-              >
-                {result.display_name}
-              </Text>
-              <Text numberOfLines={1} style={styles.category}>{result.category_name}</Text>
+    <Pressable
+      accessibilityLabel={`Ver perfil de ${result.display_name}`}
+      accessibilityRole="button"
+      onPress={onOpen}
+      style={({ pressed }) => [styles.card, pressed && styles.pressed]}
+      testID={`marketplace-result-${result.worker_id}`}
+    >
+      <View pointerEvents="none" style={styles.cornerAccent} />
+      <View style={styles.header}>
+        <View style={styles.avatarRing}>
+          <UserAvatar name={result.display_name} path={avatarPath} size={68} />
+        </View>
+        <View style={styles.identity}>
+          <Text numberOfLines={1} style={styles.name}>{result.display_name}</Text>
+          {result.is_verified ? (
+            <View style={styles.verified}>
+              <AppIcon name="certification" color={colors.success} size={16} />
+              <Text style={styles.verifiedText}>{WORKER_VERIFIED_LABEL}</Text>
             </View>
-            <View accessibilityLabel={formatMarketplacePrice(result.pricing_type, result.price_bob)} accessible style={styles.priceBlock}>
-              <Text style={styles.priceCaption}>{price.caption}</Text>
-              <Text numberOfLines={1} style={[styles.price, result.pricing_type === 'quote' && styles.priceQuote]}>{price.amount}</Text>
-              {price.unit ? <Text style={styles.priceCaption}>{price.unit}</Text> : null}
-            </View>
+          ) : null}
+          <View style={styles.categoryChip}>
+            <AppIcon name="tools" color={colors.primary} size={sizing.iconSm} />
+            <Text numberOfLines={2} style={styles.category}>{result.category_name} · {result.service_title}</Text>
           </View>
-          <View style={styles.middleRow}>
-            <View style={styles.locationRow}>
-              <Icon color={ui.subtle} name="map-marker" size={16} />
-              <Text numberOfLines={2} style={styles.location}>
-                {distance ? `A ${distance} · ` : ''}{result.public_area_label} · {result.city}
-              </Text>
-            </View>
-            <PillButton accessibilityLabel={`Ver perfil de ${result.display_name}`} chevron label="Ver perfil" onPress={onOpen} size="sm" style={styles.open} />
+          <View style={styles.locationRow}>
+            <AppIcon name="location" color={colors.textSecondary} size={sizing.iconSm} />
+            <Text style={styles.location} numberOfLines={1}>{location}</Text>
           </View>
         </View>
       </View>
-      <View style={styles.tags}>
-        <Tag label={result.service_title} />
-        {showExperience ? <Tag label={experience} /> : null}
+      {result.service_description ? <Text numberOfLines={2} style={styles.description}>{result.service_description}</Text> : null}
+      <View style={styles.factsRow}>
+        <View style={styles.experienceChip}>
+          <AppIcon name="briefcase" color={colors.success} size={sizing.iconSm} />
+          <Text numberOfLines={2} style={styles.experience}>{experience}</Text>
+        </View>
+        <View style={styles.priceColumn}>
+          <Text style={styles.priceHint}>Precio</Text>
+          <Text numberOfLines={2} style={styles.price}>{price}</Text>
+        </View>
       </View>
-    </Card>
+      <View style={styles.action}>
+        <Text style={styles.actionLabel}>Ver perfil</Text>
+        <AppIcon name="chevronRight" color={colors.white} size={sizing.iconSm} />
+      </View>
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { gap: 10 },
-  row: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
-  body: { flex: 1, gap: 8 },
-  topRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
-  identity: { flex: 1, gap: 2, paddingTop: 2 },
-  name: { color: ui.ink, fontSize: 18, lineHeight: 23, fontWeight: '700' },
-  category: { color: ui.inkSoft, fontSize: 15, lineHeight: 20 },
-  priceBlock: { alignItems: 'flex-end' },
-  priceCaption: { color: ui.muted, fontSize: 12, lineHeight: 15 },
-  price: { color: ui.ink, fontSize: 19, lineHeight: 24, fontWeight: '800' },
-  priceQuote: { fontSize: 15, lineHeight: 20 },
-  middleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  locationRow: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 3 },
-  location: { flexShrink: 1, color: ui.muted, fontSize: 13, lineHeight: 18 },
-  open: { flexShrink: 0 },
-  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingLeft: 80 },
+  card: {
+    gap: spacing.md,
+    padding: spacing.lg,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radii.xl,
+    overflow: 'hidden',
+    shadowColor: colors.navy,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.08,
+    shadowRadius: 10,
+    elevation: 2,
+  },
+  pressed: { opacity: 0.88, transform: [{ scale: 0.995 }] },
+  cornerAccent: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    width: 88,
+    height: 8,
+    borderBottomLeftRadius: radii.md,
+    backgroundColor: colors.navy,
+  },
+  header: { flexDirection: 'row', gap: spacing.md, alignItems: 'flex-start' },
+  avatarRing: {
+    width: 74,
+    height: 74,
+    padding: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radii.pill,
+    borderWidth: 1,
+    borderColor: colors.primarySoft,
+    backgroundColor: colors.white,
+  },
+  identity: { flex: 1, minWidth: 0, gap: spacing.xs },
+  name: { paddingRight: spacing.xl, color: colors.text, ...typography.section },
+  verified: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  verifiedText: { flexShrink: 1, color: colors.success, ...typography.caption, fontWeight: '700' },
+  categoryChip: {
+    alignSelf: 'flex-start',
+    maxWidth: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    borderRadius: radii.md,
+    backgroundColor: colors.primarySoft,
+  },
+  category: { flexShrink: 1, color: colors.primary, ...typography.caption, fontWeight: '700' },
+  locationRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  location: { flex: 1, color: colors.textSecondary, ...typography.caption },
+  description: { color: colors.textSecondary, ...typography.body },
+  factsRow: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: spacing.sm },
+  experienceChip: {
+    flex: 1,
+    minHeight: 36,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    borderRadius: radii.pill,
+    backgroundColor: colors.successSoft,
+  },
+  experience: { flex: 1, color: colors.success, ...typography.caption, fontWeight: '700' },
+  priceColumn: { flex: 1, alignItems: 'flex-end', gap: spacing.xxs },
+  priceHint: { color: colors.textSecondary, fontSize: 11, lineHeight: 14 },
+  price: { maxWidth: '100%', color: colors.ink, textAlign: 'right', ...typography.label, fontWeight: '700' },
+  action: {
+    minHeight: sizing.touchTarget,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.xs,
+    borderRadius: radii.md,
+    backgroundColor: colors.primary,
+  },
+  actionLabel: { color: colors.white, ...typography.bodyStrong },
 });

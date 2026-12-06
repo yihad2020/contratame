@@ -1,0 +1,84 @@
+name: Database backups
+
+on:
+  schedule:
+    # Bolivia (UTC-4): incremental diario 02:15 y full semanal domingo 03:00.
+    - cron: '15 6 * * *'
+    - cron: '0 7 * * 0'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Backup mode
+        required: true
+        default: Incremental
+        type: choice
+        options:
+          - Incremental
+          - Full
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SUPABASE_PROJECT_REF: nsevkemccmelkdialhpw
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      BACKUP_ENCRYPTION_PASSWORD: ${{ secrets.BACKUP_ENCRYPTION_PASSWORD }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Select backup mode
+        id: config
+        shell: pwsh
+        run: |
+          if ('${{ github.event_name }}' -eq 'workflow_dispatch') {
+            $mode = '${{ inputs.mode }}'
+          } elseif ('${{ github.event.schedule }}' -eq '0 7 * * 0') {
+            $mode = 'Full'
+          } else {
+            $mode = 'Incremental'
+          }
+          $retention = if ($mode -eq 'Full') { 60 } else { 30 }
+          "mode=$mode" >> $env:GITHUB_OUTPUT
+          "retention=$retention" >> $env:GITHUB_OUTPUT
+
+      - name: Require protected secrets
+        shell: pwsh
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:SUPABASE_ACCESS_TOKEN)) { throw 'SUPABASE_ACCESS_TOKEN is not configured.' }
+          if ([string]::IsNullOrWhiteSpace($env:BACKUP_ENCRYPTION_PASSWORD)) { throw 'BACKUP_ENCRYPTION_PASSWORD is not configured.' }
+
+      - name: Create backup
+        id: backup
+        shell: pwsh
+        run: |
+          $archive = ./scripts/backups/Invoke-ContratameBackup.ps1 -Mode '${{ steps.config.outputs.mode }}'
+          ./scripts/backups/Test-ContratameBackup.ps1 -ArchivePath $archive
+          "archive=$archive" >> $env:GITHUB_OUTPUT
+          "name=$([IO.Path]::GetFileNameWithoutExtension($archive))" >> $env:GITHUB_OUTPUT
+
+      - name: Encrypt backup
+        shell: bash
+        run: |
+          openssl enc -aes-256-cbc -salt -pbkdf2 -iter 200000 \
+            -in '${{ steps.backup.outputs.archive }}' \
+            -out '${{ steps.backup.outputs.archive }}.enc' \
+            -pass env:BACKUP_ENCRYPTION_PASSWORD
+          rm -- '${{ steps.backup.outputs.archive }}'
+
+      - name: Upload encrypted backup
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.backup.outputs.name }}
+          path: ${{ steps.backup.outputs.archive }}.enc
+          if-no-files-found: error
+          retention-days: ${{ steps.config.outputs.retention }}

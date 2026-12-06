@@ -1,4 +1,4 @@
-import { LargeSecureStore } from '@/lib/auth-storage.native';
+import { LargeSecureStore, RememberAwareAuthStorage } from '@/lib/auth-storage.native';
 
 const mockEncryptedValues = new Map<string, string>();
 const mockSecureKeys = new Map<string, string>();
@@ -44,5 +44,62 @@ describe('almacenamiento seguro nativo de sesión', () => {
 
     expect(mockEncryptedValues.has('supabase-session')).toBe(false);
     expect(mockSecureKeys.has('supabase-session')).toBe(false);
+  });
+
+  it('IMP-031: un valor corrupto o sin clave se elimina y se trata como sin sesión', async () => {
+    const storage = new LargeSecureStore();
+    mockEncryptedValues.set('supabase-session', 'zz-not-hex');
+    mockSecureKeys.set('supabase-session', 'a'.repeat(64));
+    await expect(storage.getItem('supabase-session')).resolves.toBeNull();
+    expect(mockEncryptedValues.has('supabase-session')).toBe(false);
+
+    mockEncryptedValues.set('orphan', 'abcd');
+    await expect(storage.getItem('orphan')).resolves.toBeNull();
+    expect(mockEncryptedValues.has('orphan')).toBe(false);
+  });
+});
+
+describe('IMP-031 sesión según «Recordar acceso»', () => {
+  beforeEach(() => {
+    mockEncryptedValues.clear();
+    mockSecureKeys.clear();
+  });
+
+  it('sin recordar acceso, la sesión vive solo en memoria y se purga la copia anterior', async () => {
+    const legacy = new LargeSecureStore();
+    await legacy.setItem('sb-auth-token', 'sesion-antigua');
+    const storage = new RememberAwareAuthStorage();
+
+    await expect(storage.getItem('sb-auth-token')).resolves.toBeNull();
+    expect(mockEncryptedValues.has('sb-auth-token')).toBe(false);
+    await storage.setItem('sb-auth-token', 'sesion-nueva');
+    expect(mockEncryptedValues.has('sb-auth-token')).toBe(false);
+    await expect(storage.getItem('sb-auth-token')).resolves.toBe('sesion-nueva');
+  });
+
+  it('con recordar acceso, persiste cifrada', async () => {
+    mockSecureKeys.set('contratame.auth.remember-access', 'true');
+    const storage = new RememberAwareAuthStorage();
+    await storage.setItem('sb-auth-token', 'sesion');
+    expect(mockEncryptedValues.has('sb-auth-token')).toBe(true);
+    await expect(new RememberAwareAuthStorage().getItem('sb-auth-token')).resolves.toBe('sesion');
+  });
+
+  it('desactivar la persistencia borra la copia en disco y mantiene la sesión actual', async () => {
+    mockSecureKeys.set('contratame.auth.remember-access', 'true');
+    const storage = new RememberAwareAuthStorage();
+    await storage.setItem('sb-auth-token', 'sesion');
+
+    await storage.setPersistence(false);
+
+    expect(mockEncryptedValues.has('sb-auth-token')).toBe(false);
+    await expect(storage.getItem('sb-auth-token')).resolves.toBe('sesion');
+  });
+
+  it('activar la persistencia escribe la sesión en memoria al disco', async () => {
+    const storage = new RememberAwareAuthStorage();
+    await storage.setItem('sb-auth-token', 'sesion');
+    await storage.setPersistence(true);
+    expect(mockEncryptedValues.has('sb-auth-token')).toBe(true);
   });
 });

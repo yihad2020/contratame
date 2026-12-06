@@ -1,5 +1,9 @@
 # MOD-13 — Certificación de trabajadores
 
+> **SUPERADO POR `IMP-025` (2026-11-20):** la verificación del trabajador es gratuita y se deriva de la aprobación administrativa (`approval_status = 'approved'` y cuenta activa). Las RPC de esta certificación pagada quedaron revocadas para clientes, la interfaz fue retirada y `certification_memberships` se conserva temporalmente solo como historial. El contenido siguiente se mantiene sin cambios como registro histórico.
+
+> **MÓDULO LEGADO:** refleja una implementación anterior validada técnicamente, pero superada por la decisión de negocio `ADR-001`. La verificación profesional será gratuita y Premium será una suscripción separada de Bs 50 mensuales para la segunda versión. Este módulo no debe presentarse como comportamiento final ni desplegarse como certificación pagada.
+
 **Estado:** IMPLEMENTED / AUTOMATED VALIDATION COMPLETE; MANUAL E2E DEFERRED  
 **Requisitos:** `RF-122..RF-135`, `RNF-079..RNF-086`  
 **Implementación:** `IMP-015`

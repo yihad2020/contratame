@@ -2,15 +2,16 @@ import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
-import { Avatar } from '@/components/ui/Avatar';
-import { Icon, glyphForText, type IconName } from '@/components/ui/Icon';
-import { Card, IconBubble, SectionTitle, StatusPill } from '@/components/ui/Kit';
+import { AppButton } from '@/components/ui/AppButton';
+import { AppIcon } from '@/components/ui/AppIcon';
 import { MarketplaceHeader } from '@/components/ui/MarketplaceHeader';
 import { MarketplaceNav } from '@/components/ui/MarketplaceNav';
-import { PillButton } from '@/components/ui/PillButton';
 import { Screen } from '@/components/ui/Screen';
+import { StatusBadge } from '@/components/ui/StatusBadge';
 import { ErrorMessage, FeedbackMessage } from '@/components/ui/Typography';
-import { ui } from '@/constants/theme';
+import { colors, radii, spacing, typography } from '@/constants/theme';
+import { UserAvatar } from '@/modules/avatar/components/UserAvatar';
+import { useContextAvatarPaths } from '@/modules/avatar/use-context-avatars';
 import { bookingFailureMessage } from '@/modules/booking/booking-errors';
 import {
   availableBookingAction,
@@ -21,8 +22,7 @@ import {
   normalizeBookingId,
 } from '@/modules/booking/booking-model';
 import { getMyBooking, transitionBooking } from '@/modules/booking/booking-service';
-import { bookingStatusIcon, bookingStatusTone } from '@/modules/booking/screens/booking-status-ui';
-import type { BookingAction, BookingDetail } from '@/modules/booking/types';
+import type { BookingAction, BookingDetail, BookingStatus } from '@/modules/booking/types';
 import { ReviewCard } from '@/modules/review/components/ReviewCard';
 import { canCreateBookingReview } from '@/modules/review/review-model';
 import { getMyBookingReview } from '@/modules/review/review-service';
@@ -59,19 +59,17 @@ export function BookingDetailScreen({ bookingIdParam }: { bookingIdParam: string
       header={<MarketplaceHeader back={() => router.back()} eyebrow="TRABAJO" title="Detalle de contratación" subtitle="Seguimiento seguro del servicio acordado." />}
     >
       {state.kind === 'loading' ? (
-        <Card style={styles.state}>
-          <View accessibilityRole="progressbar" style={styles.stateInner}>
-            <ActivityIndicator color={ui.accent} />
-            <Text style={styles.muted}>Cargando trabajo…</Text>
-          </View>
-        </Card>
+        <View accessibilityRole="progressbar" style={styles.state}>
+          <ActivityIndicator color={colors.primary} />
+          <Text style={styles.muted}>Cargando trabajo…</Text>
+        </View>
       ) : null}
       {state.kind === 'unavailable' ? <UnavailableBooking /> : null}
       {state.kind === 'error' ? (
-        <Card style={styles.state}>
+        <View style={styles.state}>
           <ErrorMessage>{state.message}</ErrorMessage>
-          <PillButton label="Reintentar" icon="refresh" onPress={() => { setState({ kind: 'loading' }); setAttempt((value) => value + 1); }} />
-        </Card>
+          <AppButton label="Reintentar" onPress={() => { setState({ kind: 'loading' }); setAttempt((value) => value + 1); }} />
+        </View>
       ) : null}
       {state.kind === 'ready' ? (
         <ReadyBooking detail={state.detail} review={state.review} onChanged={() => setAttempt((value) => value + 1)} />
@@ -82,12 +80,11 @@ export function BookingDetailScreen({ bookingIdParam }: { bookingIdParam: string
 
 function UnavailableBooking() {
   return (
-    <Card style={styles.state}>
-      <View style={styles.centered}><IconBubble name="briefcase" variant="soft" size={68} /></View>
-      <Text style={[styles.title, styles.centerText]}>Trabajo no disponible</Text>
+    <View style={styles.state}>
+      <Text style={styles.title}>Trabajo no disponible</Text>
       <Text style={styles.muted}>No existe o no participas en esta contratación.</Text>
-      <PillButton label="Volver a mis trabajos" variant="outline" onPress={() => router.replace('/(app)/bookings' as never)} />
-    </Card>
+      <AppButton label="Volver a mis trabajos" variant="secondary" onPress={() => router.replace('/(app)/bookings' as never)} />
+    </View>
   );
 }
 
@@ -95,55 +92,43 @@ function ReadyBooking({ detail, review, onChanged }: { detail: BookingDetail; re
   const counterpart = detail.perspective === 'customer'
     ? detail.worker_display_name
     : detail.customer_display_name;
+  const avatarPaths = useContextAvatarPaths('booking', [detail.booking_id]);
   return (
     <>
-      <Card style={styles.hero}>
+      <View style={styles.hero}>
         <View style={styles.headingRow}>
-          <IconBubble name={glyphForText(detail.service_title)} variant="soft" shape="square" size={64} iconSize={34} />
+          <UserAvatar name={counterpart} path={avatarPaths[detail.booking_id]} size={52} />
           <View style={styles.headingCopy}>
             <Text style={styles.title}>{detail.service_title}</Text>
-            <StatusPill icon={bookingStatusIcon(detail.booking_status)} label={bookingStatusLabels[detail.booking_status]} tone={bookingStatusTone(detail.booking_status)} />
+            <Text style={styles.counterpart}>
+              {detail.perspective === 'customer' ? 'Trabajador' : 'Cliente'}: {counterpart}
+            </Text>
           </View>
+          <StatusBadge label={bookingStatusLabels[detail.booking_status]} tone={statusTone(detail.booking_status)} />
         </View>
-        <View style={styles.counterpartRow}>
-          <Avatar name={counterpart} size={44} />
-          <View style={styles.flex}>
-            <Text style={styles.label}>{detail.perspective === 'customer' ? 'Profesional' : 'Cliente'}</Text>
-            <Text numberOfLines={1} style={styles.counterpart}>{counterpart}</Text>
-          </View>
-        </View>
-        <View style={styles.divider} />
-        <View style={styles.metaRow}>
-          <Icon color={ui.muted} name="calendar-month" size={22} />
-          <Text style={styles.schedule}>Programado: {formatBookingDateTime(detail.scheduled_at)}</Text>
-        </View>
-        <View style={styles.metaRow}>
-          <Icon color={ui.muted} name="cash" size={22} />
-          <Text style={styles.price}>{formatBookingAmount(detail.agreed_price_bob)}</Text>
-        </View>
-      </Card>
+        <Text style={styles.price}>{formatBookingAmount(detail.agreed_price_bob)}</Text>
+        <Text style={styles.schedule}>Programado: {formatBookingDateTime(detail.scheduled_at)}</Text>
+      </View>
 
       <DetailSection title="Trabajo acordado">
-        <DetailRow icon="text-box" label="Descripción de la solicitud" value={detail.job_description} />
-        <DetailRow icon="map-marker" label="Zona" value={detail.job_area_label} />
-        <DetailRow icon="home-map-marker" label="Dirección exacta privada" value={detail.address_text ?? 'No indicada'} />
-        <DetailRow icon="crosshairs-gps" label="Coordenadas privadas" value={`${detail.exact_latitude.toFixed(5)}, ${detail.exact_longitude.toFixed(5)}`} />
+        <DetailRow label="Descripción de la solicitud" value={detail.job_description} />
+        <DetailRow label="Zona" value={detail.job_area_label} />
+        <DetailRow label="Dirección exacta privada" value={detail.address_text ?? 'No indicada'} />
+        <DetailRow label="Ubicación exacta" value="Compartida de forma privada entre los participantes" />
       </DetailSection>
 
       <DetailSection title="Estado del servicio">
-        <DetailRow icon="play-circle" label="Inicio real" value={detail.started_at ? formatBookingDateTime(detail.started_at) : 'Pendiente'} />
-        <DetailRow icon="flag-checkered" label="Finalización solicitada" value={detail.completion_requested_at ? formatBookingDateTime(detail.completion_requested_at) : 'Pendiente'} />
-        <DetailRow icon="check-decagram" label="Finalización confirmada" value={detail.completed_at ? formatBookingDateTime(detail.completed_at) : 'Pendiente'} />
+        <BookingProgress status={detail.booking_status} />
+        <DetailRow label="Inicio real" value={detail.started_at ? formatBookingDateTime(detail.started_at) : 'Pendiente'} />
+        <DetailRow label="Finalización solicitada" value={detail.completion_requested_at ? formatBookingDateTime(detail.completion_requested_at) : 'Pendiente'} />
+        <DetailRow label="Finalización confirmada" value={detail.completed_at ? formatBookingDateTime(detail.completed_at) : 'Pendiente'} />
         <LifecycleAction detail={detail} onChanged={onChanged} />
       </DetailSection>
 
       <DetailSection title="Historial">
         {detail.status_history.map((item, index) => (
           <View key={`${item.created_at}-${index}`} style={styles.historyItem}>
-            <View style={styles.historyRail}>
-              <View style={styles.historyMarker} />
-              {index < detail.status_history.length - 1 ? <View style={styles.historyLine} /> : null}
-            </View>
+            <View style={styles.historyMarker} />
             <View style={styles.historyCopy}>
               <Text style={styles.historyTitle}>{bookingStatusLabels[item.new_status]}</Text>
               <Text style={styles.meta}>{bookingHistoryActorLabels[item.changed_by_role]} · {formatBookingDateTime(item.created_at)}</Text>
@@ -154,29 +139,51 @@ function ReadyBooking({ detail, review, onChanged }: { detail: BookingDetail; re
 
       {review ? (
         <DetailSection title="Reseña del servicio">
-          <ReviewCard review={review} />
+          <ReviewCard review={review} variant={detail.perspective === 'customer' ? 'own' : 'participant'} />
           <FeedbackMessage tone="info">La reseña enviada es de solo lectura.</FeedbackMessage>
         </DetailSection>
       ) : canCreateBookingReview(detail.perspective, detail.booking_status, review) ? (
         <DetailSection title="Reseña del servicio">
-          <View style={styles.reviewInvite}>
-            <IconBubble name="star" variant="soft" size={48} />
-            <Text style={[styles.value, styles.flex]}>Tu experiencia ayuda a construir una reputación real del profesional.</Text>
-          </View>
-          <PillButton
+          <Text style={styles.value}>Tu experiencia ayuda a construir una reputación real del trabajador.</Text>
+          <AppButton
             label="Calificar servicio"
-            icon="pencil"
+            icon="edit"
             onPress={() => router.push({ pathname: '/(app)/booking/[bookingId]/review', params: { bookingId: detail.booking_id } } as never)}
           />
         </DetailSection>
       ) : null}
-      <PillButton
-        icon="flag"
+      <AppButton
+        icon="report"
         label="Reportar esta contratación"
-        variant="outline"
+        variant="ghost"
         onPress={() => router.push({ pathname: '/(app)/booking/[bookingId]/report', params: { bookingId: detail.booking_id } } as never)}
       />
     </>
+  );
+}
+
+const lifecycle: BookingStatus[] = ['scheduled', 'in_progress', 'completion_pending', 'completed'];
+
+function BookingProgress({ status }: { status: BookingStatus }) {
+  if (status === 'cancelled') return <FeedbackMessage tone="info">Esta contratación fue cancelada.</FeedbackMessage>;
+  const currentIndex = lifecycle.indexOf(status);
+  return (
+    <View accessibilityLabel={`Progreso: ${bookingStatusLabels[status]}`} style={styles.progress}>
+      {lifecycle.map((step, index) => {
+        const reached = index <= currentIndex;
+        return (
+          <View key={step} style={styles.progressItem}>
+            <View style={styles.progressRail}>
+              <View style={[styles.progressMarker, reached && styles.progressMarkerReached]}>
+                {reached ? <AppIcon name="check" color={colors.white} size={14} /> : <Text style={styles.progressNumber}>{index + 1}</Text>}
+              </View>
+              {index < lifecycle.length - 1 ? <View style={[styles.progressLine, index < currentIndex && styles.progressLineReached]} /> : null}
+            </View>
+            <Text style={[styles.progressLabel, reached && styles.progressLabelReached]}>{bookingStatusLabels[step]}</Text>
+          </View>
+        );
+      })}
+    </View>
   );
 }
 
@@ -215,30 +222,17 @@ function LifecycleAction({ detail, onChanged }: { detail: BookingDetail; onChang
     <View style={styles.action}>
       <FeedbackMessage tone="info">{actionHelp(action)}</FeedbackMessage>
       {failure ? <ErrorMessage>{failure}</ErrorMessage> : null}
-      <PillButton label={actionLabel(action)} icon="check-circle" loading={submitting} onPress={() => void submit(action)} />
+      <AppButton label={actionLabel(action)} icon="check" loading={submitting} onPress={() => void submit(action)} />
     </View>
   );
 }
 
 function DetailSection({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <View style={styles.sectionBlock}>
-      <SectionTitle title={title} />
-      <Card style={styles.section}>{children}</Card>
-    </View>
-  );
+  return <View style={styles.section}><Text style={styles.sectionTitle}>{title}</Text>{children}</View>;
 }
 
-function DetailRow({ icon, label, value }: { icon: IconName; label: string; value: string }) {
-  return (
-    <View style={styles.row}>
-      <Icon color={ui.muted} name={icon} size={22} />
-      <View style={styles.flex}>
-        <Text style={styles.label}>{label}</Text>
-        <Text style={styles.value}>{value}</Text>
-      </View>
-    </View>
-  );
+function DetailRow({ label, value }: { label: string; value: string }) {
+  return <View style={styles.row}><Text style={styles.label}>{label}</Text><Text style={styles.value}>{value}</Text></View>;
 }
 
 function actionLabel(action: BookingAction) {
@@ -253,36 +247,43 @@ function actionHelp(action: BookingAction) {
   return 'Confirma únicamente cuando el trabajo acordado esté finalizado.';
 }
 
+function statusTone(status: BookingStatus): 'success' | 'warning' | 'danger' | 'info' {
+  if (status === 'completed') return 'success';
+  if (status === 'cancelled') return 'danger';
+  if (status === 'in_progress' || status === 'completion_pending') return 'info';
+  return 'warning';
+}
+
 const styles = StyleSheet.create({
-  screen: { gap: 16, paddingTop: 20 },
-  flex: { flex: 1 },
-  state: { minHeight: 240, gap: 14, justifyContent: 'center', padding: 24 },
-  stateInner: { alignItems: 'center', gap: 12 },
-  centered: { alignSelf: 'center' },
-  centerText: { textAlign: 'center' },
-  muted: { color: ui.muted, textAlign: 'center', fontSize: 15, lineHeight: 21 },
-  hero: { gap: 14 },
-  headingRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 14 },
-  headingCopy: { flex: 1, gap: 8 },
-  title: { color: ui.ink, fontSize: 19, lineHeight: 25, fontWeight: '700' },
-  counterpartRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  counterpart: { color: ui.ink, fontSize: 16, lineHeight: 21, fontWeight: '600' },
-  divider: { height: 1, backgroundColor: ui.divider },
-  metaRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  price: { flex: 1, color: ui.greenText, fontSize: 18, lineHeight: 24, fontWeight: '800' },
-  schedule: { flex: 1, color: ui.inkSoft, fontSize: 15, lineHeight: 20, fontWeight: '600' },
-  sectionBlock: { gap: 8 },
-  section: { gap: 14 },
-  row: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
-  label: { color: ui.muted, fontSize: 13, lineHeight: 18 },
-  value: { color: ui.ink, fontSize: 15, lineHeight: 21, fontWeight: '600' },
-  action: { gap: 12, paddingTop: 4 },
-  reviewInvite: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  historyItem: { flexDirection: 'row', gap: 12 },
-  historyRail: { width: 12, alignItems: 'center' },
-  historyMarker: { width: 12, height: 12, marginTop: 4, borderRadius: 6, backgroundColor: ui.accent },
-  historyLine: { flex: 1, width: 2, marginTop: 4, marginBottom: -14, backgroundColor: ui.accentSoft },
-  historyCopy: { flex: 1, gap: 2 },
-  historyTitle: { color: ui.ink, fontSize: 15, lineHeight: 20, fontWeight: '700' },
-  meta: { color: ui.muted, fontSize: 13, lineHeight: 18 },
+  screen: { gap: spacing.lg, paddingTop: spacing.xl },
+  state: { minHeight: 260, gap: spacing.md, justifyContent: 'center', padding: spacing.xl, borderWidth: 1, borderColor: colors.border, borderRadius: radii.xl, backgroundColor: colors.surface },
+  muted: { color: colors.textSecondary, textAlign: 'center', ...typography.body },
+  hero: { gap: spacing.md, paddingHorizontal: spacing.xs, paddingBottom: spacing.lg, borderBottomWidth: 1, borderColor: colors.border, backgroundColor: colors.transparent },
+  headingRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
+  headingCopy: { flex: 1, gap: spacing.xs },
+  title: { color: colors.navy, ...typography.title },
+  counterpart: { color: colors.primary, ...typography.label },
+  price: { color: colors.success, ...typography.title },
+  schedule: { color: colors.text, ...typography.bodyStrong },
+  section: { gap: spacing.md, paddingHorizontal: spacing.xs, paddingTop: spacing.md, paddingBottom: spacing.lg, borderTopWidth: 2, borderTopColor: colors.ink, backgroundColor: colors.transparent },
+  sectionTitle: { color: colors.navy, ...typography.section },
+  row: { gap: spacing.xs, paddingTop: spacing.md, borderTopWidth: 1, borderTopColor: colors.border },
+  label: { color: colors.textSecondary, ...typography.caption },
+  value: { color: colors.text, ...typography.bodyStrong },
+  action: { gap: spacing.md, paddingTop: spacing.sm },
+  progress: { flexDirection: 'row', paddingBottom: spacing.sm },
+  progressItem: { flex: 1, alignItems: 'center', gap: spacing.sm },
+  progressRail: { width: '100%', flexDirection: 'row', alignItems: 'center' },
+  progressMarker: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center', borderRadius: radii.pill, borderWidth: 1, borderColor: colors.borderStrong, backgroundColor: colors.surface },
+  progressMarkerReached: { borderColor: colors.primary, backgroundColor: colors.primary },
+  progressLine: { flex: 1, height: 2, backgroundColor: colors.border },
+  progressLineReached: { backgroundColor: colors.primary },
+  progressNumber: { color: colors.textSecondary, ...typography.caption, fontWeight: '700' },
+  progressLabel: { minHeight: 36, color: colors.textSecondary, textAlign: 'center', fontSize: 11, lineHeight: 16, fontWeight: '600' },
+  progressLabelReached: { color: colors.primary },
+  historyItem: { flexDirection: 'row', gap: spacing.md, paddingVertical: spacing.sm },
+  historyMarker: { width: 10, height: 10, marginTop: 5, borderRadius: radii.pill, backgroundColor: colors.primary },
+  historyCopy: { flex: 1, gap: spacing.xs },
+  historyTitle: { color: colors.text, ...typography.bodyStrong },
+  meta: { color: colors.textSecondary, ...typography.caption },
 });

@@ -56,8 +56,15 @@ export type MarketplaceResult = {
   price_bob: number | null;
   distance_m: number | null;
   total_count: number;
+  /** Free verification derived from approval (ADR-001); no price or expiration. */
   is_verified: boolean;
-  certification_expires_at: string | null;
+};
+
+export type MarketplaceMapPoint = {
+  worker_id: string;
+  /** Privacy-preserving approximate coordinate; never the worker's private base. */
+  latitude: number;
+  longitude: number;
 };
 
 export type MarketplaceCategory = Pick<ServiceCategory, 'id' | 'name' | 'slug' | 'icon_key' | 'sort_order'>;

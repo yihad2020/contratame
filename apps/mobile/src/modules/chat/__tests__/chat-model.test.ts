@@ -37,7 +37,7 @@ function conversation(id: string, activityAt: string): ChatConversationListItem 
     service_request_id: 'e0000000-0000-4000-8000-000000000001',
     conversation_status: 'active',
     perspective: 'customer',
-    counterpart_display_name: 'Ana Profesional',
+    counterpart_display_name: 'Ana Rojas',
     service_title: 'Instalación eléctrica',
     request_status: 'pending',
     latest_message_type: null,

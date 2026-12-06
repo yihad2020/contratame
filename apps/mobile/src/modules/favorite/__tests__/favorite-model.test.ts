@@ -15,7 +15,7 @@ function favorite(overrides: Partial<FavoriteListItem> = {}): FavoriteListItem {
     favorite_created_at: '2026-10-04T16:00:00Z',
     available: true,
     display_name: 'Ana P.',
-    professional_bio: 'Servicio profesional.',
+    professional_bio: 'Servicio de electricidad.',
     years_experience: 5,
     public_area_label: 'Equipetrol',
     city: 'Santa Cruz de la Sierra',

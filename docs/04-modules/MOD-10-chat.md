@@ -46,7 +46,7 @@ No se usa Broadcast, Presence, typing, read receipts, polling ni servidor WebSoc
 ## 6. Experiencia móvil
 
 - Bandeja Chat: conversaciones reales, contraparte, servicio, estado, preview, actividad, vacío/error/reintento y keyset.
-- Conversación: cabecera contextual, burbujas azul/gris, sistema centrado, timestamps `America/La_Paz`, carga anterior, conexión, composer y safe-area/teclado.
+- Conversación: cabecera contextual, foto o iniciales del remitente junto a cada burbuja azul/gris, sistema centrado sin avatar, timestamps `America/La_Paz`, carga anterior, conexión, composer y safe-area/teclado.
 - Composer: normaliza/valida, evita doble toque, reutiliza UUID tras resultado incierto, muestra contador desde 1.800 y nunca trunca.
 - Solicitud: CTA `Abrir chat` resuelve su conversación real.
 - Cerrada: historia visible y composer sustituido por aviso.

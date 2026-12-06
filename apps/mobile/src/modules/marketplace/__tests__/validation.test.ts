@@ -18,7 +18,7 @@ function result(workerId: string, totalCount = 2): MarketplaceResult {
   return {
     worker_id: workerId,
     display_name: 'Ana P.',
-    professional_bio: 'Trabajo profesional seguro.',
+    professional_bio: 'Trabajo seguro y ordenado.',
     years_experience: 5,
     public_area_label: 'Equipetrol',
     city: 'Santa Cruz de la Sierra',
@@ -35,7 +35,6 @@ function result(workerId: string, totalCount = 2): MarketplaceResult {
     distance_m: null,
     total_count: totalCount,
     is_verified: false,
-    certification_expires_at: null,
   };
 }
 

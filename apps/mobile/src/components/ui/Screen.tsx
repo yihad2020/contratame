@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { colors, sizing, spacing, ui } from '@/constants/theme';
+import { colors, sizing, spacing } from '@/constants/theme';
 
 type ScreenProps = PropsWithChildren<{
   scroll?: boolean;
@@ -30,7 +30,11 @@ export function Screen({ children, scroll = true, contentStyle, background, head
   );
   const content = (
     <View style={[styles.frame, { width: contentWidth }]}>
-      <View style={[styles.content, header && !footer ? { paddingBottom: spacing.xl + insets.bottom } : undefined, contentStyle]}>{children}</View>
+      <View style={[
+        styles.content,
+        footer ? styles.contentWithFooter : header ? { paddingBottom: spacing.xl + insets.bottom } : undefined,
+        contentStyle,
+      ]}>{children}</View>
     </View>
   );
 
@@ -63,10 +67,10 @@ const styles = StyleSheet.create({
   background: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 },
   flex: { flex: 1 },
   safeArea: { flex: 1, backgroundColor: colors.background },
-  headerSafe: { backgroundColor: ui.header },
+  headerSafe: { backgroundColor: colors.background },
   clear: { backgroundColor: colors.transparent },
   scroll: { flexGrow: 1 },
-  scrollBackground: { backgroundColor: ui.page },
+  scrollBackground: { backgroundColor: colors.background },
   footer: { backgroundColor: colors.surface },
   frame: {
     flex: 1,
@@ -77,4 +81,5 @@ const styles = StyleSheet.create({
     paddingTop: spacing.sm,
     paddingBottom: spacing.xl,
   },
+  contentWithFooter: { paddingBottom: 128 },
 });

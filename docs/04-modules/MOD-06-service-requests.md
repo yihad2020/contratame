@@ -75,3 +75,9 @@ Cotización/revisiones, aceptación, booking, trabajo, cancelación, reseñas, c
 El reset local aplicó MOD-01 a MOD-06 y pgTAP aprobó **6 archivos / 331 aserciones**, incluidas **68/68** de MOD-06. Aprobaron TypeScript, ESLint, Jest (**8 suites / 82 pruebas**), Expo Doctor (**21/21**), alineación de dependencias, export web y `git diff --check`; sus avisos LF/CRLF son informativos.
 
 El `db push --dry-run` no se ejecutó: el entorno rechazó contactar el proyecto vinculado por destino externo no verificado. No se intentó eludir el control y no se aplicó ninguna migración remota. Integración real con Supabase de desarrollo y Android permanecen diferidas.
+
+## Ampliación IMP-028 — Perspectiva única (RF-146..RF-150)
+
+- Migración `20261121030000_worker_perspective_eligibility.sql`: `private.is_current_user_eligible_worker()`, `public.get_my_worker_mode_eligibility()` → `(is_eligible boolean, worker_id uuid)`, y reemplazo de `list_my_service_requests` / `list_my_bookings` con el mismo contrato y la rama `worker` restringida a trabajadores elegibles.
+- Móvil: `src/modules/perspective/` (`PerspectiveProvider`, `usePerspective`, `PerspectiveSwitch`, `perspective-model`, `perspective-service`). El proveedor envuelve `app/(app)/_layout.tsx`; la preferencia se guarda en AsyncStorage con la clave `contratame.perspective.<profileId>` (no es dato sensible ni autorización).
+- `ServiceRequestsScreen` y `BookingsScreen` leen el modo del contexto; el aviso de Inicio filtra por audiencia según el modo.

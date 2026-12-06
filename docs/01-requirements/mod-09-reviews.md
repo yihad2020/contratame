@@ -68,6 +68,8 @@ Lock, constraint única, constraint de rating, FK, inmutabilidad y transacción 
 
 Los contratos omiten correo, teléfono, Auth, identidad del reviewer, request, quote, descripción, dirección y coordenadas. Reviews no evaden MOD-05.
 
+> **Enmienda IMP-027 / ADR-002 (2026-11-20):** la salida pública agrega `reviewer_display_name`, calculado en PostgreSQL como nombre + inicial del apellido («Miguel R.») para reseñas con nombre, o «Usuario anónimo» para reseñas anónimas. Siguen sin exponerse `profile_id`, apellido completo, correo, teléfono, Auth, `avatar_path`, booking, request, quote, dirección ni coordenadas. Las reseñas creadas antes de IMP-027 quedaron **con nombre** por decisión del propietario del producto; sus autores no eligieron esa opción al publicarlas.
+
 ### RNF-052 — Rendimiento y paginación
 
 Promedio/conteo se calculan en PostgreSQL y la lista pública se limita a 1–20; el perfil solicita diez recientes sin descargar todo el historial.
@@ -102,3 +104,27 @@ Expo SDK 57, TypeScript estricto, lógica pura separada, diseño existente y nin
 - Lint de esquemas `public,private`: sin errores.
 - `db push --dry-run`: identifica únicamente `20261001020000_mod09_reviews.sql`; no se aplicó remotamente.
 - La prueba manual Android contra Supabase real continúa diferida y no se registra como aprobada.
+
+## Ampliación IMP-027 — Reseña con nombre o anónima
+
+### RF-141 — Elección explícita de identidad
+Antes de enviar, el cliente elige «Mostrar mi nombre» (predeterminada) o «Publicar como anónimo», con una frase que explica la consecuencia. **Aceptación:** `create_booking_review(uuid, smallint, text, boolean)` exige la elección no nula; la regla una-reseña-por-booking, la normalización y la inmutabilidad no cambian.
+
+### RF-142 — Persistencia y migración
+`public.reviews.is_anonymous boolean not null default false`. **Aceptación:** las filas existentes quedan en `false` (con nombre) y la migración lo documenta.
+
+### RF-143 — Nombre público calculado en PostgreSQL
+`get_public_worker_reputation` devuelve `reviewer_display_name` e `is_anonymous`. **Aceptación:** con nombre → «Nombre I.»; anónima → «Usuario anónimo»; cuenta no activa → «Cliente de Contrátame!»; la fecha de una reseña anónima se trunca al día.
+
+### RF-144 — Sin vínculo para el trabajador en reseñas anónimas
+**Aceptación:** `get_my_booking_review` no devuelve una reseña anónima al trabajador y la notificación `review_received` anónima no tiene destino al booking. El autor sigue viendo su reseña. *(Enmienda de RF-080 para el trabajador.)*
+
+### RF-145 — Contrato de moderación
+`get_admin_review_identity(uuid)` devuelve la identidad interna solo a administradores activos de `user_roles`. **Aceptación:** trabajador, cliente y anónimo reciben `42501`.
+
+### RNF-089 — Privacidad aplicada en base de datos
+La interfaz móvil vuelve a forzar «Usuario anónimo» si una fila anónima llegara con nombre, pero la garantía está en las RPC. Riesgo residual: un trabajador con muy pocas contrataciones podría inferir el autor por la fecha (truncada al día) o el contenido del comentario.
+
+| Requisito | Módulo | Migración | Pruebas | Implementación |
+|---|---|---|---|---|
+| `RF-141..RF-145`, `RNF-089`, enmienda `RNF-051`/`RF-080` | `MOD-09` | `20261121020000_review_identity_choice.sql` | `TEST-530..TEST-556` | `IMP-027`, `ADR-002` |

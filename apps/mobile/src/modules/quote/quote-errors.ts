@@ -11,7 +11,7 @@ export function quoteFailureMessage(cause: unknown) {
   if (code === '55000' && /not quotable/i.test(message)) {
     return 'La solicitud ya no admite cotizaciones.';
   }
-  if (code === '55000') return 'La solicitud o el profesional ya no están en un estado válido.';
+  if (code === '55000') return 'La solicitud o el trabajador ya no están en un estado válido.';
   if (code === '22023' && /scheduled_at|schedule/i.test(message)) {
     return 'Revisa la fecha y hora definitivas de la contratación.';
   }

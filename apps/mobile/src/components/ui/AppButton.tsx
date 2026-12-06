@@ -39,6 +39,7 @@ export function AppButton({
 
   return (
     <Pressable
+      accessibilityLabel={loading ? `${label}, en progreso` : label}
       accessibilityRole="button"
       accessibilityState={{ busy: loading, disabled: isDisabled }}
       disabled={isDisabled}
@@ -77,10 +78,10 @@ const styles = StyleSheet.create({
   primary: { backgroundColor: colors.primary, borderColor: colors.primary },
   primaryPressed: { backgroundColor: colors.primaryPressed, borderColor: colors.primaryPressed },
   primaryDisabled: { backgroundColor: colors.primaryDisabled, borderColor: colors.primaryDisabled },
-  secondary: { backgroundColor: colors.surface, borderColor: colors.primary },
+  secondary: { backgroundColor: colors.surface, borderColor: colors.borderStrong },
   secondaryPressed: { backgroundColor: colors.primarySoft },
   ghost: { backgroundColor: colors.transparent, borderColor: colors.transparent },
-  ghostPressed: { backgroundColor: colors.primarySoft },
+  ghostPressed: { backgroundColor: colors.surfaceMuted },
   danger: { backgroundColor: colors.danger, borderColor: colors.danger },
   dangerPressed: { backgroundColor: colors.dangerPressed, borderColor: colors.dangerPressed },
   disabled: { opacity: 0.55 },

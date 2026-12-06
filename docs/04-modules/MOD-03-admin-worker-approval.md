@@ -19,7 +19,7 @@ MOD-03 incorpora el primer panel web administrativo para revisar la instantánea
 - `approve_worker_submission(request_id)`: decisión positiva atómica.
 - `reject_worker_submission(request_id, reason)`: decisión negativa atómica con motivo validado.
 - `audit_logs`: implementación del modelo append-only ya congelado en el esquema lógico.
-- Políticas RLS existentes de MOD-02: lectura owner/admin de worker, solicitud, ubicación y Storage; MOD-03 agrega lectura de contexto de `profiles` solo para admin.
+- RLS conserva lectura owner/admin de datos profesionales, ubicación y Storage. Tras `IMP-016`, las solicitudes crudas son admin-only; el worker recibe únicamente su último motivo de rechazo por RPC y el admin obtiene identidad mínima (`id`, nombre, apellido) por RPC, sin lectura amplia de `profiles`.
 
 ## 3. Acceso
 
@@ -45,6 +45,7 @@ El motivo se recorta y valida en UI y base de datos. Tras rechazo, MOD-02 permit
 
 - Sin `service_role` ni secretos privilegiados en Next.js.
 - Sin SELECT de `user_roles` desde el cliente; la comprobación es una RPC mínima.
+- Sin lectura worker de reviewer/notas internas ni lectura admin de teléfono/estado/avatar para la identidad de revisión.
 - Sin UPDATE directo de estados ni historial.
 - Sin RLS deshabilitada ni acceso normal a coordenadas/snapshots ajenos.
 - Bucket `worker-portfolio` privado; admin tiene lectura y no escritura administrativa.
@@ -59,3 +60,7 @@ La creación/identificación de la primera cuenta admin y la concesión de `user
 MOD-03 quedó completo y validado dentro del alcance aprobado. El reset local aplicó MOD-01, MOD-02 y MOD-03; las tres suites pgTAP aprobaron 159 aserciones. También aprobaron typecheck, lint, Vitest y build de producción del panel administrativo, además de las comprobaciones de regresión móvil.
 
 El historial de migraciones del proyecto Supabase vinculado está sincronizado hasta `20260922010000_mod03_admin_worker_approval.sql` y el lint del esquema vinculado aprobó. La integración real con Supabase de desarrollo confirmó acceso exclusivo de administrador, protección frente a anónimos y no administradores, revisión del snapshot inmutable y portafolio, aprobación, rechazo con motivo, reflejo móvil de ambos estados, edición y reenvío del mismo perfil rechazado, preservación del historial y rechazo de decisiones obsoletas o repetidas.
+
+## Verificación gratuita (`IMP-025`)
+
+La decisión de aprobación de este módulo es la acción autoritativa de verificación del trabajador: al aprobar un perfil laboral, el trabajador queda verificado sin pago y sin vencimiento. El flujo de aprobación y rechazo no cambia. El panel ya no muestra la sección «Certificaciones».

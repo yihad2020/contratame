@@ -246,7 +246,11 @@ Reglas estructurales principales:
 
 # 6. Certificación y pagos
 
+> **Estado legado:** las entidades de esta sección describen el freeze técnico anterior y no el modelo de negocio vigente. Conforme a `ADR-001`, la aprobación/verificación es gratuita, los trabajos se pagan directamente entre las partes y Premium de Bs 50 mensuales se modelará recién para la versión 2. `certification_memberships` deberá retirarse o migrarse mediante una decisión y migración posteriores.
+
 ## 6.1 certification_memberships
+
+> **Actualización `IMP-025`:** la tabla queda congelada como legado. La migración `20261120010000_free_worker_verification.sql` revoca el acceso de clientes a sus RPC, agrega el trigger `certification_memberships_block_new_rows` que impide nuevas filas y conserva temporalmente las existentes. La verificación del trabajador ya no depende de esta tabla: se deriva de `worker_profiles.approval_status = 'approved'` y `profiles.account_status = 'active'` mediante `public.get_public_worker_verifications(uuid[])`.
 
 Representa el historial de certificaciones opcionales de un trabajador.
 
@@ -657,10 +661,10 @@ No se crearán tablas propias para contraseñas, tokens de autenticación o cred
 
 Las siguientes decisiones permanecen pendientes y deberán resolverse antes de implementar los módulos afectados:
 
-1. Duración exacta de la certificación.
-2. Política de renovación de la certificación.
-3. Requisitos exactos para obtener y mostrar el badge certificado.
-4. Proveedor y flujo definitivo de pagos.
+1. Beneficios exactos de Premium.
+2. Política de cancelación, renovación y gracia de Premium.
+3. Migración o retiro seguro de `certification_memberships`.
+4. Proveedor y flujo definitivo de facturación Premium para la versión 2.
 5. Estrategia exacta para generar `public_location`.
 6. Radio mínimo y máximo permitido.
 7. Campos obligatorios para enviar un perfil a aprobación.

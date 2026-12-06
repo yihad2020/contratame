@@ -1,0 +1,32 @@
+# Local worktrees and temporary authoring folders
+/.worktrees/
+/.tmp/
+/.tmp_*/
+/tmp/
+/.backups/
+
+# Generated deliverables
+/output/
+/outputs/
+/Documentacion_*.pdf
+/gantt-*.png
+/gantt-*.svg
+/landscape-page-*.png
+/qa-page-*.png
+/screen_ideas/redesign.zip
+
+# Local mobile build, test and downloaded tool caches
+/apps/mobile/.build-logs/
+/apps/mobile/.gradle-user/
+/apps/mobile/.jdk-temurin21/
+/apps/mobile/.jdk-temurin21.zip
+/apps/mobile/.jest-cache/
+/apps/mobile/.jest-tmp/
+/apps/mobile/.tmp-*/
+/apps/mobile/android/release-signing.properties
+*.jks
+*.p12
+*.pem
+
+# Local admin test cache
+/apps/admin/.tmp-vitest/

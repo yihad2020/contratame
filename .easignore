@@ -1,0 +1,55 @@
+# EAS reads this file from the Git repository root and ignores all .gitignore
+# files when it is present. Keep the mobile exclusions here explicitly.
+
+# Dependencies and generated output
+node_modules/
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+.kotlin/
+.metro-health-check*
+*.tsbuildinfo
+*.orig.*
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+.DS_Store
+
+# Native and credential material generated locally
+android/
+ios/
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+*.pem
+*.apk
+
+# Local environment files are supplied through EAS environments
+.env
+.env.*
+!.env.example
+
+# Repository areas that are not required to compile the mobile application
+/.git
+/.codex-tmp
+.tmp*
+/.worktrees
+/apps/admin
+/docs
+/output
+/outputs
+/screen_ideas
+/scripts
+/supabase
+/tmp
+/assets
+/eas.json
+/lintcache
+/Documentacion_*.pdf
+/gantt-*.png
+/gantt-*.svg
+/landscape-*.png
+/qa-*.png

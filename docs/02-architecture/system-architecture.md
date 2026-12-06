@@ -93,7 +93,7 @@ Los módulos previstos inicialmente son:
 - Gestión de usuarios.
 - Perfiles de trabajadores.
 - Aprobación administrativa.
-- Certificación.
+- Aprobación y verificación profesional gratuita.
 - Servicios.
 - Categorías.
 - Disponibilidad.
@@ -140,7 +140,7 @@ La aplicación móvil será responsable de:
 - Favoritos.
 - Calificaciones.
 - Notificaciones.
-- Interacción con funcionalidades de certificación.
+- Consulta del estado de aprobación y verificación profesional.
 
 ### Restricciones
 
@@ -184,7 +184,7 @@ PostgreSQL almacenará información relacionada con:
 - Servicios.
 - Categorías.
 - Aprobaciones.
-- Certificaciones.
+- Aprobaciones y verificaciones profesionales.
 - Disponibilidad.
 - Solicitudes.
 - Cotizaciones.
@@ -200,6 +200,8 @@ PostgreSQL almacenará información relacionada con:
 La estructura exacta será definida en:
 
 `docs/03-database/`
+
+La continuidad de datos se define en `backup-and-recovery-plan.md`: full semanal, incremental diario y bitácora transaccional privada. En Supabase Free esta solución es lógica y no se presenta como equivalente a PITR/WAL.
 
 ---
 
@@ -308,23 +310,19 @@ La lógica deberá aplicarse tanto en:
 
 ---
 
-## 12. Certificación
+## 12. Verificación profesional y Premium
 
-La certificación será independiente de la aprobación.
-
-La arquitectura deberá permitir representar:
+La aprobación administrativa del perfil profesional es gratuita y constituye la verificación de Contrátame! para la primera versión. El estado público se deriva de la aprobación vigente; no depende de una compra ni de una membresía pagada.
 
 ```text
-Aprobado + no certificado
-
-Aprobado + certificado
+Perfil en borrador
+→ pendiente de aprobación
+→ aprobado y verificado gratuitamente
 ```
 
-Un trabajador no aprobado no podrá obtener visibilidad pública mediante una certificación.
+Premium se incorporará en una segunda versión como suscripción opcional de Bs 50 mensuales. Será un derecho comercial separado y no podrá modificar el estado de aprobación, la insignia de verificación, la reputación, las reseñas ni la moderación.
 
-El precio inicial planteado es Bs 50.
-
-La duración, renovación y proceso exacto de certificación todavía no se encuentran definidos.
+La arquitectura de la versión 2 deberá verificar el derecho Premium en el backend, conservar el historial de eventos de facturación y evitar que el cliente móvil pueda concederse beneficios por sí mismo.
 
 ---
 
@@ -374,7 +372,7 @@ Responsabilidades previstas:
 - Gestionar usuarios.
 - Gestionar categorías.
 - Gestionar reportes.
-- Supervisar certificaciones.
+- Aprobar y verificar perfiles profesionales.
 - Consultar actividad de la plataforma.
 
 El panel administrativo utilizará el mismo backend y la misma base de datos que la aplicación móvil.
@@ -406,19 +404,20 @@ Para:
 
 La tecnología específica se definirá antes de implementar el módulo correspondiente.
 
-### Pagos
+### Pagos y facturación
 
-La certificación de Bs 50 requerirá posteriormente una solución de pago.
+Los pagos por trabajos se acuerdan y realizan directamente entre cliente y profesional. La plataforma no los procesa, no actúa como custodio y no retiene comisiones.
 
-La pasarela definitiva todavía no está seleccionada.
+La segunda versión incorporará únicamente la facturación de la suscripción Premium de Bs 50 mensuales. La integración definitiva todavía no está seleccionada y deberá respetar las reglas del canal de distribución.
 
-No debe implementarse una integración de pagos hasta formalizar:
+No debe implementarse esa facturación hasta formalizar:
 
 - Proveedor.
 - Flujo.
 - Renovación.
 - Política de reembolso.
-- Duración de la certificación.
+
+La integración futura deberá conservar la vigencia ya definida de 12 meses calendario desde la aprobación administrativa.
 
 ---
 
@@ -534,7 +533,7 @@ Especial atención deberá darse a:
 - Documentos de identidad.
 - Datos de contacto.
 - Conversaciones.
-- Información de certificación.
+- Estado de aprobación, verificación y, en la versión 2, suscripción Premium.
 - Información administrativa.
 
 Los documentos utilizados para verificación no deberán ser públicamente accesibles.
@@ -698,7 +697,8 @@ Ejemplo conceptual:
 workers/
 ├── profile
 ├── approval
-├── certification
+├── verification
+├── premium              # versión 2
 ├── services
 ├── portfolio
 └── availability
@@ -737,8 +737,8 @@ La arquitectura todavía deberá formalizar:
 - Estrategia de estado local.
 - Estrategia de server state.
 - Estrategia exacta de notificaciones push.
-- Proveedor de pagos.
-- Arquitectura de certificación.
+- Proveedor y conciliación de facturación Premium para la versión 2.
+- Beneficios y ciclo de vida de la suscripción Premium.
 - Estrategia definitiva de geolocalización privada.
 - Estrategia de observabilidad.
 - Estrategia de pruebas E2E.

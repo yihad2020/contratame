@@ -122,7 +122,7 @@ Los cambios mantienen trazabilidad completa. **Aceptación:** `RF-011..022` y `R
 
 ## 4. Fuera de alcance
 
-Interfaz administrativa de aprobación/rechazo; certificación, cobro de Bs 50 y pagos; marketplace/búsqueda pública; solicitudes, cotizaciones, reservas, chat, reseñas, favoritos, reportes y push; reglas de edición posterior a aprobación; múltiples zonas, agenda instantánea, excepciones/calendarios y video de portafolio.
+Interfaz administrativa de aprobación/verificación gratuita; suscripción Premium de Bs 50 mensuales prevista para la versión 2; marketplace/búsqueda pública; solicitudes, cotizaciones, reservas, chat, reseñas, favoritos, reportes y push; reglas de edición posterior a aprobación; múltiples zonas, agenda instantánea, excepciones/calendarios y video de portafolio.
 
 ## 5. Trazabilidad
 

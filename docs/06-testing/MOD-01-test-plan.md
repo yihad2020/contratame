@@ -78,3 +78,54 @@ git diff --check
 ## 5. Criterio de salida
 
 Todos los controles disponibles deben pasar; cualquier integración que requiera credenciales, entrega real de email, proyecto remoto o Docker debe quedar explícitamente pendiente. Ninguna revisión estática sustituye las pruebas reales de RLS y Auth.
+
+## Ampliación IMP-029 — Foto de perfil (TEST-580..TEST-614)
+
+| ID | Caso | Tipo | Estado |
+| --- | --- | --- | --- |
+| TEST-580..TEST-585 | Bucket privado, límite 2 MB, MIME permitidos, SECURITY DEFINER, sin acceso anon a RPC/ayudantes, sin política UPDATE | pgTAP | Pasa |
+| TEST-586..TEST-587 | Fixture: reseña con nombre (A) y anónima (B) | pgTAP | Pasa |
+| TEST-588..TEST-592 | Ruta de otra carpeta, objeto inexistente y URL rechazados; reemplazo devuelve la ruta anterior | pgTAP | Pasa |
+| TEST-593..TEST-595 | Subida a carpeta ajena denegada; propia permitida; avatar vigente no borrable | pgTAP | Pasa |
+| TEST-596..TEST-606 | Lectura por terceros: trabajador público sí, avatar reemplazado no, reseñador con nombre sí, cliente solo anónimo no; `reviewer_avatar_path` null en anónimas; proyección de trabajadores acotada | pgTAP | Pasa |
+| TEST-607..TEST-608 | `clear_my_avatar` devuelve y borra la ruta | pgTAP | Pasa |
+| TEST-609 | `avatar-model.test.ts`: validación MIME/tamaño/dimensión, recorte, rutas propias, iniciales | Jest | Pasa |
+| TEST-610 | `avatar-service.test.ts`: subida, limpieza del anterior, rollback, no borrar rutas ajenas, tamaño, URL firmadas en caché | Jest | Pasa |
+| TEST-611 | `pending-avatar.test.ts`: solo mismo correo, una vez, caducidad y datos corruptos | Jest | Pasa |
+| TEST-612 | `UserAvatar.test.tsx`: iniciales, imagen firmada, error de carga, URL denegada, vista previa local | Jest | Pasa |
+| TEST-613 | `ReviewCard.test.tsx`: avatar en reseña con nombre, nunca en anónima | Jest | Pasa |
+| TEST-614 | `review-model.test.ts`: `reviewer_avatar_path` se descarta en anónimas | Jest | Pasa |
+
+Pruebas manuales pendientes: selector de fotos y recorte en Android real, subida diferida tras confirmar el correo, permisos denegados.
+
+## Ampliación IMP-037 — Avatares contextuales
+
+| ID | Escenario | Tipo | Estado |
+| --- | --- | --- | --- |
+| TEST-720 | `avatar-service.test.ts`: normaliza únicamente rutas válidas devueltas por `get_context_avatar_paths` | Jest | Pasa |
+| TEST-721 | `context_profile_avatars.test.sql`: contrato seguro, permisos, cliente y trabajador obtienen únicamente el avatar de su contraparte; tercero y `anon` son rechazados; lectura privada autorizada, tipo válido y consulta limitada a 50 contextos (13 aserciones) | pgTAP | Pasa |
+| TEST-722 | Chat, solicitudes, trabajos, favoritos y reportes muestran foto o iniciales y conservan navegación | Android manual | Pendiente |
+
+## Ampliación IMP-031 — Acceso recordado y biometría (TEST-660..TEST-689)
+
+| ID | Escenario | Tipo | Estado |
+| --- | --- | --- | --- |
+| TEST-660..TEST-665 | `access-lock.test.ts`: periodo de gracia, sin re-bloqueo sin biometría/cuenta inactiva/bloqueo previo, clasificación de resultados nativos, cuándo ofrecer biometría, mensajes, sesión expirada vs. error de red | Jest | Pasa |
+| TEST-666..TEST-670 | `auth-storage.native.test.ts`: valor corrupto o sin clave → nulo y limpieza; sin recordar → solo memoria y purga de la copia antigua; con recordar → persistencia cifrada; desactivar/activar persistencia | Jest | Pasa |
+| TEST-671..TEST-678 | `device-security.test.ts`: cambio de firma biométrica, biometría ya no registrada, restos tras reinstalar, instalación limpia, borrar todo al desactivar/olvidar, mapeo de errores nativos, error nativo → `unavailable` | Jest | Pasa |
+| TEST-679..TEST-686 | `auth-access-lifecycle.test.tsx`: re-bloqueo tras la gracia y no antes; «inactive» no bloquea; cambio de biometría en primer plano y al iniciar; sesión expirada; cuenta suspendida; re-consulta del estado al desbloquear; cancelar conserva el bloqueo; «Usar contraseña» no desactiva biometría; almacenamiento en memoria elegido antes de crear la sesión; «Dejar de recordar» | Jest | Pasa |
+| TEST-687..TEST-689 | `BiometricUnlockScreen.test.tsx`: una sola solicitud automática y sin repetir tras cancelar; tras 3 fallos solo contraseña; bloqueo del sensor oculta la opción | Jest | Pasa |
+
+Pruebas manuales pendientes (NO REALIZADAS): Android real con huella registrada/eliminada, bloqueo del sensor por intentos, segundo plano > 30 s, reinstalación en iOS con llavero persistente, expiración real del refresh token.
+
+## Ampliación IMP-032 — Registro por pasos y aceptación (TEST-690..TEST-719)
+
+| ID | Escenario | Tipo | Estado |
+| --- | --- | --- | --- |
+| TEST-690..TEST-705 | `legal_consent.test.sql`: tablas con RLS y sin acceso directo; RPC no ejecutables por `anon`; `SECURITY DEFINER` + `search_path`; aceptación del alta registrada; alta sin aceptación no bloqueada; versión desconocida no registrada; inmutabilidad; estado aceptado/no aceptado; versión no vigente rechazada; aceptación en la app idempotente; cuenta suspendida rechazada | pgTAP | Pasa |
+| TEST-706..TEST-713 | `sign-up-flow.test.ts`: siete pasos, navegación, progreso, validación de acceso y datos personales (negativos), aceptación obligatoria, destino de errores del servidor, sin términos prohibidos | Jest | Pasa |
+| TEST-714..TEST-717 | `SignUpWizard.test.tsx`: bienvenida «cliente» sin rol y enlaces legales; Continuar bloqueado con datos inválidos y valores conservados al volver; aceptación obligatoria, un solo envío con versiones, «Creando» → «Cuenta creada» → verificación; correo ya registrado vuelve a «Datos de acceso» | Jest | Pasa |
+| TEST-718 | `auth-access-lifecycle.test.tsx`: metadatos con aceptación versionada y verificación diferida; correo ya registrado (sin identidades) se informa | Jest | Pasa |
+| TEST-719 | `legal-service.test.ts`: versiones de `legal-config`, normalización y errores | Jest | Pasa |
+
+Pruebas manuales pendientes (NO REALIZADAS): teclado y desplazamiento en Android real, botón atrás de Android entre pasos, enlaces legales y regreso con valores intactos, correo de confirmación real.

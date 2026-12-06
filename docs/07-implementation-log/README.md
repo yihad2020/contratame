@@ -17,4 +17,41 @@
 - `IMP-013-mod-11-notifications.md` — Primera implementación de `MOD-11`, validación automatizada completa.
 - `IMP-014-mod-12-favorites-reports.md` — Primera implementación de `MOD-12`, validación pendiente.
 - `IMP-015-mod-13-certification.md` — Primera implementación de `MOD-13`, validación automatizada completa; E2E manual diferido.
-- `IMP-016-ui-03-mockup-redesign.md` — Rediseño visual `UI-03` fiel a los mockups con la paleta oficial; validación automatizada completa.
+- `IMP-016-final-hardening.md` — Auditoría y hardening transversal final; validación automatizada completa y Android manual diferido.
+- `IMP-017-final-mobile-ui-polish.md` — Pulido final de presentación móvil; validación automatizada completa y Android autenticado diferido.
+- `IMP-018-lovable-native-ui-adoption.md` — Adopción nativa de la dirección visual `Oficio local, confianza visible`.
+- `IMP-019-final-blocker-resolution.md` — Cierre de bloqueadores finales: mascota en Inicio, coherencia de certificación, EAS y parche de seguridad del panel.
+- `IMP-020-physical-android-hotfix.md` — Hotfix parcial del perfil profesional y diagnóstico verificable del crash nativo de solicitudes.
+- `IMP-021-modelado-datos-confianza-soporte.md` — Diagrama de clases y revisión del modelo de datos, con propuesta no implementada de confianza, soporte y ayuda.
+- `IMP-022-marketplace-category-banners.md` — Carrusel fotográfico paginado y selección accesible de categorías reales en Explorar.
+- `IMP-023-biometric-access-app-icon-apk.md` — Ícono Android de la mascota, acceso recordado seguro y desbloqueo biométrico.
+- `IMP-024-business-model-verification-premium.md` — Formaliza verificación gratuita, Premium v2 a Bs 50 mensuales y retiro futuro del módulo histórico de certificación pagada.
+- `IMP-025-free-worker-verification.md` — Verificación gratuita del trabajador derivada de la aprobación; retiro de la certificación pagada de la interfaz y cierre no destructivo de `certification_memberships`.
+- `IMP-026-home-actionable-notification.md` — Aviso accionable único en Inicio, `quote_sent`, avisos de aprobación y destinos seguros ampliados.
+- `IMP-027-review-identity-choice.md` — Reseñas con nombre («Nombre I.») o anónimas, calculadas en PostgreSQL; contrato de moderación.
+- `IMP-028-customer-worker-perspective.md` — Modo cliente por defecto, modo trabajador solo para trabajadores aprobados y perspectiva única en Solicitudes y Mis trabajos.
+- `IMP-029-profile-avatar.md` — Foto de perfil en bucket privado con RLS, recorte y compresión, subida diferida desde el registro e iniciales de respaldo.
+- `IMP-030-help-support-legal.md` — Centro de ayuda, consultas de soporte con ciclo de vida en PostgreSQL y cola administrativa, y borradores legales públicos.
+- `IMP-031-remembered-access-biometric-audit.md` — Sesión solo en memoria sin «Recordar acceso», re-bloqueo en segundo plano, manejo de cancelación/bloqueo/cambio de biometría/reinstalación/sesión expirada y respaldo con contraseña.
+- `IMP-032-multi-step-sign-up-consent.md` — Registro en siete pasos con cuenta inicial de cliente, aceptación versionada registrada en el servidor y detección de correo ya registrado.
+- `IMP-033-sign-in-welcome-bear.md` — Inicio de sesión sin la cápsula del logotipo: el oso saludando dice «¡Bienvenido de nuevo!» con la tipografía y los colores del logotipo, y sin la línea negra sobre el formulario.
+- `IMP-034-chat-requests-cards.md` — Tarjetas de Chat y Solicitudes según el diseño de referencia y superficie de tarjeta compartida en contrataciones, favoritos, notificaciones y reportes.
+- `IMP-035-biometric-remember-audit.md` — Auditoría de huella digital y «Recordar acceso»: flujo completo revisado sin errores de código y pruebas nuevas del inicio de sesión.
+- `IMP-036-app-icon-safe-area.md` — Ícono móvil con fondo blanco y oso centrado dentro de la zona segura de las máscaras de Android.
+- `IMP-037-context-profile-avatars.md` — Foto o iniciales junto al nombre en búsquedas y contextos compartidos, con lectura privada limitada a participantes autorizados.
+- `IMP-038-marketplace-filter-modal.md` — Filtros de Explorar en modal responsive y carrusel limitado a las cinco categorías con banner aprobado.
+- `IMP-039-floating-help-launcher.md` — Acceso flotante transparente y compacto de la mascota al Centro de ayuda, separado de las cinco pestañas inferiores.
+- `IMP-040-marketplace-result-cards.md` — Tarjetas gráficas y responsive de trabajadores en Explorar, sin alterar datos ni contratos del marketplace.
+- `IMP-041-matchmaking-loading-experience.md` — Experiencia de búsqueda con mascota, mensajes breves y criterios aplicados reales mientras la RPC está pendiente.
+- `IMP-042-demo-marketplace-workers.md` — Catálogo visual de 12 trabajadores ficticios con perfiles completos y avatares privados para demostración.
+- `IMP-043-interactive-worker-map.md` — Mapa Google interactivo con puntos públicos aproximados y tarjetas rápidas de trabajadores.
+- `IMP-044-avatar-chat-filter-experience.md` — Identidad visual por mensaje, trabajos sin recursos decorativos y emparejamiento limitado a la confirmación de filtros.
+- `IMP-045-remembered-access-biometric-race.md` — Corrige la carrera entre `SIGNED_IN` y el guardado seguro de «Recordar acceso»/biometría, con reversión segura y prueba de regresión.
+- `IMP-046-account-worker-profile-redesign.md` — Rediseño visual de creación de cuenta, verificación de correo, perfil laboral y estado de revisión, con sistema reutilizable de diálogos y estados. Sin cambios de backend.
+- `IMP-047-worker-location-postgis-normalization.md` — Corrige la falsa sección de ubicación incompleta al normalizar las representaciones GeoJSON, WKT/EWKT y EWKB del punto PostGIS ya guardado.
+- `IMP-048-phase-zero-stabilization-checkpoint.md` — Punto de control integrado: límites de Git limpios, validación completa de mobile/admin y 1.029 pruebas pgTAP aprobadas después de reconstruir las 24 migraciones.
+- `IMP-049-phase-one-remote-schema-alignment.md` — Alinea de forma conservadora las 24 migraciones locales/remotas y despliega únicamente el contrato faltante de avatares contextuales, sin fixtures remotos.
+- `IMP-050-phase-four-release-hardening.md` — Endurece paginación, recuperación, accesibilidad, dependencias y configuración; valida mobile, admin y 1042 pruebas pgTAP sin usar emulador.
+- `IMP-051-local-cross-module-journey.md` — Añade un recorrido local integrado de aprobación, marketplace, solicitud, cotización, booking, reseña y controles negativos; 21 aserciones nuevas y 1.063 pgTAP totales.
+- `IMP-052-release-preflight-and-signing.md` — Retira la firma debug del build release y agrega configuración local segura y un preflight reproducible de publicación.
+- `IMP-053-backup-recovery-plan.md` — Implementa full semanal, incremental diario y bitácora transaccional privada para Supabase Free.

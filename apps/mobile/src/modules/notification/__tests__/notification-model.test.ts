@@ -92,6 +92,19 @@ describe('MOD-11 notification model', () => {
     }))).toBeNull();
   });
 
+  test('maps the worker profile target to the own status screen and keeps unsupported targets safe', () => {
+    expect(notificationRoute(notification({
+      notification_type: 'worker_profile_approved',
+      navigation_target_type: 'worker_profile', navigation_target_id: targetId,
+    }))).toEqual({ pathname: '/(app)/worker-onboarding/status' });
+    expect(notificationRoute(notification({
+      notification_type: 'support_ticket_updated',
+      navigation_target_type: 'support_ticket', navigation_target_id: targetId,
+    }))).toEqual({ pathname: '/(app)/support/[ticketId]', params: { ticketId: targetId } });
+    expect(normalizeNotification({ ...notification(), navigation_target_type: '../admin' })?.navigation_target_type).toBeNull();
+    expect(normalizeNotification({ ...notification(), navigation_target_type: 'worker_profile', navigation_target_id: 'not-a-uuid' })?.navigation_target_type).toBeNull();
+  });
+
   test('deduplicates realtime and paged results using deterministic newest-first order', () => {
     const older = notification({ created_at: '2026-10-04T15:00:00Z' });
     const laterId = 'a0000000-0000-4000-8000-000000000002';

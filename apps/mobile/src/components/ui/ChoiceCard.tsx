@@ -1,8 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import type { AppIconName } from '@/components/ui/AppIcon';
-import { Icon, appIconGlyph } from '@/components/ui/Icon';
-import { shadows, ui, uiRadii } from '@/constants/theme';
+import { AppIcon, type AppIconName } from '@/components/ui/AppIcon';
+import { colors, radii, sizing, spacing, typography } from '@/constants/theme';
 
 export function ChoiceCard({
   title,
@@ -17,42 +16,50 @@ export function ChoiceCard({
   accent?: 'primary' | 'green';
   onPress: () => void;
 }) {
-  const iconColor = accent === 'green' ? ui.greenText : ui.accent;
-  const iconBackground = accent === 'green' ? ui.greenSoft : ui.accentSoft;
+  const iconColor = accent === 'green' ? colors.success : colors.primary;
+  const iconBackground = accent === 'green' ? colors.greenSoft : colors.primarySoft;
+  const featured = accent === 'primary';
 
   return (
     <Pressable
       accessibilityHint="Abre información sobre esta opción"
       accessibilityRole="button"
       onPress={onPress}
-      style={({ pressed }) => [styles.card, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.card, featured && styles.featured, pressed && (featured ? styles.featuredPressed : styles.pressed)]}
     >
-      <View style={[styles.iconBox, { backgroundColor: iconBackground }]}>
-        <Icon name={appIconGlyph[icon]} color={iconColor} size={28} />
+      <View style={[styles.iconBox, { backgroundColor: featured ? colors.transparent : iconBackground }]}>
+        <AppIcon name={icon} color={featured ? colors.white : iconColor} size={sizing.iconLg} />
       </View>
       <View style={styles.copy}>
-        <Text style={styles.title}>{title}</Text>
-        <Text style={styles.description}>{description}</Text>
+        <Text style={[styles.title, featured && styles.featuredTitle]}>{title}</Text>
+        <Text style={[styles.description, featured && styles.featuredDescription]}>{description}</Text>
       </View>
-      <Icon name="chevron-right" color={ui.accent} size={26} />
+      <AppIcon name="chevronRight" color={featured ? colors.white : colors.textSecondary} size={sizing.iconSm} />
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
-    minHeight: 84,
+    minHeight: 82,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 14,
-    padding: 16,
-    backgroundColor: ui.card,
-    borderRadius: uiRadii.xl,
-    ...shadows.card,
+    gap: spacing.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.md,
+    backgroundColor: colors.transparent,
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radii.md,
   },
-  pressed: { opacity: 0.85 },
-  iconBox: { width: 52, height: 52, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-  copy: { flex: 1, gap: 3 },
-  title: { color: ui.ink, fontSize: 17, lineHeight: 22, fontWeight: '700' },
-  description: { color: ui.muted, fontSize: 14, lineHeight: 19 },
+  featured: { backgroundColor: colors.primary, borderColor: colors.primary, paddingHorizontal: spacing.lg },
+  featuredPressed: { backgroundColor: colors.primaryPressed, borderColor: colors.primaryPressed },
+  pressed: { backgroundColor: colors.surfaceMuted, borderColor: colors.borderStrong },
+  iconBox: { width: 44, height: 44, borderRadius: radii.md, alignItems: 'center', justifyContent: 'center' },
+  copy: { flex: 1, gap: spacing.xs },
+  title: { color: colors.text, ...typography.bodyStrong },
+  description: { color: colors.textSecondary, ...typography.caption },
+  featuredTitle: { color: colors.white, ...typography.section },
+  featuredDescription: { color: colors.textOnDark },
 });

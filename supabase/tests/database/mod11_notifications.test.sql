@@ -258,7 +258,7 @@ select ok(
   to_regprocedure('public.create_service_request(uuid,uuid,text,text,double precision,double precision,date,time,numeric,text)') is not null
   and to_regprocedure('public.accept_service_request_quote(uuid,date,time)') is not null
   and to_regprocedure('public.start_booking(uuid)') is not null
-  and to_regprocedure('public.create_booking_review(uuid,smallint,text)') is not null
+  and to_regprocedure('public.create_booking_review(uuid,smallint,text,boolean)') is not null
   and to_regprocedure('public.send_conversation_message(uuid,uuid,text)') is not null,
   'notification-producing MOD-06 through MOD-10 transaction contracts remain present');
 select is((select count(*)::integer from public.notifications

@@ -8,5 +8,5 @@ export function publicWorkerFailureMessage(cause: unknown) {
   if (/failed to fetch|network request failed|networkerror/i.test(message)) {
     return 'No pudimos conectar. Revisa tu conexión e inténtalo de nuevo.';
   }
-  return 'No pudimos cargar este perfil profesional. Inténtalo nuevamente.';
+  return 'No pudimos cargar este perfil laboral. Inténtalo nuevamente.';
 }

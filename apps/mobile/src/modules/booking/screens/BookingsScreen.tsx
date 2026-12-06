@@ -2,15 +2,19 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Avatar } from '@/components/ui/Avatar';
-import { Icon, glyphForText, type IconName } from '@/components/ui/Icon';
-import { Card, IconBubble, StatusPill } from '@/components/ui/Kit';
+import { AppButton } from '@/components/ui/AppButton';
+import { AppIcon } from '@/components/ui/AppIcon';
 import { MarketplaceHeader } from '@/components/ui/MarketplaceHeader';
 import { MarketplaceNav } from '@/components/ui/MarketplaceNav';
-import { PillButton } from '@/components/ui/PillButton';
 import { Screen } from '@/components/ui/Screen';
+import { StatusBadge } from '@/components/ui/StatusBadge';
 import { ErrorMessage } from '@/components/ui/Typography';
-import { ui, uiRadii } from '@/constants/theme';
+import { cardSurface } from '@/components/ui/ListCard';
+import { colors, radii, sizing, spacing, typography } from '@/constants/theme';
+import { UserAvatar } from '@/modules/avatar/components/UserAvatar';
+import { useContextAvatarPaths } from '@/modules/avatar/use-context-avatars';
+import { usePerspective } from '@/modules/perspective/perspective-context';
+import { perspectiveCopy } from '@/modules/perspective/perspective-model';
 import { bookingFailureMessage } from '@/modules/booking/booking-errors';
 import {
   bookingStatusLabels,
@@ -19,12 +23,12 @@ import {
   mergeBookingPages,
 } from '@/modules/booking/booking-model';
 import { listMyBookings } from '@/modules/booking/booking-service';
-import { bookingStatusIcon, bookingStatusTone } from '@/modules/booking/screens/booking-status-ui';
-import type { BookingListItem } from '@/modules/booking/types';
+import type { BookingListItem, BookingStatus } from '@/modules/booking/types';
 import type { ServiceRequestPerspective } from '@/modules/service-request/types';
 
 export function BookingsScreen() {
-  const [perspective, setPerspective] = useState<ServiceRequestPerspective>('customer');
+  const { perspective, canUseWorkerMode } = usePerspective();
+  const loadedPerspectiveRef = useRef<ServiceRequestPerspective | null>(null);
   const [items, setItems] = useState<BookingListItem[]>([]);
   const [totalCount, setTotalCount] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -32,10 +36,20 @@ export function BookingsScreen() {
   const [failure, setFailure] = useState<string | null>(null);
   const [pageFailure, setPageFailure] = useState<string | null>(null);
   const requestRef = useRef(0);
+  const avatarPaths = useContextAvatarPaths('booking', items.map((item) => item.booking_id));
 
   const load = useCallback(async (currentPerspective: ServiceRequestPerspective, offset: number, reset: boolean) => {
     const request = ++requestRef.current;
-    if (reset) { setLoading(true); setFailure(null); } else { setLoadingPage(true); setPageFailure(null); }
+    if (reset) {
+      setLoading(true);
+      setFailure(null);
+      if (loadedPerspectiveRef.current !== currentPerspective) {
+        loadedPerspectiveRef.current = currentPerspective;
+        setItems([]);
+        setTotalCount(0);
+        setPageFailure(null);
+      }
+    } else { setLoadingPage(true); setPageFailure(null); }
     try {
       const next = await listMyBookings(currentPerspective, offset);
       if (request !== requestRef.current) return;
@@ -57,115 +71,89 @@ export function BookingsScreen() {
     return () => { requestRef.current += 1; };
   }, [load, perspective]));
 
-  function changePerspective(next: ServiceRequestPerspective) {
-    if (next === perspective) return;
-    setPerspective(next);
-    setItems([]);
-    setTotalCount(0);
-    setFailure(null);
-    setPageFailure(null);
-  }
-
   const hasMore = items.length < totalCount;
   return (
     <Screen
       contentStyle={styles.screen}
       footer={<MarketplaceNav active="requests" />}
-      header={(
-        <MarketplaceHeader back={() => router.back()} eyebrow="SOLICITUDES" title="Mis trabajos" subtitle="Contrataciones programadas y su estado actual.">
-          <View accessibilityRole="tablist" style={styles.switcher}>
-            <PerspectiveButton active={perspective === 'customer'} icon="account" label="Como cliente" onPress={() => changePerspective('customer')} />
-            <PerspectiveButton active={perspective === 'worker'} icon="briefcase" label="Como profesional" onPress={() => changePerspective('worker')} />
-          </View>
-        </MarketplaceHeader>
-      )}
+      header={<MarketplaceHeader back={() => router.back()} eyebrow="SOLICITUDES" title="Mis trabajos" subtitle={perspectiveCopy[perspective].bookingsSubtitle} />}
     >
+      {canUseWorkerMode ? (
+        <View accessibilityLabel={`${perspectiveCopy[perspective].label}. Cambia el modo desde Inicio.`} style={styles.modeRow}>
+          <AppIcon name={perspective === 'worker' ? 'briefcase' : 'account'} color={colors.primary} size={sizing.iconSm} />
+          <Text style={styles.modeLabel}>{perspectiveCopy[perspective].label}</Text>
+          <Text style={styles.modeHint}>Cambia el modo desde Inicio.</Text>
+        </View>
+      ) : null}
       {!loading && !failure ? <Text style={styles.count}>{totalCount} trabajo{totalCount === 1 ? '' : 's'}</Text> : null}
-      {loading && items.length === 0 ? <Card style={styles.loading}><ActivityIndicator color={ui.accent} /><Text style={styles.muted}>Cargando trabajos…</Text></Card> : null}
-      {failure ? <Card style={styles.feedback}><ErrorMessage>{failure}</ErrorMessage><PillButton label="Reintentar" icon="refresh" onPress={() => void load(perspective, 0, true)} /></Card> : null}
+      {loading && items.length === 0 ? <View accessibilityLabel="Cargando trabajos" accessibilityRole="progressbar" style={styles.loading}><ActivityIndicator color={colors.primary} /><Text style={styles.muted}>Cargando trabajos…</Text></View> : null}
+      {failure ? <View style={styles.feedback}><ErrorMessage>{failure}</ErrorMessage><AppButton label="Reintentar" onPress={() => void load(perspective, 0, true)} /></View> : null}
       {!loading && !failure && items.length === 0 ? (
-        <Card style={styles.empty}>
-          <View style={styles.emptyIcon}><IconBubble name="briefcase" variant="soft" size={68} /></View>
+        <View style={styles.empty}>
+          <View style={styles.emptyIcon}><AppIcon name="briefcase" color={colors.primary} size={sizing.iconLg} /></View>
           <Text style={styles.emptyTitle}>Aún no tienes trabajos contratados</Text>
           <Text style={styles.muted}>Aparecerán aquí después de aceptar una cotización.</Text>
-        </Card>
+        </View>
       ) : null}
-      <View style={styles.list}>{items.map((item) => <BookingCard key={item.booking_id} item={item} />)}</View>
-      {pageFailure ? <View style={styles.feedback}><ErrorMessage>{pageFailure}</ErrorMessage><PillButton label="Reintentar página" variant="outline" icon="refresh" onPress={() => void load(perspective, items.length, false)} /></View> : null}
-      {hasMore ? <PillButton label="Cargar más" variant="outline" loading={loadingPage} onPress={() => void load(perspective, items.length, false)} /> : null}
+      <View style={styles.list}>{items.map((item) => <BookingCard avatarPath={avatarPaths[item.booking_id]} key={item.booking_id} item={item} />)}</View>
+      {pageFailure ? <View style={styles.feedback}><ErrorMessage>{pageFailure}</ErrorMessage><AppButton label="Reintentar página" variant="secondary" onPress={() => void load(perspective, items.length, false)} /></View> : null}
+      {hasMore ? <AppButton label="Cargar más" variant="secondary" loading={loadingPage} onPress={() => void load(perspective, items.length, false)} /> : null}
     </Screen>
   );
 }
 
-function PerspectiveButton({ active, label, icon, onPress }: { active: boolean; label: string; icon: IconName; onPress: () => void }) {
+
+function BookingCard({ item, avatarPath }: { item: BookingListItem; avatarPath?: string }) {
   return (
-    <Pressable accessibilityRole="tab" accessibilityState={{ selected: active }} onPress={onPress} style={({ pressed }) => [styles.switchButton, active && styles.switchActive, pressed && styles.pressed]}>
-      <Icon color={active ? ui.accent : ui.white} name={icon} size={20} />
-      <Text numberOfLines={1} style={[styles.switchLabel, active && styles.switchLabelActive]}>{label}</Text>
+    <Pressable
+      accessibilityLabel={`Ver trabajo ${item.service_title} con ${item.counterpart_display_name}`}
+      accessibilityRole="button"
+      onPress={() => router.push({ pathname: '/(app)/booking/[bookingId]', params: { bookingId: item.booking_id } } as never)}
+      style={({ pressed }) => [styles.card, pressed && styles.pressed]}
+    >
+      <View style={styles.cardTop}>
+        <UserAvatar name={item.counterpart_display_name} path={avatarPath} size={44} />
+        <View style={styles.cardCopy}>
+          <Text style={styles.service}>{item.service_title}</Text>
+          <Text style={styles.counterpart}>{item.perspective === 'customer' ? 'Trabajador' : 'Cliente'}: {item.counterpart_display_name}</Text>
+        </View>
+        <StatusBadge label={bookingStatusLabels[item.booking_status]} tone={statusTone(item.booking_status)} />
+      </View>
+      <Text style={styles.price}>{formatBookingAmount(item.agreed_price_bob)}</Text>
+      <View style={styles.metaRow}><AppIcon name="time" color={colors.textSecondary} size={sizing.iconSm} /><Text style={styles.meta}>{formatBookingDateTime(item.scheduled_at)}</Text></View>
+      <View style={styles.openRow}><Text style={styles.openLabel}>Ver trabajo</Text><AppIcon name="chevronRight" size={sizing.iconSm} /></View>
     </Pressable>
   );
 }
 
-function BookingCard({ item }: { item: BookingListItem }) {
-  return (
-    <Card
-      onPress={() => router.push({ pathname: '/(app)/booking/[bookingId]', params: { bookingId: item.booking_id } } as never)}
-      style={styles.card}
-    >
-      <View style={styles.cardTop}>
-        <IconBubble name={glyphForText(item.service_title)} variant="soft" shape="square" size={64} iconSize={34} />
-        <View style={styles.cardCopy}>
-          <Text style={styles.service}>{item.service_title}</Text>
-          <View style={styles.counterpartRow}>
-            <Avatar name={item.counterpart_display_name} size={38} />
-            <View style={styles.counterpartCopy}>
-              <Text style={styles.counterpartRole}>{item.perspective === 'customer' ? 'Profesional' : 'Cliente'}</Text>
-              <Text numberOfLines={1} style={styles.counterpart}>{item.counterpart_display_name}</Text>
-            </View>
-          </View>
-        </View>
-      </View>
-      <StatusPill icon={bookingStatusIcon(item.booking_status)} label={bookingStatusLabels[item.booking_status]} tone={bookingStatusTone(item.booking_status)} />
-      <View style={styles.cardBottom}>
-        <View style={styles.metaBlock}>
-          <View style={styles.metaRow}><Icon color={ui.muted} name="calendar-month" size={22} /><Text style={styles.meta}>{formatBookingDateTime(item.scheduled_at)}</Text></View>
-          <View style={styles.metaRow}><Icon color={ui.muted} name="cash" size={22} /><Text style={styles.price}>{formatBookingAmount(item.agreed_price_bob)}</Text></View>
-        </View>
-        <View style={styles.openPill}><Text style={styles.openLabel}>Ver trabajo</Text><Icon color={ui.white} name="chevron-right" size={20} /></View>
-      </View>
-    </Card>
-  );
+function statusTone(status: BookingStatus): 'success' | 'warning' | 'danger' {
+  if (status === 'completed') return 'success';
+  if (status === 'cancelled') return 'danger';
+  return 'warning';
 }
 
 const styles = StyleSheet.create({
-  screen: { gap: 16, paddingTop: 20 },
-  switcher: { flexDirection: 'row', gap: 10 },
-  switchButton: { flex: 1, minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 12, borderRadius: uiRadii.pill, backgroundColor: ui.headerButton },
-  switchActive: { backgroundColor: ui.white },
-  switchLabel: { flexShrink: 1, color: ui.white, fontSize: 14, lineHeight: 18, fontWeight: '600' },
-  switchLabelActive: { color: ui.accent, fontWeight: '700' },
-  count: { color: ui.muted, fontSize: 14, lineHeight: 18, fontWeight: '600' },
-  loading: { minHeight: 180, alignItems: 'center', justifyContent: 'center', gap: 12 },
-  feedback: { gap: 12 },
-  empty: { minHeight: 260, gap: 12, justifyContent: 'center', padding: 24 },
-  emptyIcon: { alignSelf: 'center' },
-  emptyTitle: { color: ui.ink, textAlign: 'center', fontSize: 19, lineHeight: 25, fontWeight: '700' },
-  muted: { color: ui.muted, textAlign: 'center', fontSize: 15, lineHeight: 21 },
-  list: { gap: 14 },
-  card: { gap: 14 },
-  pressed: { opacity: 0.8 },
-  cardTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 14 },
-  cardCopy: { flex: 1, gap: 8 },
-  service: { color: ui.ink, fontSize: 18, lineHeight: 24, fontWeight: '700' },
-  counterpartRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  counterpartCopy: { flex: 1 },
-  counterpartRole: { color: ui.muted, fontSize: 12, lineHeight: 16 },
-  counterpart: { color: ui.ink, fontSize: 15, lineHeight: 20, fontWeight: '600' },
-  cardBottom: { flexDirection: 'row', alignItems: 'flex-end', gap: 12 },
-  metaBlock: { flex: 1, gap: 8 },
-  metaRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  meta: { flex: 1, color: ui.inkSoft, fontSize: 14, lineHeight: 19, fontWeight: '500' },
-  price: { flex: 1, color: ui.greenText, fontSize: 15, lineHeight: 20, fontWeight: '700' },
-  openPill: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 4, paddingLeft: 18, paddingRight: 12, borderRadius: uiRadii.pill, backgroundColor: ui.accent },
-  openLabel: { color: ui.white, fontSize: 15, lineHeight: 20, fontWeight: '700' },
+  screen: { gap: spacing.lg, paddingTop: spacing.xl },
+  modeRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radii.lg, backgroundColor: colors.primarySoft },
+  modeLabel: { color: colors.primary, ...typography.label, fontWeight: '700' },
+  modeHint: { color: colors.textSecondary, ...typography.caption },
+  count: { color: colors.textSecondary, ...typography.caption },
+  loading: { minHeight: 180, alignItems: 'center', justifyContent: 'center', gap: spacing.md },
+  feedback: { gap: spacing.md },
+  empty: { minHeight: 260, gap: spacing.md, justifyContent: 'center', padding: spacing.xl, borderWidth: 1, borderColor: colors.border, borderRadius: radii.xl, backgroundColor: colors.surface },
+  emptyIcon: { width: 58, height: 58, alignSelf: 'center', alignItems: 'center', justifyContent: 'center', borderRadius: radii.pill, backgroundColor: colors.primarySoft },
+  emptyTitle: { color: colors.navy, textAlign: 'center', ...typography.title },
+  muted: { color: colors.textSecondary, textAlign: 'center', ...typography.body },
+  list: { gap: spacing.md },
+  card: { gap: spacing.md, ...cardSurface },
+  pressed: { opacity: 0.76 },
+  cardTop: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
+  cardCopy: { flex: 1, gap: spacing.xs },
+  service: { color: colors.navy, ...typography.section },
+  counterpart: { color: colors.primary, ...typography.caption, fontWeight: '700' },
+  price: { color: colors.success, ...typography.bodyStrong },
+  metaRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  meta: { flex: 1, color: colors.textSecondary, ...typography.caption },
+  openRow: { minHeight: sizing.touchTarget, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: spacing.xs, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: spacing.sm },
+  openLabel: { color: colors.primary, ...typography.label },
 });

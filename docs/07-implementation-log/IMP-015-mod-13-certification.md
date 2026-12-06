@@ -1,5 +1,7 @@
 # IMP-015 — MOD-13 Certificación de trabajadores
 
+> **SUPERADO POR `IMP-025` (2026-11-20):** la verificación del trabajador es gratuita y se deriva de la aprobación administrativa (`approval_status = 'approved'` y cuenta activa). Las RPC de esta certificación pagada quedaron revocadas para clientes, la interfaz fue retirada y `certification_memberships` se conserva temporalmente solo como historial. El contenido siguiente se mantiene sin cambios como registro histórico.
+
 **Estado:** COMPLETE / AUTOMATED VALIDATED; MANUAL E2E DEFERRED  
 **Fecha:** 2026-10-24  
 **Rama:** `feature/MOD-13-certification`

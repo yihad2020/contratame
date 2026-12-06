@@ -2,15 +2,17 @@ import { router } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Avatar } from '@/components/ui/Avatar';
-import { Icon } from '@/components/ui/Icon';
-import { Card, IconBubble } from '@/components/ui/Kit';
+import { AppButton } from '@/components/ui/AppButton';
+import { AppIcon } from '@/components/ui/AppIcon';
+import { IconButton } from '@/components/ui/IconButton';
 import { MarketplaceHeader } from '@/components/ui/MarketplaceHeader';
 import { MarketplaceNav } from '@/components/ui/MarketplaceNav';
-import { PillButton } from '@/components/ui/PillButton';
 import { Screen } from '@/components/ui/Screen';
 import { ErrorMessage, FeedbackMessage } from '@/components/ui/Typography';
-import { ui, uiRadii } from '@/constants/theme';
+import { cardSurface } from '@/components/ui/ListCard';
+import { colors, radii, sizing, spacing, typography } from '@/constants/theme';
+import { UserAvatar } from '@/modules/avatar/components/UserAvatar';
+import { useWorkerAvatarPaths } from '@/modules/avatar/use-worker-avatars';
 import { favoriteFailureMessage } from '@/modules/favorite/favorite-errors';
 import {
   mergeFavoritePages,
@@ -33,6 +35,7 @@ export function FavoritesScreen() {
   const [notice, setNotice] = useState<string | null>(null);
   const [removingId, setRemovingId] = useState<string | null>(null);
   const currentRef = useRef(true);
+  const avatarPaths = useWorkerAvatarPaths(items.filter((item) => item.available).map((item) => item.worker_id));
 
   const loadFirstPage = useCallback(async () => {
     setLoading(true);
@@ -83,7 +86,7 @@ export function FavoritesScreen() {
     try {
       await removeWorkerFavorite(item.worker_id);
       setItems((current) => removeFavoriteLocally(current, item.worker_id));
-      setNotice('El profesional se eliminó de tus favoritos.');
+      setNotice('El trabajador se eliminó de tus favoritos.');
     } catch (cause) {
       setNotice(favoriteFailureMessage(cause));
     } finally {
@@ -95,111 +98,95 @@ export function FavoritesScreen() {
     <Screen
       contentStyle={styles.screen}
       footer={<MarketplaceNav active="profile" />}
-      header={<MarketplaceHeader back={() => router.back()} eyebrow="TU LISTA" title="Favoritos" subtitle="Profesionales que guardaste para después." />}
+      header={<MarketplaceHeader back={() => router.back()} eyebrow="TU LISTA" title="Favoritos" subtitle="Trabajadores que guardaste para después." />}
     >
       {notice ? <FeedbackMessage tone={notice.includes('eliminó') ? 'success' : 'info'}>{notice}</FeedbackMessage> : null}
       {loading ? (
-        <Card style={styles.stateCard}>
-          <View accessibilityRole="progressbar" style={styles.state}>
-            <ActivityIndicator color={ui.accent} />
-            <Text style={[styles.muted, styles.center]}>Cargando tus favoritos…</Text>
-          </View>
-        </Card>
+        <View accessibilityRole="progressbar" style={styles.state}>
+          <ActivityIndicator color={colors.primary} />
+          <Text style={styles.muted}>Cargando tus favoritos…</Text>
+        </View>
       ) : null}
       {!loading && failure ? (
-        <Card style={styles.stateCard}>
+        <View style={styles.state}>
           <ErrorMessage>{failure}</ErrorMessage>
-          <PillButton label="Reintentar" icon="refresh" onPress={() => void loadFirstPage()} />
-        </Card>
+          <AppButton label="Reintentar" onPress={() => void loadFirstPage()} />
+        </View>
       ) : null}
       {!loading && !failure && items.length === 0 ? (
-        <Card style={styles.empty}>
-          <View style={styles.emptyIcon}><IconBubble name="heart" variant="soft" size={68} /></View>
-          <Text style={styles.emptyTitle}>Aún no guardaste profesionales</Text>
-          <Text style={[styles.muted, styles.center]}>Abre un perfil público y toca “Agregar a favoritos”.</Text>
-          <PillButton label="Explorar profesionales" icon="magnify" onPress={() => router.replace('/(app)/explore' as never)} />
-        </Card>
+        <View style={styles.empty}>
+          <View style={styles.emptyIcon}><AppIcon name="heartOutline" size={sizing.iconLg} /></View>
+          <Text style={styles.emptyTitle}>Aún no guardaste trabajadores</Text>
+          <Text style={styles.muted}>Abre un perfil público y toca “Agregar a favoritos”.</Text>
+          <AppButton label="Explorar trabajadores" onPress={() => router.replace('/(app)/explore' as never)} />
+        </View>
       ) : null}
       {!failure ? items.map((item) => (
         <FavoriteCard
           item={item}
+          avatarPath={avatarPaths[item.worker_id]}
           key={item.worker_id}
           removing={removingId === item.worker_id}
           onOpen={() => router.push({ pathname: '/(app)/worker/[workerId]', params: { workerId: item.worker_id } } as never)}
           onRemove={() => void remove(item)}
         />
       )) : null}
-      {hasMore && !failure ? <PillButton label="Cargar más" variant="outline" loading={loadingMore} onPress={() => void loadMore()} /> : null}
+      {hasMore && !failure ? <AppButton label="Cargar más" variant="secondary" loading={loadingMore} onPress={() => void loadMore()} /> : null}
     </Screen>
   );
 }
 
-function FavoriteCard({ item, removing, onOpen, onRemove }: {
+function FavoriteCard({ item, avatarPath, removing, onOpen, onRemove }: {
   item: FavoriteListItem;
+  avatarPath?: string;
   removing: boolean;
   onOpen: () => void;
   onRemove: () => void;
 }) {
   if (!item.available) {
     return (
-      <Card style={styles.card}>
+      <View style={styles.card}>
         <View style={styles.row}>
-          <IconBubble name="account-off" variant="grey" color={ui.muted} size={56} />
+          <View style={styles.cardIcon}><AppIcon name="briefcase" color={colors.textSecondary} /></View>
           <View style={styles.copy}>
-            <Text style={styles.cardTitle}>Profesional no disponible</Text>
+            <Text style={styles.cardTitle}>Trabajador no disponible</Text>
             <Text style={styles.muted}>El perfil dejó de ser público. No mostramos información privada.</Text>
           </View>
         </View>
-        <PillButton icon="heart-off" label="Quitar de favoritos" size="sm" variant="outline" loading={removing} onPress={onRemove} />
-      </Card>
+        <View style={styles.removeAction}><IconButton accessibilityLabel="Quitar de favoritos" disabled={removing} icon="trash" tone="danger" onPress={onRemove} /></View>
+      </View>
     );
   }
 
   return (
-    <Card style={styles.card}>
+    <View style={styles.card}>
       <Pressable accessibilityRole="button" onPress={onOpen} style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
-        <Avatar name={item.display_name} size={60} />
+        <UserAvatar name={item.display_name ?? 'Trabajador'} path={avatarPath} size={sizing.touchTarget} />
         <View style={styles.copy}>
           <Text style={styles.cardTitle}>{item.display_name}</Text>
           {item.category_name || item.service_title ? <Text style={styles.category}>{item.category_name ?? item.service_title}</Text> : null}
-          <View style={styles.metaRow}>
-            <Icon color={ui.muted} name="map-marker" size={18} />
-            <Text style={[styles.muted, styles.flex]}>{item.public_area_label}, {item.city}</Text>
-          </View>
+          <Text style={styles.muted}>{item.public_area_label}, {item.city}</Text>
         </View>
-        <Icon name="chevron-right" color={ui.accent} size={26} />
+        <AppIcon name="chevronRight" color={colors.textSecondary} size={sizing.iconSm} />
       </Pressable>
-      <View style={styles.divider} />
-      <View style={styles.footerRow}>
-        <View style={styles.savedTag}>
-          <Icon color={ui.accent} name="heart" size={18} />
-          <Text style={styles.savedLabel}>Guardado</Text>
-        </View>
-        <PillButton icon="heart-off" label="Quitar de favoritos" size="sm" variant="outline" loading={removing} onPress={onRemove} />
-      </View>
-    </Card>
+      <View style={styles.removeAction}><IconButton accessibilityLabel={`Quitar a ${item.display_name} de favoritos`} disabled={removing} icon="heart" tone="danger" onPress={onRemove} /></View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { gap: 14, paddingTop: 20 },
-  flex: { flex: 1 },
-  center: { textAlign: 'center' },
-  stateCard: { minHeight: 240, justifyContent: 'center', gap: 14 },
-  state: { alignItems: 'center', justifyContent: 'center', gap: 12 },
-  empty: { minHeight: 280, justifyContent: 'center', gap: 12, padding: 24 },
-  emptyIcon: { alignSelf: 'center' },
-  emptyTitle: { color: ui.ink, textAlign: 'center', fontSize: 19, lineHeight: 25, fontWeight: '700' },
-  muted: { color: ui.muted, fontSize: 14, lineHeight: 20 },
-  card: { gap: 12 },
-  row: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 14, borderRadius: uiRadii.md },
-  pressed: { opacity: 0.75 },
-  copy: { flex: 1, gap: 3 },
-  cardTitle: { color: ui.ink, fontSize: 18, lineHeight: 24, fontWeight: '700' },
-  category: { color: ui.inkSoft, fontSize: 15, lineHeight: 20, fontWeight: '500' },
-  metaRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  divider: { height: 1, backgroundColor: ui.divider },
-  footerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' },
-  savedTag: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 6, borderRadius: uiRadii.pill, backgroundColor: ui.accentSoft },
-  savedLabel: { color: ui.accent, fontSize: 13, lineHeight: 18, fontWeight: '600' },
+  screen: { gap: spacing.md, paddingTop: spacing.xl },
+  state: { minHeight: 240, alignItems: 'center', justifyContent: 'center', gap: spacing.md },
+  empty: { minHeight: 280, justifyContent: 'center', gap: spacing.md, padding: spacing.xl, borderWidth: 1, borderColor: colors.border, borderRadius: radii.xl, backgroundColor: colors.surface },
+  emptyIcon: { width: 58, height: 58, alignSelf: 'center', alignItems: 'center', justifyContent: 'center', borderRadius: radii.pill, backgroundColor: colors.primarySoft },
+  emptyTitle: { color: colors.navy, textAlign: 'center', ...typography.title },
+  muted: { color: colors.textSecondary, ...typography.body },
+  card: { gap: spacing.sm, ...cardSurface },
+  row: { minHeight: sizing.touchTarget, flexDirection: 'row', alignItems: 'center', gap: spacing.md, borderRadius: radii.md },
+  pressed: { opacity: 0.72 },
+  cardIcon: { width: sizing.touchTarget, height: sizing.touchTarget, alignItems: 'center', justifyContent: 'center', borderRadius: radii.pill, backgroundColor: colors.primarySoft },
+  copy: { flex: 1, gap: spacing.xs },
+  removeAction: { alignItems: 'flex-end' },
+  cardTitle: { color: colors.text, ...typography.bodyStrong },
+  category: { color: colors.primary, ...typography.label },
 });

@@ -26,7 +26,7 @@ export default function WorkerOnboardingStepRoute() {
   const { draft, loading, error, reload } = useWorkerOnboarding();
   if (loading) return <LoadingState />;
   if (error || !draft) return <Screen>
-    <ErrorMessage>{error ?? 'No se pudo cargar el perfil profesional.'}</ErrorMessage>
+    <ErrorMessage>{error ?? 'No se pudo cargar el perfil laboral.'}</ErrorMessage>
     <AppButton label="Reintentar" onPress={() => void reload().catch(() => undefined)} />
     <AppButton label="Volver al inicio" variant="ghost" onPress={() => router.replace('/(app)/home')} />
   </Screen>;

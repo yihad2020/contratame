@@ -5,7 +5,7 @@ import './globals.css';
 
 export const metadata: Metadata = {
   title: 'Contrátame! Administración',
-  description: 'Revisión administrativa de perfiles profesionales',
+  description: 'Revisión administrativa de perfiles laborales',
 };
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {

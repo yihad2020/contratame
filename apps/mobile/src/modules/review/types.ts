@@ -5,12 +5,20 @@ export type BookingReview = {
   booking_id: string;
   rating: ReviewRating;
   comment: string | null;
+  is_anonymous: boolean;
   created_at: string;
 };
 
 export type CreateReviewResult = BookingReview & { worker_id: string };
 
-export type PublicReview = Omit<BookingReview, 'booking_id'>;
+/** IMP-027: display name is computed in PostgreSQL ("Nombre I." or "Usuario anónimo"). */
+export type PublicReview = Omit<BookingReview, 'booking_id'> & {
+  reviewer_display_name: string;
+  /** IMP-029: always null for anonymous reviews (enforced in PostgreSQL and here). */
+  reviewer_avatar_path: string | null;
+};
+
+export type ReviewIdentity = 'named' | 'anonymous';
 
 export type PublicWorkerReputation = {
   worker_id: string;
@@ -31,6 +39,7 @@ export type PublicWorkerReputationRpcRow = Omit<
 export type ReviewDraft = {
   rating: number | null;
   comment: string;
+  identity: ReviewIdentity;
 };
 
 export type ReviewValidation =

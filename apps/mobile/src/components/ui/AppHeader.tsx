@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AppIcon, type AppIconName } from '@/components/ui/AppIcon';
 import { BrandLogo } from '@/components/ui/BrandLogo';
-import { sizing, spacing, typography, ui, uiRadii } from '@/constants/theme';
+import { colors, radii, sizing, spacing, typography } from '@/constants/theme';
 
 type HeaderAction = { label: string; icon: AppIconName; onPress: () => void };
 
@@ -59,7 +59,7 @@ function HeaderButton({ label, icon, onPress, contained = false }: HeaderAction 
         pressed && styles.buttonPressed,
       ]}
     >
-      <AppIcon name={icon} size={sizing.iconMd} color={contained ? ui.navy : ui.accent} />
+      <AppIcon name={icon} size={sizing.iconMd} color={contained ? colors.navy : colors.primary} />
     </Pressable>
   );
 }
@@ -73,19 +73,19 @@ const styles = StyleSheet.create({
     marginBottom: spacing.lg,
   },
   navigationSide: { width: sizing.touchTarget, alignItems: 'flex-end' },
-  navigationTitle: { flex: 1, textAlign: 'center', color: ui.ink, ...typography.section },
+  navigationTitle: { flex: 1, textAlign: 'center', color: colors.text, ...typography.section },
   personalized: { gap: spacing.md, marginBottom: spacing.lg },
   personalizedRow: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   personalizedCopy: { flex: 1, gap: spacing.xxs },
-  greeting: { color: ui.muted, ...typography.label },
-  name: { color: ui.ink, fontSize: 20, lineHeight: 25, fontWeight: '800' },
+  greeting: { color: colors.textSecondary, ...typography.label },
+  name: { color: colors.text, fontSize: 20, lineHeight: 25, fontWeight: '800' },
   button: {
     width: sizing.touchTarget,
     height: sizing.touchTarget,
-    borderRadius: uiRadii.pill,
+    borderRadius: radii.pill,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  buttonContained: { backgroundColor: ui.card, borderWidth: 1, borderColor: ui.divider },
-  buttonPressed: { backgroundColor: ui.accentSoft },
+  buttonContained: { backgroundColor: colors.surfaceMuted },
+  buttonPressed: { backgroundColor: colors.primarySoft },
 });

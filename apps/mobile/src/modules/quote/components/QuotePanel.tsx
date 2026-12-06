@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import { AppButton } from '@/components/ui/AppButton';
+import { DateTimeField } from '@/components/ui/DateTimeField';
 import { FormField } from '@/components/ui/FormField';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { ErrorMessage, FeedbackMessage } from '@/components/ui/Typography';
@@ -98,7 +99,7 @@ export function QuotePanel({ detail, onRequestChanged }: QuotePanelProps) {
       {!loading && !failure && quotes.length === 0 ? (
         <FeedbackMessage tone="info">
           {detail.perspective === 'customer'
-            ? 'El profesional todavía no envió una cotización.'
+            ? 'El trabajador todavía no envió una cotización.'
             : 'Aún no enviaste una cotización para esta solicitud.'}
         </FeedbackMessage>
       ) : null}
@@ -211,19 +212,22 @@ function WorkerQuoteComposer({
         placeholder="Describe qué incluye la cotización."
       />
       <Text style={styles.helper}>La vigencia es opcional. Si la usas, completa fecha y hora en Bolivia.</Text>
-      <FormField
-        label="Válida hasta la fecha (opcional)"
+      <DateTimeField
+        label="Válida hasta la fecha"
+        mode="date"
         value={validUntilDate}
-        onChangeText={(value) => { setValidUntilDate(value); clearError('validUntil', 'validUntilDate'); }}
+        onChange={(value) => { setValidUntilDate(value); clearError('validUntil', 'validUntilDate'); }}
         error={errors.validUntilDate}
-        placeholder="2026-10-20"
+        minimumDate={new Date()}
+        optional
       />
-      <FormField
-        label="Válida hasta la hora (opcional)"
+      <DateTimeField
+        label="Válida hasta la hora"
+        mode="time"
         value={validUntilTime}
-        onChangeText={(value) => { setValidUntilTime(value); clearError('validUntil', 'validUntilTime'); }}
+        onChange={(value) => { setValidUntilTime(value); clearError('validUntil', 'validUntilTime'); }}
         error={errors.validUntilTime ?? errors.validUntil}
-        placeholder="18:00"
+        optional
       />
       {failure ? <ErrorMessage>{failure}</ErrorMessage> : null}
       <AppButton label={hasQuotes ? 'Enviar revisión' : 'Enviar cotización'} loading={submitting} onPress={() => void submit()} />
@@ -292,19 +296,20 @@ function CustomerAcceptance({
     <View style={styles.acceptCard}>
       <Text style={styles.cardTitle}>Confirmar cotización y horario final</Text>
       <Text style={styles.muted}>Las preferencias se precargan cuando existen. Puedes cambiarlas; el horario final se interpreta en America/La_Paz.</Text>
-      <FormField
+      <DateTimeField
         label="Fecha definitiva"
+        mode="date"
         value={date}
-        onChangeText={(value) => { setDate(value); setFailure(null); }}
+        onChange={(value) => { setDate(value); setFailure(null); }}
         error={scheduleErrors.date}
-        placeholder="2026-10-15"
+        minimumDate={new Date()}
       />
-      <FormField
+      <DateTimeField
         label="Hora definitiva"
+        mode="time"
         value={time}
-        onChangeText={(value) => { setTime(value); setFailure(null); }}
+        onChange={(value) => { setTime(value); setFailure(null); }}
         error={scheduleErrors.time ?? scheduleErrors.schedule}
-        placeholder="10:30"
       />
       {failure ? <ErrorMessage>{failure}</ErrorMessage> : null}
       <AppButton
@@ -373,10 +378,10 @@ const styles = StyleSheet.create({
   count: { minWidth: 32, color: colors.primary, textAlign: 'center', ...typography.bodyStrong },
   loading: { minHeight: 120, alignItems: 'center', justifyContent: 'center', gap: spacing.sm },
   feedback: { gap: spacing.md },
-  formCard: { gap: spacing.md, padding: spacing.lg, borderWidth: 1, borderColor: colors.border, borderRadius: radii.xl, backgroundColor: colors.surface },
+  formCard: { gap: spacing.md, paddingHorizontal: spacing.xs, paddingTop: spacing.md, paddingBottom: spacing.lg, borderTopWidth: 2, borderTopColor: colors.ink, backgroundColor: colors.transparent },
   acceptCard: { gap: spacing.md, padding: spacing.lg, borderWidth: 1, borderColor: colors.primary, borderRadius: radii.xl, backgroundColor: colors.primarySoft },
   history: { gap: spacing.md },
-  quoteCard: { gap: spacing.sm, padding: spacing.lg, borderWidth: 1, borderColor: colors.border, borderRadius: radii.xl, backgroundColor: colors.surface },
+  quoteCard: { gap: spacing.sm, paddingHorizontal: spacing.xs, paddingVertical: spacing.lg, borderBottomWidth: 1, borderColor: colors.border, backgroundColor: colors.transparent },
   currentCard: { borderColor: colors.primary },
   currentLabel: { color: colors.primary, ...typography.overline },
   amount: { color: colors.success, ...typography.title },

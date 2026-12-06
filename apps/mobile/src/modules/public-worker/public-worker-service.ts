@@ -1,5 +1,4 @@
 import { supabase } from '@/lib/supabase';
-import { loadPublicWorkerCertifications } from '@/modules/certification/certification-service';
 import {
   attachPortfolioSignedUrls,
   normalizePublicWorkerId,
@@ -12,6 +11,7 @@ import type {
   PublicWorkerProfileRpcRow,
 } from '@/modules/public-worker/types';
 import { getPublicWorkerReputation } from '@/modules/review/review-service';
+import { loadPublicWorkerVerifications } from '@/modules/verification/verification-service';
 
 const PORTFOLIO_BUCKET = 'worker-portfolio';
 const SIGNED_URL_TTL_SECONDS = 300;
@@ -27,12 +27,10 @@ export async function loadPublicWorkerRequestContext(workerId: string): Promise<
   if (!data) return null;
 
   const profile = normalizePublicWorkerProfile(data as PublicWorkerProfileRpcRow);
-  const certifications = await loadPublicWorkerCertifications([profile.worker_id]);
-  const certification = certifications.get(profile.worker_id);
+  const verifications = await loadPublicWorkerVerifications([profile.worker_id]);
   return {
     ...profile,
-    is_verified: certification?.is_verified ?? false,
-    certification_expires_at: certification?.certification_expires_at ?? null,
+    is_verified: verifications.get(profile.worker_id) === true,
   };
 }
 

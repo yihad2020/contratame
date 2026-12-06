@@ -67,3 +67,16 @@ Android/Supabase real debe comprobar dos clientes, worker, doble toque, pérdida
 | `git diff --check` | PASS. |
 | `db push --dry-run` | PASS; aplicaría solo `20261001020000_mod09_reviews.sql`; no se desplegó. |
 | Android/Supabase real | No ejecutado; diferido. |
+
+## Ampliación IMP-027
+
+| ID | Caso | Requisito | Tipo |
+|---|---|---|---|
+| `TEST-530..TEST-535` | Columna, default `false`, sin sobrecarga antigua, privilegios de helpers. | `RF-142` | pgTAP |
+| `TEST-536..TEST-539` | Reseña con nombre, duplicado rechazado, elección nula rechazada, reseña anónima. | `RF-141` | pgTAP |
+| `TEST-540..TEST-545` | «Carla V.», «Usuario anónimo», sin campos de identidad, sin nombre en la anónima, 6 claves exactas, agregado incluye anónimas. | `RF-143`, `RNF-089` | pgTAP negativo |
+| `TEST-546..TEST-551` | Trabajador sin reseña anónima ni destino al booking; autor la ve; trabajador no usa contrato admin. | `RF-144`, `RF-145` | pgTAP negativo |
+| `TEST-552..TEST-553` | Administrador resuelve identidad para moderación. | `RF-145` | pgTAP |
+| `TEST-554..TEST-556` | Parámetros, opciones, defensa «Usuario anónimo» y `ReviewCard`. | `RF-141`, `RNF-089` | Jest |
+
+Archivo: `supabase/tests/database/review_identity_choice.test.sql` (24 aserciones). Se actualizaron las firmas en `mod09`, `mod10` y `mod11`. **No ejecutado.**

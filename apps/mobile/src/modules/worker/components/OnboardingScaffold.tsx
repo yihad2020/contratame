@@ -1,14 +1,24 @@
-import { router } from 'expo-router';
-import type { PropsWithChildren } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useState, type PropsWithChildren } from 'react';
+import { BackHandler, StyleSheet, View } from 'react-native';
 
+import { AppButton } from '@/components/ui/AppButton';
+import { ConfirmationDialog } from '@/components/ui/ConfirmationDialog';
 import { MarketplaceHeader } from '@/components/ui/MarketplaceHeader';
-import { PillButton } from '@/components/ui/PillButton';
 import { Screen } from '@/components/ui/Screen';
-import { ui } from '@/constants/theme';
+import { StepProgress } from '@/components/ui/StepProgress';
+import { spacing } from '@/constants/theme';
+import { WORKER_STEP_COUNT, workerStepLabel } from '@/modules/worker/onboarding-steps';
 
-const TOTAL_STEPS = 6;
+type PendingExit = 'back' | 'exit' | null;
 
+/**
+ * MOD-02 step frame. IMP-046 redesign:
+ * - «Perfil laboral · Paso X de 6» with a discreet segmented indicator (no percentage).
+ * - `onSaveAndExit` enables «Guardar y salir»; it must resolve `true` only after the
+ *   draft was really saved, otherwise the user stays on the step.
+ * - `dirty` protects unsaved input: leaving asks «¿Descartar cambios?» first.
+ */
 export function OnboardingScaffold({
   step,
   title,
@@ -18,6 +28,8 @@ export function OnboardingScaffold({
   nextLabel = 'Guardar y continuar',
   nextLoading = false,
   nextDisabled = false,
+  dirty = false,
+  onSaveAndExit,
 }: PropsWithChildren<{
   step: number;
   title: string;
@@ -26,46 +38,97 @@ export function OnboardingScaffold({
   nextLabel?: string;
   nextLoading?: boolean;
   nextDisabled?: boolean;
+  dirty?: boolean;
+  onSaveAndExit?: () => Promise<boolean>;
 }>) {
-  const goBack = () => step === 1 ? router.replace('/(app)/home') : router.push(`/(app)/worker-onboarding/step/${step - 1}` as never);
+  const [pendingExit, setPendingExit] = useState<PendingExit>(null);
+  const [confirmSave, setConfirmSave] = useState(false);
+  const [savingExit, setSavingExit] = useState(false);
+
+  const goBack = useCallback(() => (
+    step === 1 ? router.replace('/(app)/home') : router.push(`/(app)/worker-onboarding/step/${step - 1}` as never)
+  ), [step]);
+  const exitToHome = useCallback(() => router.replace('/(app)/home'), []);
+
+  const requestBack = useCallback(() => {
+    if (dirty) { setPendingExit('back'); return; }
+    goBack();
+  }, [dirty, goBack]);
+
+  function requestExit() {
+    if (onSaveAndExit) { setConfirmSave(true); return; }
+    if (dirty) { setPendingExit('exit'); return; }
+    exitToHome();
+  }
+
+  async function saveAndExit() {
+    if (!onSaveAndExit || savingExit) return;
+    setSavingExit(true);
+    try {
+      const saved = await onSaveAndExit();
+      setConfirmSave(false);
+      if (saved) exitToHome();
+    } finally {
+      setSavingExit(false);
+    }
+  }
+
+  function discard() {
+    const target = pendingExit;
+    setPendingExit(null);
+    if (target === 'back') goBack();
+    else exitToHome();
+  }
+
+  // Android back: ask before dropping unsaved input; otherwise keep the default behaviour.
+  useFocusEffect(useCallback(() => {
+    if (!dirty) return undefined;
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => { requestBack(); return true; });
+    return () => subscription.remove();
+  }, [dirty, requestBack]));
+
   return (
-    <Screen
-      contentStyle={styles.screen}
-      header={(
-        <MarketplaceHeader back={goBack} brand eyebrow={`PERFIL PROFESIONAL · PASO ${step} DE ${TOTAL_STEPS}`} title={title} subtitle={description}>
-          <View style={styles.progressBlock}>
-            <View style={styles.progressCopy}>
-              <Text style={styles.progressLabel}>Tu progreso</Text>
-              <Text style={styles.progressValue}><Text style={styles.progressStrong}>{step}</Text>/{TOTAL_STEPS} · {Math.round((step / TOTAL_STEPS) * 100)}%</Text>
-            </View>
-            <View accessibilityLabel={`Paso ${step} de ${TOTAL_STEPS}`} style={styles.progressSegments}>
-              {Array.from({ length: TOTAL_STEPS }, (_, index) => <View key={index} style={[styles.segment, index < step && styles.segmentActive]} />)}
-            </View>
-          </View>
-        </MarketplaceHeader>
-      )}
-    >
+    <Screen contentStyle={styles.screen} header={<MarketplaceHeader back={requestBack} eyebrow={workerStepLabel(step)} title={title} subtitle={description} />}>
+      <StepProgress current={step} hideLabel stepTitle={title} total={WORKER_STEP_COUNT} label={workerStepLabel(step)} />
       <View style={styles.content}>{children}</View>
       {onNext ? (
         <View style={styles.actions}>
-          <PillButton label={nextLabel} size="lg" chevron loading={nextLoading} disabled={nextDisabled} onPress={onNext} />
-          <PillButton label={step === 1 ? 'Volver al inicio' : 'Volver'} variant="outline" onPress={goBack} />
+          <AppButton label={nextLabel} loading={nextLoading} disabled={nextDisabled} onPress={onNext} />
+          <AppButton disabled={nextLoading} label={onSaveAndExit ? 'Guardar y salir' : 'Salir'} variant="ghost" onPress={requestExit} />
         </View>
       ) : null}
+
+      <ConfirmationDialog
+        busy={savingExit}
+        cancelLabel="Seguir aquí"
+        confirmLabel="Guardar y salir"
+        icon="check"
+        message="Guardaremos lo que completaste en este paso. Podrás continuar después desde Inicio."
+        onCancel={() => setConfirmSave(false)}
+        onConfirm={() => void saveAndExit()}
+        testID="save-and-exit-dialog"
+        title="Guardar y salir"
+        tone="success"
+        visible={confirmSave}
+      />
+      <ConfirmationDialog
+        cancelLabel="Seguir editando"
+        confirmLabel="Descartar"
+        icon="trash"
+        message="Lo que escribiste y no guardaste en este paso se perderá. Lo que ya guardaste se conserva."
+        onCancel={() => setPendingExit(null)}
+        onConfirm={discard}
+        testID="discard-dialog"
+        title="¿Descartar cambios?"
+        tone="danger"
+        visible={pendingExit !== null}
+      />
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { gap: 20, paddingTop: 20 },
-  progressBlock: { gap: 10 },
-  progressCopy: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-  progressLabel: { color: ui.headerMuted, fontSize: 14, lineHeight: 18, fontWeight: '600' },
-  progressValue: { color: ui.headerMuted, fontSize: 15, lineHeight: 20, fontWeight: '600' },
-  progressStrong: { color: ui.white, fontWeight: '800' },
-  progressSegments: { flexDirection: 'row', gap: 6 },
-  segment: { flex: 1, height: 8, borderRadius: 4, backgroundColor: 'rgba(255, 255, 255, 0.35)' },
-  segmentActive: { backgroundColor: ui.accent },
-  content: { gap: 16 },
-  actions: { gap: 10, paddingTop: 4 },
+  screen: { gap: spacing.lg, paddingTop: spacing.lg },
+  content: { gap: spacing.lg },
+  actions: { gap: spacing.sm, paddingTop: spacing.sm },
 });

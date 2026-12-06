@@ -148,7 +148,7 @@ describe('MOD-08 booking model', () => {
   });
 
   test('provides Spanish actor labels without exposing participant ids', () => {
-    expect(bookingHistoryActorLabels).toEqual({ customer: 'Cliente', worker: 'Profesional', system: 'Sistema' });
+    expect(bookingHistoryActorLabels).toEqual({ customer: 'Cliente', worker: 'Trabajador', system: 'Sistema' });
   });
 
   test('merges paginated results by booking id', () => {

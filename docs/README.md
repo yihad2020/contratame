@@ -186,7 +186,7 @@ Ejemplos:
 - Uso de Supabase.
 - Uso de PostgreSQL.
 - Uso de PostGIS.
-- Separación entre aprobación y certificación.
+- Separación entre aprobación/verificación gratuita y Premium futuro.
 - Estrategia de geolocalización.
 - Estrategia de autenticación.
 
@@ -357,6 +357,19 @@ Código:
 
 # Mantenimiento
 
+## 09 — Legal
+
+Ruta:
+
+`docs/09-legal/`
+
+Fuentes oficiales bolivianas consultadas para los borradores legales, con URL y fecha de acceso. No constituye asesoría legal.
+
+Documento principal:
+
+`docs/09-legal/fuentes-oficiales-bolivia.md`
+
+---
 La documentación deberá actualizarse junto con el software.
 
 No se considerará completa una implementación significativa si deja desactualizados:
@@ -383,3 +396,7 @@ El objetivo es evitar documentar retrospectivamente seis meses de desarrollo al 
 - `MOD-09` — Reseñas posteriores al servicio, implementación `IMP-011`.
 - `MOD-10` — Chat / Mensajería en tiempo real, implementación `IMP-012`, validación automatizada completa.
 - `MOD-11` — Notificaciones, implementación `IMP-013`, validación automatizada completa.
+- `MOD-12` — Favoritos, reportes y moderación, implementación `IMP-014`.
+- `MOD-13` — implementación histórica de certificación (`IMP-015`), superada por `ADR-001` y retirada de la interfaz por `IMP-025`: la verificación del trabajador es gratuita y deriva de la aprobación; el historial de `certification_memberships` se conserva temporalmente. Premium queda para la versión 2.
+- `MOD-14` — Ayuda, soporte y documentos legales, implementación `IMP-030`.
+- Hardening transversal final — planes E2E/seguridad e implementación `IMP-016`; Android físico permanece diferido.

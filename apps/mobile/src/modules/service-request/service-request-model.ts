@@ -51,9 +51,9 @@ export function validateServiceRequest(draft: ServiceRequestDraft): ServiceReque
   const preferredTime = draft.preferredTime.trim();
   const budgetText = draft.budgetText.trim();
 
-  if (!workerId) errors.worker = 'El profesional seleccionado no es válido.';
+  if (!workerId) errors.worker = 'El trabajador seleccionado no es válido.';
   if (!workerServiceId || !draft.workerServices.some((service) => service.service_id === workerServiceId)) {
-    errors.service = 'Selecciona uno de los servicios activos del profesional.';
+    errors.service = 'Selecciona uno de los servicios activos del trabajador.';
   }
   if (Array.from(description).length < 1 || Array.from(description).length > 2000) {
     errors.description = 'Describe el trabajo en un máximo de 2000 caracteres.';

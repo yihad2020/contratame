@@ -37,7 +37,7 @@ export const bookingStatusLabels: Record<BookingStatus, string> = {
 
 export const bookingHistoryActorLabels: Record<BookingHistoryActor, string> = {
   customer: 'Cliente',
-  worker: 'Profesional',
+  worker: 'Trabajador',
   system: 'Sistema',
 };
 

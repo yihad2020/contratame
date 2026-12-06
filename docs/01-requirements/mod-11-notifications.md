@@ -182,3 +182,30 @@ La pérdida/reconexión no deberá producir duplicados ni convertir Realtime en 
 - Retención, expiración, borrado y preferencias de notificación.
 
 Ninguna de estas decisiones se infiere en MOD-11.
+
+## Ampliación IMP-026 — Aviso accionable en Inicio
+
+### RF-136 — Aviso pendiente único en Inicio
+Inicio mostrará un solo aviso compacto cuando la cuenta tenga una notificación no leída que requiere acción. **Aceptación:** se integra en el flujo vertical, no cubre cabecera ni navegación y desaparece cuando no hay pendientes.
+
+### RF-137 — Selección y conteo veraz
+La aplicación elegirá el pendiente más urgente según una prioridad fija por tipo (confirmar finalización, cotización recibida, solicitud recibida, perfil laboral observado, cotización aceptada, contratación programada, trabajo iniciado, mensaje, reseña, consulta de soporte, perfil aprobado). **Aceptación:** con más de un pendiente muestra «Tienes N pendientes»; si la página revisada (50) está llena muestra «N o más». `booking_completed` no se considera accionable.
+
+### RF-138 — Eventos nuevos sin sistema duplicado
+PostgreSQL creará `quote_sent` para el cliente al insertar una cotización pendiente (nueva o revisada) y `worker_profile_approved` / `worker_profile_rejected` para el dueño al cambiar `approval_status`. **Aceptación:** triggers `SECURITY DEFINER`, sin monto, dirección, revisor, notas ni motivo en el cuerpo; el texto almacenado de MOD-08 deja de decir «profesional».
+
+### RF-139 — Destinos seguros
+La navegación usa solo `navigation_target_type/id` del allowlist (`service_request`, `booking`, `conversation`, `worker_profile`, `support_ticket`); `review` se resuelve al booking solo para el trabajador dueño. **Aceptación:** nunca se construye una ruta desde el cuerpo; sin destino disponible se abre el centro de notificaciones con un mensaje claro.
+
+### RF-140 — Lectura y sincronización
+Al abrir el aviso se usa `mark_my_notification_read` (idempotente) y se navega; Realtime dispara la relectura canónica de la bandeja. **Aceptación:** carga, vacío y error no bloquean Inicio; el error ofrece «Reintentar».
+
+### RNF-087 — Copia controlada
+El aviso usa textos fijos por tipo en español natural; el cuerpo almacenado no se renderiza en Inicio.
+
+### RNF-088 — Sin fuga entre cuentas
+Las RPC conservan la autorización por `auth.uid()`, cuenta activa y RLS del destinatario; las funciones privadas no son ejecutables por clientes.
+
+| Requisito | Módulo | Migración | Pruebas | Implementación |
+|---|---|---|---|---|
+| `RF-136..RF-140`, `RNF-087..RNF-088` | `MOD-11` | `20261121010000_actionable_notifications.sql` | `TEST-500..TEST-521` | `IMP-026` |

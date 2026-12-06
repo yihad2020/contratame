@@ -23,7 +23,7 @@ export async function approveRequest(formData: FormData) {
   revalidatePath('/');
   revalidatePath('/worker-approvals');
   revalidatePath(`/worker-approvals/${requestId}`);
-  redirect(`/worker-approvals/${requestId}?success=Perfil+profesional+aprobado.`);
+  redirect(`/worker-approvals/${requestId}?success=Perfil+laboral+aprobado.`);
 }
 
 export async function rejectRequest(formData: FormData) {
