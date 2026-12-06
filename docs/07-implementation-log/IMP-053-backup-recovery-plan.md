@@ -23,6 +23,8 @@
 
 La primera ejecución remota reveló una diferencia entre versiones del CLI: el resultado JSON incremental puede llegar como arreglo de nivel superior o como objeto con `rows`. El exportador ahora normaliza ambos formatos, conserva correctamente arreglos de una sola fila y acepta un arreglo vacío. La corrección se validó con los tres casos antes de repetir la ejecución remota.
 
+Supabase CLI se fijó en la versión `3.5.0` dentro del workflow. Esto hace reproducible la automatización y evita que cada ejecución consulte dinámicamente la versión `latest`, operación que puede fallar por el límite público de la API de GitHub.
+
 ## Validación requerida
 
 | Control | Resultado |

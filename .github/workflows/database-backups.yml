@@ -34,7 +34,9 @@ jobs:
       - name: Setup Supabase CLI
         uses: supabase/setup-cli@v1
         with:
-          version: latest
+          # Pin for reproducibility and to avoid the extra GitHub API request
+          # used by `latest`, which can fail when the public rate limit is hit.
+          version: 3.5.0
 
       - name: Select backup mode
         id: config
