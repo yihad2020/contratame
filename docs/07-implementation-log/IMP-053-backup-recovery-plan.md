@@ -39,5 +39,9 @@ Supabase CLI se fijó en la versión `3.5.0` dentro del workflow. Esto hace repr
 | Incremental local + manifiesto/SHA-256 | Generado y validado |
 | Parser incremental: arreglo, objeto `rows` y resultado vacío | Generado y validado |
 | Migración remota | Aplicada a `contratame-dev`; 26 triggers y privilegios denegados verificados |
+| Workflow incremental remoto | Aprobado; artifact cifrado generado y retenido |
+| Workflow full remoto | Aprobado; ejecución `47697622146` y artifact `full-20261206T202624Z` |
+| Descifrado e integridad del artifact full | Aprobados; manifiesto, tamaños y SHA-256 válidos |
+| Restauración PostgreSQL lógica aislada | Aprobada el 2026-12-07; conteos críticos, Auth, metadatos Storage, FK, RLS y triggers verificados |
 
-La primera restauración integral en un proyecto aislado permanece pendiente hasta disponer de un artifact remoto cifrado y un proyecto destino.
+La restauración lógica aislada confirmó que el dump contiene identidades Auth y metadatos Storage. También confirmó el límite documentado: los binarios de Storage no forman parte de `supabase db dump` y requieren copia independiente antes de declarar recuperación integral de archivos. El destino de ensayo debe ser una plataforma Supabase inicializada; una base PostgreSQL vacía carece de sus esquemas administrados.
