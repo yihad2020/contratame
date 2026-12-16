@@ -55,3 +55,4 @@
 - `IMP-051-local-cross-module-journey.md` — Añade un recorrido local integrado de aprobación, marketplace, solicitud, cotización, booking, reseña y controles negativos; 21 aserciones nuevas y 1.063 pgTAP totales.
 - `IMP-052-release-preflight-and-signing.md` — Retira la firma debug del build release y agrega configuración local segura y un preflight reproducible de publicación.
 - `IMP-053-backup-recovery-plan.md` — Implementa full semanal, incremental diario y bitácora transaccional privada para Supabase Free.
+- `IMP-059-admin-platform-statistics.md` — Agrega estadísticas administrativas agregadas de crecimiento, demanda y cumplimiento del servicio.

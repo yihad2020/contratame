@@ -18,5 +18,6 @@ Esta sección documenta el objetivo, alcance, responsabilidades, reglas, datos, 
 - `MOD-12-favorites-reports.md` — `MOD-12 — Favoritos, Reportes y Moderación Administrativa`, implementación `IMP-014`, validación pendiente.
 - `MOD-13-certification.md` — implementación histórica superada por `ADR-001`; retirada de la interfaz y cerrada para clientes por `IMP-025` (verificación gratuita derivada de la aprobación). Premium queda para la versión 2.
 - `MOD-14-help-support.md` — `MOD-14 — Ayuda, soporte y documentos legales`, implementación `IMP-030`; pgTAP no ejecutado.
+- `MOD-16-admin-statistics.md` — `MOD-16 — Estadísticas administrativas de la plataforma`, implementación `IMP-059`.
 
 Cada implementación significativa deberá enlazar su módulo con requisitos `RF-XXX`/`RNF-XXX`, pruebas `TEST-XXX` y un registro `IMP-XXX`.

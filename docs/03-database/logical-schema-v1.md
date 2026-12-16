@@ -1205,6 +1205,10 @@ Append-only.
 
 Usuarios normales no podrán insertar, actualizar o borrar logs arbitrariamente.
 
+## 26.1 RPC de estadísticas administrativas
+
+`get_admin_platform_statistics()` devuelve un documento `jsonb` agregado para `MOD-16`. Exige una cuenta administradora activa y calcula altas semanales, recurrencia de clientes, demanda por zona pública y categoría, solicitudes, bookings, finalización y reputación. No consulta `service_request_locations.exact_location` ni devuelve identificadores personales, mensajes, correos o teléfonos. Los roles cliente no reciben acceso directo adicional a las tablas de origen.
+
 ---
 
 # 27. Función/RPC prevista para búsqueda geográfica

@@ -17,6 +17,7 @@ Esta sección contiene la estrategia, los casos de prueba y la evidencia de vali
 - `MOD-11-test-plan.md` — Plan de pruebas de `MOD-11 — Notificaciones`.
 - `MOD-12-test-plan.md` — Plan de pruebas de `MOD-12 — Favoritos, Reportes y Moderación Administrativa`.
 - `MOD-13-test-plan.md` — Plan histórico de `MOD-13 — Certificación de trabajadores`, superado por `IMP-025`.
+- `MOD-16-test-plan.md` — Estadísticas administrativas agregadas, privacidad, permisos y cálculos (`TEST-746..TEST-764`).
 - Verificación gratuita del trabajador (`IMP-025`) — pgTAP `supabase/tests/database/free_worker_verification.test.sql`, suite legada `mod13_certification.test.sql` y pruebas Jest/Vitest descritas en `docs/07-implementation-log/IMP-025-free-worker-verification.md`.
 - `FINAL-E2E-TEST-PLAN.md` — Recorrido E2E integral y checklist Android físico pendiente de ejecución.
 - `FINAL-SECURITY-TEST-PLAN.md` — Auditoría final de RLS, RPC, privacidad, concurrencia, realtime, sesión, admin y Storage.
@@ -39,4 +40,5 @@ Esta sección contiene la estrategia, los casos de prueba y la evidencia de vali
 - `MOD-12` utiliza `TEST-400..TEST-449`; sus resultados se registran en `IMP-014`.
 - `MOD-13` utiliza `TEST-450..TEST-499`; sus resultados se registran en `IMP-015`.
 - `MOD-14` utiliza `TEST-620..TEST-659`; sus resultados se registran en `IMP-030`.
+- `MOD-16` utiliza `TEST-746..TEST-764`; sus resultados se registran en `IMP-059`.
 - El hardening transversal final conserva esos IDs y registra sus pruebas/evidencia en `IMP-016`, sin crear un módulo funcional nuevo.
