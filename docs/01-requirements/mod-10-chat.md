@@ -55,7 +55,7 @@ Cada suscripción/reconexión reconciliará mensajes posteriores al último curs
 
 ### RF-094 — Integrar navegación real
 
-Chat será destino funcional y cada detalle de solicitud abrirá su conversación. **Aceptación:** rutas Expo Router por conversación/solicitud, pestaña Chat real y Home, Explorar, Solicitudes, Trabajos y Perfil permanecen funcionales.
+Chat será destino funcional y cada detalle de solicitud abrirá su conversación. **Aceptación:** rutas Expo Router por conversación/solicitud; el detalle de una contratación reutiliza su `service_request_id` para abrir esa misma conversación, sin crear otra; la pestaña Chat real y Home, Explorar, Solicitudes, Trabajos y Perfil permanecen funcionales.
 
 ### RF-095 — Notificar al receptor
 

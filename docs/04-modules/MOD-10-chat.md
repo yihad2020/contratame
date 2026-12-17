@@ -49,6 +49,7 @@ No se usa Broadcast, Presence, typing, read receipts, polling ni servidor WebSoc
 - Conversación: cabecera contextual, foto o iniciales del remitente junto a cada burbuja azul/gris, sistema centrado sin avatar, timestamps `America/La_Paz`, carga anterior, conexión, composer y safe-area/teclado.
 - Composer: normaliza/valida, evita doble toque, reutiliza UUID tras resultado incierto, muestra contador desde 1.800 y nunca trunca.
 - Solicitud: CTA `Abrir chat` resuelve su conversación real.
+- Trabajo contratado: CTA `Abrir chat` reutiliza la solicitud asociada y abre la misma conversación participante.
 - Cerrada: historia visible y composer sustituido por aviso.
 
 ## 7. Notificación

@@ -137,6 +137,18 @@ function ReadyBooking({ detail, review, onChanged }: { detail: BookingDetail; re
         ))}
       </DetailSection>
 
+      <DetailSection title="Conversación">
+        <Text style={styles.value}>Consulta la coordinación vinculada a esta solicitud sin salir del trabajo contratado.</Text>
+        <AppButton
+          label="Abrir chat"
+          icon="chat"
+          onPress={() => router.push({
+            pathname: '/(app)/chat/request/[requestId]',
+            params: { requestId: detail.service_request_id },
+          } as never)}
+        />
+      </DetailSection>
+
       {review ? (
         <DetailSection title="Reseña del servicio">
           <ReviewCard review={review} variant={detail.perspective === 'customer' ? 'own' : 'participant'} />
