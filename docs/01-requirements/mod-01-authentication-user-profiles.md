@@ -4,7 +4,7 @@
 
 **Módulo:** `MOD-01`  
 **Estado:** Aprobado para la primera implementación  
-**Implementación:** `IMP-001`, `IMP-023`
+**Implementación:** `IMP-001`, `IMP-023`, `IMP-058`
 
 ## 1. Reglas aprobadas
 
@@ -123,7 +123,7 @@ La conveniencia local no debilitará la protección de credenciales. **Aceptaci�
 
 ## 4. Decisiones que permanecen pendientes o fuera del módulo
 
-- Recuperación/cambio de contraseña y cambio de correo.
+- Cambio de correo.
 - Cierre global o administración multidispositivo de sesiones.
 - Alta, cambio administrativo, reactivación y eliminación/anonimización de cuentas.
 - Duración de suspensión y mensajes/contacto de soporte específicos.
@@ -193,3 +193,12 @@ La conveniencia local no debilitará la protección de credenciales. **Aceptaci�
 | RNF-101 | Si no se pueden guardar de forma segura las preferencias locales, la aplicación debe cerrar la sesión local y comunicar el error; nunca debe conservar una sesión con un estado de protección distinto al elegido por el usuario. La contraseña no se almacena. | Alta |
 
 **Aceptación:** iniciar sesión con «Recordar acceso» y huella guarda el correo, las banderas y la sesión cifrada aunque el evento `SIGNED_IN` se adelante; al reabrir, la sesión queda detrás del bloqueo biométrico; una falla de SecureStore revierte la sesión local en lugar de continuar parcialmente.
+
+## Ampliación IMP-058 — Recuperación y cambio de contraseña (2026-12-15)
+
+| ID | Requisito | Prioridad |
+| --- | --- | --- |
+| RF-193 | Desde el inicio de sesión, una persona puede solicitar a Supabase Auth un enlace de recuperación para un correo válido. La respuesta visible es genérica y no confirma si la cuenta existe. | Alta |
+| RF-194 | El enlace `contratame://reset-password` abre la aplicación, establece exclusivamente la sesión temporal de recuperación y permite guardar una contraseña de al menos 8 caracteres con confirmación idéntica. Al terminar se cierra la sesión local temporal y se exige iniciar sesión con la contraseña nueva. | Alta |
+| RF-195 | Una cuenta con sesión activa puede cambiar su contraseña desde Mi perfil; el cambio usa Supabase Auth, no altera el perfil ni persiste la contraseña. | Alta |
+| RNF-113 | La recuperación no enumera cuentas, no registra ni almacena contraseñas, no incorpora credenciales privilegiadas y mantiene la autenticación en Supabase. El URL de retorno debe estar autorizado en la configuración remota. | Alta |

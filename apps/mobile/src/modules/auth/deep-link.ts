@@ -1,6 +1,14 @@
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
 export const EMAIL_REDIRECT_URL = 'contratame://verify-email';
+export const PASSWORD_RESET_REDIRECT_URL = 'contratame://reset-password';
+
+export function isPasswordRecoveryUrl(url: string): boolean {
+  const parsed = new URL(url.replace('#', '?'));
+  return parsed.hostname === 'reset-password'
+    || parsed.pathname.replace(/^\//, '') === 'reset-password'
+    || parsed.searchParams.get('type') === 'recovery';
+}
 export async function establishSessionFromUrl(url: string): Promise<Session | null> {
   const parsed = new URL(url.replace('#', '?'));
   const code = parsed.searchParams.get('code');

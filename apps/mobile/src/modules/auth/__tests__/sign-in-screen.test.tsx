@@ -39,6 +39,7 @@ describe('IMP-033 SignInScreen header', () => {
     expect(screen.getByTestId('welcome-bear')).toBeTruthy();
     expect(screen.getByText('¡Bienvenido\nde nuevo!')).toBeTruthy();
     expect(screen.getByText('Inicia sesión para continuar.')).toBeTruthy();
+    expect(screen.getByText('¿Olvidaste tu contraseña?')).toBeTruthy();
     expect(screen.queryByText('TALENTO CERCA DE TI')).toBeNull();
   });
 

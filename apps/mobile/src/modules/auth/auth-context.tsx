@@ -11,7 +11,7 @@ import {
   type BiometricOutcome,
 } from '@/modules/auth/access-lock';
 import { deriveAccessState, type AccessState } from '@/modules/auth/access-state';
-import { EMAIL_REDIRECT_URL, establishSessionFromUrl } from '@/modules/auth/deep-link';
+import { EMAIL_REDIRECT_URL, establishSessionFromUrl, isPasswordRecoveryUrl } from '@/modules/auth/deep-link';
 import {
   authenticateWithBiometrics,
   authenticateWithBiometricsDetailed,
@@ -30,6 +30,7 @@ type AuthContextValue = {
   state: AccessState; user: User | null; profile: Profile | null; pendingEmail: string | null; errorMessage: string | null;
   securityReady: boolean; biometricAvailable: boolean; biometricLabel: 'Huella digital' | 'Biometría'; biometricLocked: boolean;
   rememberedEmail: string | null; rememberAccess: boolean; biometricEnabled: boolean;
+  passwordRecovery: boolean; completePasswordRecovery(): Promise<void>; cancelPasswordRecovery(): Promise<void>;
   /** IMP-031: one-off explanation shown on the sign-in screen (expired session, biometric change…). */
   sessionNotice: string | null; clearSessionNotice(): void;
   signIn(email: string, password: string, options?: { rememberAccess: boolean; enableBiometrics: boolean }): Promise<void>;
@@ -67,6 +68,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
   const [rememberAccess, setRememberAccess] = useState(false);
   const [biometricEnabled, setBiometricEnabled] = useState(false);
   const [sessionNotice, setSessionNotice] = useState<string | null>(null);
+  const [passwordRecovery, setPasswordRecovery] = useState(false);
   const authOperation = useRef(0);
   const stateRef = useRef<AccessState>('loading');
   const biometricEnabledRef = useRef(false);
@@ -148,8 +150,12 @@ export function AuthProvider({ children }: PropsWithChildren) {
   useEffect(() => {
     const startupOperation = beginAuthOperation();
     void supabase.auth.getSession().then(({ data }) => hydrate(data.session, undefined, startupOperation));
-    const auth = supabase.auth.onAuthStateChange((_event, session) => { void hydrate(session); });
+    const auth = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'PASSWORD_RECOVERY') setPasswordRecovery(true);
+      void hydrate(session);
+    });
     const acceptUrl = ({ url }: { url: string }) => {
+      if (isPasswordRecoveryUrl(url)) setPasswordRecovery(true);
       const operation = beginAuthOperation();
       void establishSessionFromUrl(url)
         .then((session) => hydrate(session, undefined, operation))
@@ -229,9 +235,10 @@ export function AuthProvider({ children }: PropsWithChildren) {
 
   const value = useMemo<AuthContextValue>(() => ({
     state, user, profile, pendingEmail, errorMessage, securityReady, biometricAvailable, biometricLabel, biometricLocked,
-    rememberedEmail, rememberAccess, biometricEnabled, sessionNotice,
+    rememberedEmail, rememberAccess, biometricEnabled, sessionNotice, passwordRecovery,
     clearSessionNotice() { setSessionNotice(null); },
     async signIn(email, password, options = { rememberAccess: false, enableBiometrics: false }) {
+      setPasswordRecovery(false);
       const operation = beginAuthOperation();
       clearLocalAccount('loading');
       setErrorMessage(null);
@@ -325,6 +332,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
       if (pendingEmail) setState('verificationRequired');
     },
     async signOut() {
+      setPasswordRecovery(false);
       await disableBiometricAccess();
       setBiometricEnabled(false);
       setBiometricLocked(false);
@@ -332,6 +340,25 @@ export function AuthProvider({ children }: PropsWithChildren) {
       clearLocalAccount('signedOut');
       const { error } = await supabase.auth.signOut();
       if (error) throw error;
+    },
+    async completePasswordRecovery() {
+      // Recovery links create a temporary authenticated session. End it after
+      // the password changes so the user explicitly signs in with the new secret.
+      await Promise.allSettled([forgetDeviceAccess(), authStorage.setPersistence(false)]);
+      setRememberAccess(false);
+      setRememberedEmail(null);
+      setBiometricEnabled(false);
+      setBiometricLocked(false);
+      setPasswordRecovery(false);
+      beginAuthOperation();
+      clearLocalAccount('signedOut');
+      await supabase.auth.signOut({ scope: 'local' }).catch(() => undefined);
+    },
+    async cancelPasswordRecovery() {
+      setPasswordRecovery(false);
+      beginAuthOperation();
+      clearLocalAccount('signedOut');
+      await supabase.auth.signOut({ scope: 'local' }).catch(() => undefined);
     },
     async resendConfirmation() {
       if (!pendingEmail) throw new Error('No hay un correo pendiente de verificación.');
@@ -361,7 +388,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
       setProfile(nextProfile);
       setState(nextProfile.account_status);
     },
-  }), [beginAuthOperation, biometricAvailable, biometricEnabled, biometricLabel, biometricLocked, clearLocalAccount, errorMessage, hydrate, pendingEmail, profile, rememberAccess, rememberedEmail, securityReady, sessionNotice, state, user]);
+  }), [beginAuthOperation, biometricAvailable, biometricEnabled, biometricLabel, biometricLocked, clearLocalAccount, errorMessage, hydrate, passwordRecovery, pendingEmail, profile, rememberAccess, rememberedEmail, securityReady, sessionNotice, state, user]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

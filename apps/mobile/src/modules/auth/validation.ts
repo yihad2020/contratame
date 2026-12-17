@@ -5,6 +5,7 @@ export type RegistrationInput = {
 export type ProfileInput = Pick<RegistrationInput, 'firstName' | 'lastName' | 'phone'>;
 export type ValidationErrors = Partial<Record<keyof RegistrationInput, string>>;
 export type ValidationResult<T> = { ok: true; value: T } | { ok: false; errors: ValidationErrors };
+export type PasswordInput = Pick<RegistrationInput, 'password' | 'passwordConfirmation'>;
 const INTERNATIONAL_PHONE = /^\+[1-9][0-9]{7,14}$/;
 
 export function normalizePhone(phone: string): string | null {
@@ -37,4 +38,11 @@ export function validateRegistration(input: RegistrationInput): ValidationResult
   if (value.password.length < 8) errors.password = 'La contraseña debe tener al menos 8 caracteres.';
   if (input.password !== input.passwordConfirmation) errors.passwordConfirmation = 'Las contraseñas no coinciden.';
   return Object.keys(errors).length ? { ok: false, errors } : { ok: true, value };
+}
+
+export function validatePassword(input: PasswordInput): ValidationResult<{ password: string }> {
+  const errors: ValidationErrors = {};
+  if (input.password.length < 8) errors.password = 'La contraseña debe tener al menos 8 caracteres.';
+  if (input.password !== input.passwordConfirmation) errors.passwordConfirmation = 'Las contraseñas no coinciden.';
+  return Object.keys(errors).length ? { ok: false, errors } : { ok: true, value: { password: input.password } };
 }

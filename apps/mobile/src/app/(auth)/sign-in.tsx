@@ -70,6 +70,9 @@ export default function SignInScreen() {
           secureTextEntry
           value={password}
         />
+        <Text style={styles.forgotPassword}>
+          <Link href={'/(auth)/forgot-password' as never} style={styles.link}>¿Olvidaste tu contraseña?</Link>
+        </Text>
         <View style={styles.preferences}>
           <PreferenceToggle
             checked={rememberAccess}
@@ -135,6 +138,7 @@ const styles = StyleSheet.create({
   form: { gap: spacing.lg },
   accountPrompt: { color: colors.textSecondary, textAlign: 'center', ...typography.body },
   link: { color: colors.primary, fontWeight: '700' },
+  forgotPassword: { marginTop: -spacing.md, textAlign: 'right', ...typography.caption },
   preferences: { gap: spacing.xs },
   preferenceRow: {
     minHeight: sizing.touchTarget,

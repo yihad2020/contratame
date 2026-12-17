@@ -53,7 +53,7 @@ jest.mock('@/modules/profile/profile-service', () => ({
   getOwnAccountStatus: () => mockGetOwnAccountStatus(),
   getOwnProfile: (userId: string) => mockGetOwnProfile(userId),
 }));
-jest.mock('@/modules/auth/deep-link', () => ({ EMAIL_REDIRECT_URL: 'contratame://auth/callback', establishSessionFromUrl: jest.fn() }));
+jest.mock('@/modules/auth/deep-link', () => ({ EMAIL_REDIRECT_URL: 'contratame://auth/callback', establishSessionFromUrl: jest.fn(), isPasswordRecoveryUrl: jest.fn(() => false) }));
 jest.mock('expo-linking', () => ({ addEventListener: jest.fn(() => ({ remove: jest.fn() })), getInitialURL: jest.fn(async () => null) }));
 
 const user = { id: '10000000-0000-4000-8000-000000000001', email: 'a@example.invalid', email_confirmed_at: '2026-10-26T10:00:00.000Z' } as User;

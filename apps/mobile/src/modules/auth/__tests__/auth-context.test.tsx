@@ -6,7 +6,7 @@ import { AuthProvider, useAuth } from '@/modules/auth/auth-context';
 const mockGetSession = jest.fn();
 const mockGetUser = jest.fn();
 const mockSignOut = jest.fn();
-const mockOnAuthStateChange = jest.fn(() => ({ data: { subscription: { unsubscribe: jest.fn() } } }));
+const mockOnAuthStateChange = jest.fn((_callback: unknown) => ({ data: { subscription: { unsubscribe: jest.fn() } } }));
 const mockGetOwnAccountStatus = jest.fn();
 const mockGetOwnProfile = jest.fn();
 
@@ -30,6 +30,7 @@ jest.mock('@/modules/profile/profile-service', () => ({
 jest.mock('@/modules/auth/deep-link', () => ({
   EMAIL_REDIRECT_URL: 'contratame://auth/callback',
   establishSessionFromUrl: jest.fn(),
+  isPasswordRecoveryUrl: jest.fn(() => false),
 }));
 jest.mock('@/lib/auth-storage', () => ({ authStorage: { setPersistence: jest.fn(async () => undefined) } }));
 jest.mock('@/modules/auth/device-security', () => ({
@@ -131,5 +132,19 @@ describe('AuthProvider session isolation', () => {
 
     expect(observedAuth?.state).toBe('signedOut');
     expect(observedAuth?.profile).toBeNull();
+  });
+
+  it('keeps a recovery session marked until the password flow finishes', async () => {
+    mockGetOwnAccountStatus.mockResolvedValue('active');
+    render(<AuthProvider><Probe /></AuthProvider>);
+    await waitFor(() => expect(observedAuth?.state).toBe('active'));
+
+    const handler = mockOnAuthStateChange.mock.calls[0]?.[0] as ((event: string, session: Session) => void);
+    await act(async () => {
+      handler('PASSWORD_RECOVERY', sessionA);
+      await Promise.resolve();
+    });
+
+    await waitFor(() => expect(observedAuth?.passwordRecovery).toBe(true));
   });
 });

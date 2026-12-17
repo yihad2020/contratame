@@ -97,6 +97,7 @@ export default function ProfileScreen() {
       <AccountGroup label="Cuenta">
         <SettingsRow icon="edit" title="Datos personales" subtitle="Foto, nombre, apellido y teléfono" onPress={() => setEditing(true)} />
         <SettingsRow icon="mail" title="Correo electrónico" subtitle={user?.email ?? 'Correo de tu cuenta'} />
+        <SettingsRow icon="lock" title="Cambiar contraseña" subtitle="Actualiza la clave de acceso a tu cuenta" onPress={() => router.push('/(app)/change-password' as never)} />
         {rememberAccess ? <SettingsRow icon="lock" title="Dejar de recordar este dispositivo" subtitle="Borra el acceso recordado y la biometría; al cerrar la app deberás iniciar sesión" onPress={() => Alert.alert('Dejar de recordar este dispositivo', 'Se borrarán tu correo recordado, el acceso biométrico y la sesión guardada en este dispositivo. Seguirás conectado hasta cerrar la app.', [{ text: 'Cancelar', style: 'cancel' }, { text: 'Dejar de recordar', style: 'destructive', onPress: () => void forgetThisDevice() }])} /> : null}
         <SettingsRow danger icon="logout" title="Cerrar sesión" onPress={() => Alert.alert('Cerrar sesión', '¿Quieres salir de Contrátame?', [{ text: 'Cancelar', style: 'cancel' }, { text: 'Cerrar sesión', style: 'destructive', onPress: () => void signOut() }])} />
       </AccountGroup>

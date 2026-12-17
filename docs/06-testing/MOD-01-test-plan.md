@@ -129,3 +129,15 @@ Pruebas manuales pendientes (NO REALIZADAS): Android real con huella registrada/
 | TEST-719 | `legal-service.test.ts`: versiones de `legal-config`, normalización y errores | Jest | Pasa |
 
 Pruebas manuales pendientes (NO REALIZADAS): teclado y desplazamiento en Android real, botón atrás de Android entre pasos, enlaces legales y regreso con valores intactos, correo de confirmación real.
+
+## Ampliación IMP-058 — Recuperación y cambio de contraseña
+
+| ID | Escenario | Tipo | Estado |
+| --- | --- | --- | --- |
+| TEST-800 | Contraseña nueva: mínimo 8 caracteres y confirmación idéntica. | Jest | Pasa |
+| TEST-801 | Se reconoce la ruta nativa de recuperación y no se confunde con la confirmación normal de correo. | Jest | Pasa |
+| TEST-802 | La solicitud normaliza el correo y envía `contratame://reset-password` como retorno. | Jest | Pasa |
+| TEST-803 | La actualización usa únicamente `supabase.auth.updateUser`; errores del proveedor se propagan a la UI. | Jest | Pasa |
+| TEST-804 | Correo real, apertura del enlace en Android, cambio de contraseña y acceso posterior con la nueva clave. | Android/Supabase remoto | Pendiente |
+
+La validación manual requiere autorizar previamente `contratame://reset-password` en Supabase Auth. La respuesta del formulario no debe diferenciar entre un correo registrado y uno inexistente.

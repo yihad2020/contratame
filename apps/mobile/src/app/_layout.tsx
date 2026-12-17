@@ -11,14 +11,14 @@ import { AuthProvider, useAuth } from '@/modules/auth/auth-context';
 void SplashScreen.preventAutoHideAsync();
 
 function Routes() {
-  const { biometricLocked, securityReady, state } = useAuth();
+  const { biometricLocked, passwordRecovery, securityReady, state } = useAuth();
 
   useEffect(() => {
     if (state !== 'loading' && securityReady) void SplashScreen.hideAsync();
   }, [securityReady, state]);
 
   if (state === 'loading' || !securityReady) return <LoadingState />;
-  if (state === 'active' && biometricLocked) return <BiometricUnlockScreen />;
+  if (state === 'active' && biometricLocked && !passwordRecovery) return <BiometricUnlockScreen />;
 
   return (
     <>

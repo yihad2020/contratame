@@ -1,9 +1,9 @@
 # MOD-01 — Autenticación y perfiles de usuario
 
 **Estado:** Primera implementación  
-**Requisitos:** `RF-001..RF-011`, `RNF-001..RNF-008`  
+**Requisitos:** `RF-001..RF-011`, `RF-193..RF-195`, `RNF-001..RNF-008`, `RNF-113`
 **Pruebas:** `TEST-001..TEST-025`  
-**Registro:** `IMP-001`, `IMP-023`
+**Registro:** `IMP-001`, `IMP-023`, `IMP-058`
 
 ## 1. Objetivo y responsabilidades
 
@@ -112,7 +112,7 @@ La aplicación no guarda la contraseña. La biometría protege la apertura local
 
 ## 6. Fuera de alcance
 
-Perfiles y aprobación de trabajadores; servicios, ubicación y portafolio; búsqueda pública; solicitudes, cotizaciones, reservas y reseñas; chat y notificaciones; certificación y pagos; panel administrativo; asignación de roles o estados; recuperación/cambio de credenciales; avatar/Storage; cierre global; eliminación o reactivación de cuentas.
+Perfiles y aprobación de trabajadores; servicios, ubicación y portafolio; búsqueda pública; solicitudes, cotizaciones, reservas y reseñas; chat y notificaciones; certificación y pagos; panel administrativo; asignación de roles o estados; cambio de correo; avatar/Storage; cierre global; eliminación o reactivación de cuentas.
 
 ## 7. Configuración operativa
 
@@ -120,6 +120,7 @@ Perfiles y aprobación de trabajadores; servicios, ubicación y portafolio; bús
 2. Registrar `contratame://verify-email` en las URL de redirección del proyecto remoto.
 3. Aplicar la migración en un entorno de desarrollo reproducible.
 4. No usar una clave `service_role` en Expo.
+5. Registrar también `contratame://reset-password` como URL de redirección adicional en Supabase Auth.
 
 ## 8. Decisiones todavía pendientes
 
@@ -151,3 +152,11 @@ Permanecen pendientes solo los comportamientos enumerados en la sección 4 del d
 - `classifyAuthFailure()` (`src/modules/auth/auth-feedback.ts`) diferencia red, límite de intentos, enlace vencido y error desconocido; «Reintentar» solo se ofrece ante fallas de red.
 - `verify-email.tsx` muestra el correo destino y su estado; «Usar otro correo» pide confirmación y cierra la sesión. `account-error.tsx` explica el caso y ofrece «Reintentar» o «Cerrar sesión».
 - Inicio de sesión, «Recordar acceso» y biometría (IMP-045) no cambian. Detalle en `07-implementation-log/IMP-046-account-worker-profile-redesign.md`.
+
+## Ampliación IMP-058 — Recuperación y cambio de contraseña
+
+- `app/(auth)/forgot-password.tsx` solicita el correo con `resetPasswordForEmail` y siempre presenta una respuesta genérica para no revelar si existe la cuenta.
+- `deep-link.ts` reconoce `contratame://reset-password` y el evento `PASSWORD_RECOVERY`; la navegación de recuperación tiene prioridad sobre Inicio y no activa el bloqueo biométrico.
+- `app/reset-password.tsx` valida la contraseña nueva, usa `updateUser`, elimina cualquier acceso recordado local y cierra la sesión temporal antes de volver al login.
+- `app/(app)/change-password.tsx` permite a una sesión activa actualizar la contraseña desde Mi perfil sin cambiar datos del perfil ni guardar la clave.
+- No requiere migración ni tablas nuevas: identidad, correo, contraseña y sesión continúan bajo Supabase Auth.

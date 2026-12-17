@@ -1,4 +1,4 @@
-import { normalizePhone, validateProfileInput, validateRegistration } from '@/modules/auth/validation';
+import { normalizePhone, validatePassword, validateProfileInput, validateRegistration } from '@/modules/auth/validation';
 
 const valid = {
   firstName: '  María  ', lastName: ' Núñez ', email: ' MARIA@EXAMPLE.COM ',
@@ -33,5 +33,11 @@ describe('validación de registro MOD-01', () => {
 
   it('cuenta caracteres Unicode y no bytes', () => {
     expect(validateProfileInput({ firstName: 'Ña', lastName: 'Ávila', phone: '' }).ok).toBe(true);
+  });
+
+  it('valida una contraseña nueva y su confirmación', () => {
+    expect(validatePassword({ password: 'nueva-clave', passwordConfirmation: 'nueva-clave' }))
+      .toEqual({ ok: true, value: { password: 'nueva-clave' } });
+    expect(validatePassword({ password: 'corta', passwordConfirmation: 'otra' }).ok).toBe(false);
   });
 });
