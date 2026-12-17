@@ -82,6 +82,7 @@ El cliente deberá disponer de una vista real y paginada de sus solicitudes y un
 - La lista no incluye dirección, coordenadas ni geometrías.
 - El detalle del cliente puede mostrar sus datos exactos privados.
 - El orden es determinístico por `created_at DESC, id DESC`, con páginas de 1–20 y tamaño móvil 12.
+- El detalle representa el avance vigente entre solicitud, cotización y contratación, sin ofrecer transiciones distintas de las autorizadas por los módulos correspondientes.
 
 ### RF-055 — Consultar solicitudes dirigidas al worker
 
@@ -94,6 +95,7 @@ El propietario de un worker deberá disponer de una bandeja mínima y detalle de
 - El detalle muestra servicio, nombre minimizado del cliente, descripción, preferencia, presupuesto, zona y estado.
 - Dirección y coordenadas son `NULL` para el worker mientras no exista booking.
 - No existe acción de cotizar, cambiar estado o contactar en MOD-06.
+- El detalle explica la siguiente etapa esperada desde la perspectiva del trabajador y distingue los estados terminales sin atribuir acciones que el contrato no autoriza.
 
 ### RF-056 — Integrar perfil público y navegación funcional
 

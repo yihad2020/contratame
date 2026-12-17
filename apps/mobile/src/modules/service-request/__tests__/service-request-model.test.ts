@@ -3,6 +3,7 @@ import {
   buildCreateServiceRequestParams,
   canCancelServiceRequest,
   formatRequestDate,
+  getServiceRequestProgress,
   mergeServiceRequestPages,
   normalizeRequestWhitespace,
   normalizeServiceRequestDetail,
@@ -190,6 +191,36 @@ describe('MOD-06 service request model', () => {
       pending: 'Pendiente', quoted: 'Cotizada', accepted: 'Aceptada', rejected: 'Rechazada',
       cancelled: 'Cancelada', expired: 'Expirada',
     });
+  });
+
+  test('describes the request, quote and booking stages without adding transitions', () => {
+    expect(getServiceRequestProgress('pending', 'customer')).toEqual(expect.objectContaining({
+      terminal: false,
+      message: expect.stringContaining('esperando una cotización'),
+      steps: expect.arrayContaining([
+        expect.objectContaining({ key: 'request', state: 'complete' }),
+        expect.objectContaining({ key: 'quote', state: 'current' }),
+        expect.objectContaining({ key: 'booking', state: 'upcoming' }),
+      ]),
+    }));
+    expect(getServiceRequestProgress('quoted', 'worker')).toEqual(expect.objectContaining({
+      message: expect.stringContaining('respuesta del cliente'),
+      steps: expect.arrayContaining([
+        expect.objectContaining({ key: 'quote', state: 'complete' }),
+        expect.objectContaining({ key: 'booking', state: 'current' }),
+      ]),
+    }));
+    expect(getServiceRequestProgress('accepted', 'customer').steps.every((step) => step.state === 'complete')).toBe(true);
+  });
+
+  test('presents terminal request states without implying an available next action', () => {
+    expect(getServiceRequestProgress('cancelled', 'customer')).toEqual(expect.objectContaining({
+      terminal: true,
+      message: expect.stringContaining('Cancelaste'),
+    }));
+    expect(getServiceRequestProgress('cancelled', 'worker').message).toContain('cliente canceló');
+    expect(getServiceRequestProgress('rejected', 'customer').terminal).toBe(true);
+    expect(getServiceRequestProgress('expired', 'worker').terminal).toBe(true);
   });
 
   test('deduplicates paginated rows by request id', () => {

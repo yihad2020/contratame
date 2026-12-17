@@ -13,6 +13,7 @@ import { colors, radii, sizing, spacing, typography } from '@/constants/theme';
 import { UserAvatar } from '@/modules/avatar/components/UserAvatar';
 import { useContextAvatarPaths } from '@/modules/avatar/use-context-avatars';
 import { QuotePanel } from '@/modules/quote/components/QuotePanel';
+import { ServiceRequestProgress } from '@/modules/service-request/components/ServiceRequestProgress';
 import { serviceRequestFailureMessage } from '@/modules/service-request/service-request-errors';
 import {
   canCancelServiceRequest,
@@ -129,6 +130,10 @@ function ReadyDetail({ detail, onRequestChanged }: { detail: ServiceRequestDetai
         ) : (
           <FeedbackMessage tone="info">Antes de una contratación puedes ver la zona general, pero no la dirección ni las coordenadas exactas.</FeedbackMessage>
         )}
+      </DetailSection>
+
+      <DetailSection title="Avance de la solicitud">
+        <ServiceRequestProgress perspective={detail.perspective} status={detail.status} />
       </DetailSection>
 
       {detail.booking_id ? (

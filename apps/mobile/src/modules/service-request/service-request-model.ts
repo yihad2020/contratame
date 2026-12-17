@@ -9,6 +9,21 @@ import type {
   ValidatedServiceRequest,
 } from '@/modules/service-request/types';
 
+export type ServiceRequestProgressState = 'complete' | 'current' | 'upcoming';
+
+export type ServiceRequestProgressStep = {
+  key: 'request' | 'quote' | 'booking';
+  label: string;
+  description: string;
+  state: ServiceRequestProgressState;
+};
+
+export type ServiceRequestProgress = {
+  message: string;
+  steps: ServiceRequestProgressStep[];
+  terminal: boolean;
+};
+
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 const TIME_PATTERN = /^([01]\d|2[0-3]):([0-5]\d)$/;
@@ -170,6 +185,74 @@ export const serviceRequestStatusLabels: Record<ServiceRequestStatus, string> = 
   cancelled: 'Cancelada',
   expired: 'Expirada',
 };
+
+export function getServiceRequestProgress(
+  status: ServiceRequestStatus,
+  perspective: ServiceRequestDetail['perspective'],
+): ServiceRequestProgress {
+  const terminalMessages: Partial<Record<ServiceRequestStatus, string>> = {
+    rejected: 'La solicitud terminó sin una contratación.',
+    cancelled: perspective === 'customer'
+      ? 'Cancelaste la solicitud antes de contratar el trabajo.'
+      : 'El cliente canceló la solicitud antes de contratar el trabajo.',
+    expired: 'La solicitud venció sin una contratación.',
+  };
+  const terminalMessage = terminalMessages[status];
+
+  if (terminalMessage) {
+    return {
+      message: terminalMessage,
+      terminal: true,
+      steps: [{
+        key: 'request',
+        label: 'Solicitud enviada',
+        description: 'La información del trabajo quedó registrada.',
+        state: 'complete',
+      }],
+    };
+  }
+
+  const quoteState: ServiceRequestProgressState = status === 'pending' ? 'current' : 'complete';
+  const bookingState: ServiceRequestProgressState = status === 'accepted'
+    ? 'complete'
+    : status === 'quoted'
+      ? 'current'
+      : 'upcoming';
+  const message = status === 'pending'
+    ? perspective === 'worker'
+      ? 'Revisa la solicitud y prepara una cotización cuando tengas una propuesta.'
+      : 'La solicitud está esperando una cotización del trabajador.'
+    : status === 'quoted'
+      ? perspective === 'customer'
+        ? 'Tienes una cotización disponible para revisar.'
+        : 'La cotización está esperando la respuesta del cliente.'
+      : 'La cotización fue aceptada y el trabajo quedó contratado.';
+
+  return {
+    message,
+    terminal: false,
+    steps: [
+      {
+        key: 'request',
+        label: 'Solicitud enviada',
+        description: 'La información del trabajo quedó registrada.',
+        state: 'complete',
+      },
+      {
+        key: 'quote',
+        label: 'Cotización',
+        description: status === 'pending' ? 'Pendiente de propuesta.' : 'Propuesta registrada.',
+        state: quoteState,
+      },
+      {
+        key: 'booking',
+        label: 'Trabajo contratado',
+        description: status === 'accepted' ? 'Servicio programado.' : 'Pendiente de aceptación.',
+        state: bookingState,
+      },
+    ],
+  };
+}
 
 export function canCancelServiceRequest(
   detail: Pick<ServiceRequestDetail, 'perspective' | 'status' | 'booking_id'>,

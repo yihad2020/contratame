@@ -80,6 +80,10 @@ El reset local aplicó MOD-01 a MOD-06 y pgTAP aprobó **6 archivos / 331 aserci
 
 El `db push --dry-run` no se ejecutó: el entorno rechazó contactar el proyecto vinculado por destino externo no verificado. No se intentó eludir el control y no se aplicó ninguna migración remota. Integración real con Supabase de desarrollo y Android permanecen diferidas.
 
+## 10. Seguimiento visual de la solicitud — IMP-060
+
+El detalle participante incorpora un seguimiento compacto de las etapas ya existentes: solicitud enviada, cotización y trabajo contratado. El texto cambia según la perspectiva cliente/trabajador y el estado real devuelto por PostgreSQL. `rejected`, `cancelled` y `expired` se muestran como resultados terminales sin inventar una transición posterior. Esta presentación no muta datos, no agrega estados y no sustituye las acciones controladas de MOD-07 y MOD-08.
+
 ## Ampliación IMP-056 — validación de cancelación
 
 La reconstrucción local aplicó 27 migraciones desde cero. MOD-06 aprobó 83/83 aserciones y la suite completa aprobó 25 archivos / 1.127 pruebas. TypeScript, ESLint y las 61 suites / 411 pruebas móviles también aprobaron. El lint de `public`, `private` y `backup` no encontró errores. La migración no se desplegó al proyecto remoto.
