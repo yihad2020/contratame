@@ -55,3 +55,19 @@ export async function markMyNotificationRead(notificationId: string) {
   }
   return { notificationId: row.notification_id, readAt: row.read_at };
 }
+
+export async function markAllMyNotificationsRead() {
+  const { data, error } = await supabase
+    .rpc('mark_all_my_notifications_read')
+    .single();
+  if (error) throw error;
+  const row = data as { notifications_marked?: unknown; marked_at?: unknown } | null;
+  if (!row || typeof row.marked_at !== 'string') {
+    throw new Error('invalid bulk notification read response');
+  }
+  const marked = Number(row.notifications_marked);
+  if (!Number.isSafeInteger(marked) || marked < 0) {
+    throw new Error('invalid bulk notification read count');
+  }
+  return { marked, markedAt: row.marked_at };
+}

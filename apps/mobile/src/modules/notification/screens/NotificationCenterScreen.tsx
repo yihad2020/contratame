@@ -32,6 +32,7 @@ import {
   getMyNotificationUnreadCount,
   listMyNotifications,
   listMyNotificationsAfter,
+  markAllMyNotificationsRead,
   markMyNotificationRead,
   NOTIFICATION_PAGE_SIZE,
   NOTIFICATION_SYNC_SIZE,
@@ -53,6 +54,7 @@ export function NotificationCenterScreen() {
   const [notice, setNotice] = useState<string | null>(null);
   const [connection, setConnection] = useState<NotificationConnectionState>('connecting');
   const [markingId, setMarkingId] = useState<string | null>(null);
+  const [markingAll, setMarkingAll] = useState(false);
   const itemsRef = useRef<AppNotification[]>([]);
   const currentRef = useRef(true);
   const profileIdRef = useRef(profileId);
@@ -173,7 +175,7 @@ export function NotificationCenterScreen() {
   }
 
   async function openNotification(notification: AppNotification) {
-    if (markingId) return;
+    if (markingId || markingAll) return;
     setNotice(null);
     setMarkingId(notification.notification_id);
     try {
@@ -192,6 +194,26 @@ export function NotificationCenterScreen() {
     }
   }
 
+  async function markAllRead() {
+    if (markingAll || unreadCount === 0) return;
+    setMarkingAll(true);
+    setNotice(null);
+    try {
+      const result = await markAllMyNotificationsRead();
+      applyItems(itemsRef.current.map((item) => (
+        item.read_at ? item : { ...item, read_at: result.markedAt }
+      )), true);
+      setUnreadCount(0);
+      setNotice(result.marked > 0
+        ? 'Todas tus notificaciones quedaron marcadas como leídas.'
+        : 'No tenías notificaciones pendientes de lectura.');
+    } catch (cause) {
+      setNotice(notificationFailureMessage(cause));
+    } finally {
+      setMarkingAll(false);
+    }
+  }
+
   return (
     <Screen
       scroll={false}
@@ -204,6 +226,15 @@ export function NotificationCenterScreen() {
       />}
     >
       <ConnectionNotice state={connection} onRetry={() => void reconcile()} />
+      {unreadCount > 0 ? (
+        <AppButton
+          icon="check"
+          label="Marcar todas como leídas"
+          loading={markingAll}
+          variant="secondary"
+          onPress={() => void markAllRead()}
+        />
+      ) : null}
       {notice ? <FeedbackMessage tone="info">{notice}</FeedbackMessage> : null}
       {loading && items.length === 0 ? (
         <View accessibilityRole="progressbar" style={styles.state}>
@@ -236,7 +267,7 @@ export function NotificationCenterScreen() {
           renderItem={({ item }) => (
             <NotificationCard
               item={item}
-              loading={markingId === item.notification_id}
+              loading={markingAll || markingId === item.notification_id}
               onPress={() => void openNotification(item)}
             />
           )}

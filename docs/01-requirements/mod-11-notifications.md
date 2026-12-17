@@ -124,6 +124,10 @@ La notificación canónica deberá permanecer disponible independientemente de p
 - No se solicita permiso Android ni se registra token en esta implementación.
 - Una futura falla de entrega no deberá eliminar ni revertir la fila canónica.
 
+### RF-192 — Marcar todas las notificaciones como leídas
+
+El destinatario podrá marcar en una sola acción todas sus notificaciones pendientes como leídas. **Aceptación:** la identidad se deriva de `auth.uid()`, solo se actualizan filas propias con `read_at IS NULL`, PostgreSQL asigna un mismo timestamp, la repetición devuelve cero cambios y no se modifican contenido, destino ni filas de otra cuenta. La interfaz muestra la acción únicamente cuando el conteo canónico es mayor que cero y actualiza lista y contador sin simular registros.
+
 ## Requisitos no funcionales
 
 ### RNF-063 — Autorización en base de datos

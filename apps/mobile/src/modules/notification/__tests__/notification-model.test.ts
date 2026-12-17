@@ -64,6 +64,7 @@ describe('MOD-11 notification model', () => {
   test('maps every existing event type to product iconography', () => {
     expect([
       'service_request_created',
+      'service_request_cancelled',
       'quote_accepted',
       'booking_created',
       'booking_started',
@@ -72,7 +73,7 @@ describe('MOD-11 notification model', () => {
       'review_received',
       'message_received',
     ].map(notificationIcon)).toEqual([
-      'requests', 'check', 'briefcase', 'tools', 'time', 'check', 'star', 'chat',
+      'requests', 'error', 'check', 'briefcase', 'tools', 'time', 'check', 'star', 'chat',
     ]);
     expect(notificationIcon('future_unknown_event')).toBe('notifications');
   });

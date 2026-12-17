@@ -13,7 +13,7 @@ Dar al usuario autenticado una bandeja móvil segura y actualizada de las notifi
 
 - Leer solo las notificaciones del perfil autenticado.
 - Ordenar y paginar con cursor `(created_at, id)`.
-- Calcular no leídas en servidor y marcar una fila propia como leída de forma idempotente.
+- Calcular no leídas en servidor y marcar una o todas las filas propias como leídas de forma idempotente.
 - Presentar los ocho tipos existentes con contenido español e iconos del producto.
 - Derivar hints de navegación para solicitud, booking y conversación.
 - Sincronizar el foreground mediante Postgres Changes y reconciliación RPC.
@@ -24,7 +24,7 @@ Dar al usuario autenticado una bandeja móvil segura y actualizada de las notifi
 - Crear nuevos eventos o modificar la atomicidad de MOD-06 a MOD-10.
 - Push Android, `device_push_tokens` físico y despacho, hasta resolver las decisiones pendientes.
 - Email, SMS, pagos, favoritos, certificación o administración nueva.
-- Preferencias, borrado, retención, expiración o lectura masiva.
+- Preferencias, borrado, retención o expiración.
 - Autorizar la pantalla destino mediante el payload de notificación.
 - Rediseño visual general.
 
@@ -63,6 +63,7 @@ Eventos integrados:
 | `list_my_notifications_after(after_created_at, after_id, limit)` | Reconciliación ascendente posterior al cursor, máximo 100. |
 | `get_my_notification_unread_count()` | Conteo real `read_at IS NULL` del caller. |
 | `mark_my_notification_read(notification_id)` | Transición idempotente owner-only con timestamp servidor. |
+| `mark_all_my_notifications_read()` | Marca todas las filas no leídas del caller con un único timestamp y devuelve cantidad afectada. |
 
 Todos derivan el destinatario de `auth.uid()`, exigen cuenta activa/confirmada, son `SECURITY DEFINER`, fijan `search_path = ''` y exponen EXECUTE solo a `authenticated`. La tabla concede SELECT a `authenticated` únicamente para Postgres Changes; RLS `notifications_select_receiver` sigue siendo el límite. DML directo permanece revocado.
 

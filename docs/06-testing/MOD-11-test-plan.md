@@ -91,6 +91,10 @@ La validación automatizada requiere reset local, todos los pgTAP/Jest, lint SQL
 
 No se ejecutó despliegue remoto. Los warnings `console.warn` de Jest corresponden a casos deliberados de mapeo seguro de errores y no representan fallas.
 
+## Ampliación IMP-057
+
+`RF-192` se verifica mediante `notification_bulk_read.test.sql`: existencia y endurecimiento del contrato, bloqueo anónimo/suspendido, aislamiento entre destinatarios, timestamp servidor, conteo canónico e idempotencia. La interfaz se valida con TypeScript, ESLint y la regresión Jest completa.
+
 ## Ampliación IMP-026
 
 | ID | Caso | Requisito | Tipo |

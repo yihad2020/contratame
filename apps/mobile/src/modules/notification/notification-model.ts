@@ -11,6 +11,7 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{
 
 const eventIcons: Record<KnownNotificationType, AppIconName> = {
   service_request_created: 'requests',
+  service_request_cancelled: 'error',
   quote_accepted: 'check',
   booking_created: 'briefcase',
   booking_started: 'tools',

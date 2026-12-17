@@ -1,5 +1,6 @@
 export type KnownNotificationType =
   | 'service_request_created'
+  | 'service_request_cancelled'
   | 'quote_accepted'
   | 'booking_created'
   | 'booking_started'
