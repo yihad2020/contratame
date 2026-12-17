@@ -170,7 +170,7 @@ La ubicación exacta de la solicitud seguirá privada antes del booking y se hab
 
 ## 6. Fuera de alcance y pendientes preservados
 
-No se implementan rechazo o retiro de cotización, cancelación de solicitud/booking, inicio o finalización del trabajo, reseñas, mensajes/chat, UI/push de notificaciones, favoritos, certificación ni pagos. Permanecen pendientes políticas de cancelación, disputas, no-show, retención y push. `rejected`, `withdrawn` y `expired` se conservan como estados congelados, pero MOD-07 no inventa actores ni transiciones para producirlos.
+No se implementan retiro voluntario de cotización, cancelación de booking, reprogramación, disputas, no-show, push ni pagos. IMP-056 permite que la cancelación de toda la solicitud terminalice la revisión vigente como `rejected`; no crea una acción independiente de rechazo de cotización. `withdrawn` y `expired` permanecen sin transiciones hasta aprobar sus reglas.
 
 ## 7. Trazabilidad
 

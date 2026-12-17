@@ -60,7 +60,11 @@ La ubicación actual requiere una acción explícita. Si el permiso se deniega, 
 
 ## 6. Estados
 
-El constraint conserva `pending`, `quoted`, `accepted`, `rejected`, `cancelled`, `expired`. MOD-06 únicamente crea `pending` y presenta estados existentes. No implementa transiciones. `expires_at` queda nulo y no hay cancelación, porque ambas políticas carecen de regla aprobada.
+El constraint conserva `pending`, `quoted`, `accepted`, `rejected`, `cancelled`, `expired`. MOD-06 crea `pending` y, desde IMP-056, permite al cliente propietario cancelar `pending` o `quoted` antes de un booking. `expires_at` continúa nulo porque no existe una política de expiración aprobada.
+
+### `cancel_my_service_request(uuid)` — ampliación IMP-056
+
+Deriva el cliente desde `auth.uid()`, bloquea la solicitud y exige propiedad, estado `pending`/`quoted` y ausencia de booking. La operación cambia la solicitud a `cancelled`, conserva revisiones de cotización marcando la vigente como `rejected`, cierra la conversación sin borrarla y notifica al trabajador dentro de la misma transacción. Un reintento o un actor incorrecto falla sin duplicar filas.
 
 ## 7. Acompañantes sin UI futura
 
@@ -68,13 +72,17 @@ La conversación y notificación se crean porque la operación transaccional con
 
 ## 8. Fuera de alcance
 
-Cotización/revisiones, aceptación, booking, trabajo, cancelación, reseñas, chat/mensajes, push, favoritos, certificación y pagos. Tampoco se define auto-contratación: no existe una prohibición aprobada en la documentación congelada.
+Expiración automática, cancelación o reprogramación de bookings, no-show, disputas, reseñas, push, certificación y pagos. Tampoco se define auto-contratación: no existe una prohibición aprobada en la documentación congelada.
 
 ## 9. Validación actual
 
 El reset local aplicó MOD-01 a MOD-06 y pgTAP aprobó **6 archivos / 331 aserciones**, incluidas **68/68** de MOD-06. Aprobaron TypeScript, ESLint, Jest (**8 suites / 82 pruebas**), Expo Doctor (**21/21**), alineación de dependencias, export web y `git diff --check`; sus avisos LF/CRLF son informativos.
 
 El `db push --dry-run` no se ejecutó: el entorno rechazó contactar el proyecto vinculado por destino externo no verificado. No se intentó eludir el control y no se aplicó ninguna migración remota. Integración real con Supabase de desarrollo y Android permanecen diferidas.
+
+## Ampliación IMP-056 — validación de cancelación
+
+La reconstrucción local aplicó 27 migraciones desde cero. MOD-06 aprobó 83/83 aserciones y la suite completa aprobó 25 archivos / 1.127 pruebas. TypeScript, ESLint y las 61 suites / 411 pruebas móviles también aprobaron. El lint de `public`, `private` y `backup` no encontró errores. La migración no se desplegó al proyecto remoto.
 
 ## Ampliación IMP-028 — Perspectiva única (RF-146..RF-150)
 

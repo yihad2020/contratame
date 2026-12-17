@@ -57,6 +57,13 @@
 | `TEST-177` | Unión de páginas deduplica por `request_id`. | `RNF-036` | Jest |
 | `TEST-178` | CTA, revisión, éxito, tabs cliente/worker y detalle navegan en Android real. | `RF-056`, `RNF-037` | Manual diferida |
 | `TEST-179` | MOD-01 a MOD-05 conservan migraciones, contratos y suites. | `RNF-038` | Suite completa |
+| `TEST-739` | Solo el cliente propietario cancela solicitudes `pending` o `quoted`. | `RF-191`, `RNF-112` | pgTAP |
+| `TEST-740` | Una cuenta ajena o el trabajador destinatario no puede cancelar. | `RF-191` | pgTAP |
+| `TEST-741` | Cancelar preserva cotizaciones históricas y terminaliza la vigente. | `RF-191` | pgTAP |
+| `TEST-742` | Cancelar cierra el chat y notifica exactamente una vez al trabajador. | `RF-191` | pgTAP |
+| `TEST-743` | Una solicitud con booking y un reintento de cancelación fallan cerrados. | `RF-191`, `RNF-112` | pgTAP |
+| `TEST-744` | La UI ofrece cancelación solo al cliente antes de un booking. | `RF-191` | Jest |
+| `TEST-745` | Los errores de estado se convierten en un mensaje seguro. | `RF-191` | Jest |
 
 ## 3. Ejecución
 
@@ -102,6 +109,18 @@ Reset, las seis suites pgTAP, TypeScript, lint, Jest, Expo Doctor, alineación, 
 | Supabase real / Android | No ejecutado; diferido a validación de integración y dispositivo. |
 
 La implementación no se marca como validada remotamente mientras el dry-run y las comprobaciones reales permanezcan pendientes.
+
+## 7. Resultado de ampliación IMP-056 — 2026-12-14
+
+| Área | Resultado |
+| --- | --- |
+| Reconstrucción local | Aprobada; 27 migraciones aplicadas desde cero. |
+| MOD-06 pgTAP | **83/83** aserciones aprobadas, incluidas 15 de cancelación. |
+| Suite pgTAP completa | **25 archivos / 1.127 pruebas** aprobadas. |
+| Lint `public`, `private`, `backup` | Sin errores ni advertencias. |
+| Mobile TypeScript / ESLint | Aprobados. |
+| Mobile Jest | **61 suites / 411 pruebas** aprobadas. |
+| Supabase remoto / Android | No ejecutado en esta ampliación. |
 
 ## Ampliación IMP-028 — Perspectiva (TEST-560..TEST-579)
 

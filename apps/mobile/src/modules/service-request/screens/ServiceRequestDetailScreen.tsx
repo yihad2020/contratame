@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import { AppButton } from '@/components/ui/AppButton';
+import { ConfirmationDialog } from '@/components/ui/ConfirmationDialog';
 import { MarketplaceHeader } from '@/components/ui/MarketplaceHeader';
 import { MarketplaceNav } from '@/components/ui/MarketplaceNav';
 import { Screen } from '@/components/ui/Screen';
@@ -14,11 +15,12 @@ import { useContextAvatarPaths } from '@/modules/avatar/use-context-avatars';
 import { QuotePanel } from '@/modules/quote/components/QuotePanel';
 import { serviceRequestFailureMessage } from '@/modules/service-request/service-request-errors';
 import {
+  canCancelServiceRequest,
   formatRequestDate,
   normalizeServiceRequestId,
   serviceRequestStatusLabels,
 } from '@/modules/service-request/service-request-model';
-import { getMyServiceRequest } from '@/modules/service-request/service-request-service';
+import { cancelMyServiceRequest, getMyServiceRequest } from '@/modules/service-request/service-request-service';
 import type { ServiceRequestDetail, ServiceRequestStatus } from '@/modules/service-request/types';
 
 type DetailState =
@@ -74,6 +76,26 @@ function UnavailableDetail() {
 function ReadyDetail({ detail, onRequestChanged }: { detail: ServiceRequestDetail; onRequestChanged: () => void }) {
   const counterpart = detail.perspective === 'customer' ? detail.worker_display_name : detail.customer_display_name;
   const avatarPaths = useContextAvatarPaths('request', [detail.request_id]);
+  const [confirmCancellation, setConfirmCancellation] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
+  const [cancellationFailure, setCancellationFailure] = useState<string | null>(null);
+  const cancellable = canCancelServiceRequest(detail);
+
+  async function cancelRequest() {
+    if (cancelling) return;
+    setCancelling(true);
+    setCancellationFailure(null);
+    try {
+      await cancelMyServiceRequest(detail.request_id);
+      setConfirmCancellation(false);
+      onRequestChanged();
+    } catch (cause) {
+      setCancellationFailure(serviceRequestFailureMessage(cause));
+    } finally {
+      setCancelling(false);
+    }
+  }
+
   return (
     <>
       <View style={styles.hero}>
@@ -124,6 +146,14 @@ function ReadyDetail({ detail, onRequestChanged }: { detail: ServiceRequestDetai
         <QuotePanel detail={detail} onRequestChanged={onRequestChanged} />
       </DetailSection>
 
+      {cancellable ? (
+        <DetailSection title="Administrar solicitud">
+          <Text style={styles.value}>Puedes cancelarla mientras no exista un trabajo contratado. El trabajador será notificado.</Text>
+          {cancellationFailure ? <ErrorMessage>{cancellationFailure}</ErrorMessage> : null}
+          <AppButton label="Cancelar solicitud" variant="danger" icon="close" onPress={() => setConfirmCancellation(true)} />
+        </DetailSection>
+      ) : null}
+
       <DetailSection title="Conversación">
         <Text style={styles.value}>Coordina este servicio únicamente con la persona participante de la solicitud.</Text>
         <AppButton
@@ -132,6 +162,19 @@ function ReadyDetail({ detail, onRequestChanged }: { detail: ServiceRequestDetai
           onPress={() => router.push({ pathname: '/(app)/chat/request/[requestId]', params: { requestId: detail.request_id } } as never)}
         />
       </DetailSection>
+      <ConfirmationDialog
+        busy={cancelling}
+        cancelLabel="Conservar solicitud"
+        confirmLabel="Sí, cancelar"
+        icon="error"
+        message="La solicitud quedará cancelada, la cotización vigente ya no podrá aceptarse y el chat se conservará como historial."
+        onCancel={() => { setCancellationFailure(null); setConfirmCancellation(false); }}
+        onConfirm={() => void cancelRequest()}
+        testID="cancel-service-request-dialog"
+        title="¿Cancelar esta solicitud?"
+        tone="danger"
+        visible={confirmCancellation}
+      />
     </>
   );
 }

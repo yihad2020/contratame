@@ -115,7 +115,7 @@ MOD-06 deberá reconocer exclusivamente `pending`, `quoted`, `accepted`, `reject
 
 - La creación siempre usa `pending` y el cliente no puede enviar otro estado.
 - No existen updates directos de estado desde Expo.
-- No se implementa cancelación porque la política detallada está explícitamente pendiente.
+- La única transición posterior incorporada es `pending/quoted → cancelled` mediante `cancel_my_service_request`, conforme a `RF-191`; no existen updates directos desde Expo.
 - No se crean cotizaciones, revisiones, bookings, ciclos de trabajo, reseñas ni mensajes.
 - Estados que pudieran producir módulos posteriores se presentan de forma segura si ya existen, sin habilitar transiciones.
 
@@ -177,7 +177,7 @@ MOD-06 deberá reconocer exclusivamente `pending`, `quoted`, `accepted`, `reject
 
 ## 4. Fuera de alcance y pendientes preservados
 
-Quedan fuera cotizaciones/revisiones y aceptación, booking y ciclo de trabajo, cancelación, reseñas, chat/mensajes, UI o push de notificaciones, favoritos, certificación y pagos. Permanecen pendientes la política de cancelaciones, disputas, no-show, retención y proveedor de push. El modelo no contiene una prohibición de auto-contratación; MOD-06 no inventa una. Tampoco existe una operación administrativa aprobada para leer ubicaciones exactas de solicitudes, por lo que no se agrega.
+Quedan fuera la expiración automática, cancelación o reprogramación de bookings, no-show, disputas, push, certificación y pagos. La cancelación previa a la contratación se limita a `RF-191`; no define reglas para trabajos ya contratados. Permanecen pendientes retención y proveedor de push. El modelo no contiene una prohibición de auto-contratación; MOD-06 no inventa una. Tampoco existe una operación administrativa aprobada para leer ubicaciones exactas de solicitudes, por lo que no se agrega.
 
 ## Ampliación IMP-028 — Perspectiva cliente / trabajador (2026-11-21)
 
@@ -191,3 +191,23 @@ Quedan fuera cotizaciones/revisiones y aceptación, booking y ciclo de trabajo, 
 | RNF-090 | La rama `worker` de `list_my_service_requests` y `list_my_bookings` exige `private.is_current_user_eligible_worker()`; manipular el estado local no da acceso a la bandeja de trabajador. | Alta |
 
 Decisión conservadora: las RPC de detalle y de acción siguen autorizando por participación, para que un trabajador suspendido pueda abrir por enlace un trabajo en curso que ya aceptó, sin recuperar la bandeja de trabajador.
+
+## Ampliación IMP-056 — Cancelación previa a la contratación (2026-12-14)
+
+### RF-191 — Cancelar una solicitud propia antes de contratar
+
+El cliente propietario podrá cancelar una solicitud en estado `pending` o `quoted` mientras no exista un booking.
+
+**Criterios de aceptación:**
+
+- PostgreSQL deriva el actor desde `auth.uid()` y bloquea la solicitud antes de revalidar propiedad y estado.
+- Un trabajador, una cuenta ajena o un cliente sobre una solicitud ya aceptada no puede ejecutar la transición.
+- La solicitud pasa a `cancelled`; una cotización vigente pasa a `rejected` sin eliminar revisiones históricas.
+- La conversación se conserva como historial en estado `closed` y deja de admitir mensajes.
+- El trabajador recibe exactamente una notificación `service_request_cancelled` sin descripción, dirección, coordenadas ni motivo libre.
+- Solicitud, cotización, conversación y notificación cambian en una sola transacción; un reintento no duplica la operación.
+- La app muestra la acción únicamente al cliente cuando el estado local es compatible, pero la autorización no depende de la interfaz.
+
+### RNF-112 — Integridad de cancelación concurrente
+
+Cancelación, creación de revisiones y aceptación competirán por el mismo bloqueo de `service_requests`. Después de obtenerlo, cada operación volverá a comprobar el estado para impedir una cancelación posterior a la creación de un booking o la aceptación de una cotización cancelada.

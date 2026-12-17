@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(68);
+select plan(83);
 
 -- Frozen entities and controlled contracts.
 select ok(to_regclass('public.service_requests') is not null, 'service_requests exists');
@@ -376,6 +376,104 @@ select throws_ok($sql$select * from public.list_my_service_requests('customer', 
   '22023', 'limit must be between 1 and 20', 'list limit is bounded');
 select throws_ok($sql$select * from public.list_my_service_requests('admin', 0, 12)$sql$,
   '22023', 'perspective must be customer or worker', 'list accepts only frozen participant perspectives');
+
+-- Customer cancellation is controlled, atomic and limited to pre-booking states.
+select ok(to_regprocedure('public.cancel_my_service_request(uuid)') is not null,
+  'customer cancellation RPC exists with its documented signature');
+select ok((select prosecdef from pg_proc
+    where oid = 'public.cancel_my_service_request(uuid)'::regprocedure),
+  'customer cancellation RPC is SECURITY DEFINER');
+select ok(has_function_privilege('authenticated', 'public.cancel_my_service_request(uuid)', 'EXECUTE')
+    and not has_function_privilege('anon', 'public.cancel_my_service_request(uuid)', 'EXECUTE'),
+  'only authenticated clients may invoke the controlled cancellation RPC');
+
+select set_config('request.jwt.claim.sub', '60000000-0000-4000-8000-000000000002', true);
+select throws_ok(
+  format('select * from public.cancel_my_service_request(%L)', (select id from mod06_created where label = 'second')),
+  '42501', 'request customer ownership required',
+  'an unrelated account cannot cancel the request'
+);
+select set_config('request.jwt.claim.sub', '60000000-0000-4000-8000-000000000010', true);
+select throws_ok(
+  format('select * from public.cancel_my_service_request(%L)', (select id from mod06_created where label = 'second')),
+  '42501', 'request customer ownership required',
+  'the target worker cannot cancel on behalf of the customer'
+);
+
+select set_config('request.jwt.claim.sub', '60000000-0000-4000-8000-000000000001', true);
+select is(
+  (select request_status from public.cancel_my_service_request((select id from mod06_created where label = 'second'))),
+  'cancelled',
+  'customer cancels an owned pending request'
+);
+reset role;
+select is((select status from public.service_requests where id = (select id from mod06_created where label = 'second')),
+  'cancelled', 'pending request persists in terminal cancelled state');
+select ok((select status = 'closed' and closed_at is not null from public.conversations
+    where service_request_id = (select id from mod06_created where label = 'second')),
+  'cancellation closes but preserves the conversation history');
+select is((select count(*)::integer from public.notifications
+    where related_entity_id = (select id from mod06_created where label = 'second')
+      and profile_id = '60000000-0000-4000-8000-000000000010'
+      and type = 'service_request_cancelled'),
+  1, 'cancellation creates one safe notification for the worker');
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '60000000-0000-4000-8000-000000000001', true);
+select throws_ok(
+  format('select * from public.cancel_my_service_request(%L)', (select id from mod06_created where label = 'second')),
+  '55000', 'service request is not cancellable',
+  'retry cannot duplicate a completed cancellation'
+);
+
+select set_config('request.jwt.claim.sub', '60000000-0000-4000-8000-000000000010', true);
+select lives_ok(
+  format(
+    'select * from public.create_service_request_quote(%L, 220, %L)',
+    (select id from mod06_created where label = 'third'),
+    'Cotización que debe quedar histórica'
+  ),
+  'worker creates a current quote before customer cancellation'
+);
+select set_config('request.jwt.claim.sub', '60000000-0000-4000-8000-000000000001', true);
+select is(
+  (select request_status from public.cancel_my_service_request((select id from mod06_created where label = 'third'))),
+  'cancelled',
+  'customer may also cancel an owned quoted request'
+);
+reset role;
+select ok((select count(*) = 1 and bool_and(status = 'rejected') from public.quotes
+    where service_request_id = (select id from mod06_created where label = 'third')),
+  'current quote remains historical and becomes non-acceptable');
+select ok((select status = 'closed' from public.conversations
+      where service_request_id = (select id from mod06_created where label = 'third'))
+    and (select count(*) = 1 from public.notifications
+      where related_entity_id = (select id from mod06_created where label = 'third')
+        and type = 'service_request_cancelled'),
+  'quoted cancellation closes chat and notifies exactly once');
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '60000000-0000-4000-8000-000000000001', true);
+insert into mod06_created (label, id)
+select 'accepted', request_id from public.create_service_request(
+  '61000000-0000-4000-8000-000000000010', '62000000-0000-4000-8000-000000000010',
+  'Solicitud que será contratada', 'Centro', -17.784, -63.184
+);
+select set_config('request.jwt.claim.sub', '60000000-0000-4000-8000-000000000010', true);
+insert into mod06_created (label, id)
+select 'accepted-quote', quote_id from public.create_service_request_quote(
+  (select id from mod06_created where label = 'accepted'), 300, 'Cotización aceptable'
+);
+select set_config('request.jwt.claim.sub', '60000000-0000-4000-8000-000000000001', true);
+insert into mod06_created (label, id)
+select 'accepted-booking', booking_id from public.accept_service_request_quote(
+  (select id from mod06_created where label = 'accepted-quote'), current_date + 30, '10:30'
+);
+select throws_ok(
+  format('select * from public.cancel_my_service_request(%L)', (select id from mod06_created where label = 'accepted')),
+  '55000', 'service request is not cancellable',
+  'customer cannot cancel through the request flow after a booking exists'
+);
 
 -- Public MOD-05 remains free of transaction location and frozen status rejects forgery.
 select ok(not exists (

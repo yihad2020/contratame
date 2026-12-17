@@ -1,6 +1,7 @@
 import { serviceRequestFailureMessage } from '@/modules/service-request/service-request-errors';
 import {
   buildCreateServiceRequestParams,
+  canCancelServiceRequest,
   formatRequestDate,
   mergeServiceRequestPages,
   normalizeRequestWhitespace,
@@ -135,12 +136,24 @@ describe('MOD-06 service request model', () => {
     expect(payload).not.toHaveProperty('status');
   });
 
+  test('allows only the customer to cancel before a booking exists', () => {
+    const base = { perspective: 'customer' as const, booking_id: null };
+    expect(canCancelServiceRequest({ ...base, status: 'pending' })).toBe(true);
+    expect(canCancelServiceRequest({ ...base, status: 'quoted' })).toBe(true);
+    expect(canCancelServiceRequest({ ...base, status: 'accepted' })).toBe(false);
+    expect(canCancelServiceRequest({ ...base, status: 'cancelled' })).toBe(false);
+    expect(canCancelServiceRequest({ ...base, status: 'pending', booking_id: workerId })).toBe(false);
+    expect(canCancelServiceRequest({ perspective: 'worker', status: 'pending', booking_id: null })).toBe(false);
+  });
+
   test('maps backend failures to safe user messages without SQL detail', () => {
     expect(serviceRequestFailureMessage({ code: '22023', message: 'worker or service is not eligible' }))
       .toContain('ya no está disponible');
     expect(serviceRequestFailureMessage({ code: 'XX000', message: 'secret SQL detail' }))
       .toBe('No pudimos completar la operación con la solicitud. Inténtalo nuevamente.');
     expect(serviceRequestFailureMessage({ message: 'Network request failed' })).toContain('conexión');
+    expect(serviceRequestFailureMessage({ code: '55000', message: 'service request is not cancellable' }))
+      .toContain('ya no puede cancelarse');
   });
 
   test('normalizes request list numeric and time values', () => {

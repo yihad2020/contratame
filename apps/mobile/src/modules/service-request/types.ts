@@ -59,6 +59,12 @@ export type CreatedServiceRequest = {
   request_status: 'pending';
 };
 
+export type CancelledServiceRequest = {
+  request_id: string;
+  request_status: 'cancelled';
+  cancelled_at: string;
+};
+
 export type ServiceRequestListItem = {
   request_id: string;
   perspective: ServiceRequestPerspective;

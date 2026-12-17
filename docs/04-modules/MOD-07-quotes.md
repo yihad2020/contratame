@@ -105,6 +105,8 @@ service_requests.quoted + quotes.pending vigente
 
 Los estados congelados `rejected`, `withdrawn` y `expired` siguen reconocidos, pero MOD-07 no crea transiciones no documentadas para ellos.
 
+La ampliación IMP-056 usa `rejected` exclusivamente para terminalizar la revisión `pending` cuando el cliente cancela toda la solicitud antes del booking. La revisión permanece visible en el historial y no puede aceptarse.
+
 ## 9. Notificaciones
 
 Solo la aceptación crea notificaciones en MOD-07, porque el contrato transaccional congelado las exige. Se registra `quote_accepted` para el worker y `booking_created` para el cliente, ambas relacionadas al booking. No hay push, bandeja ni infraestructura de entrega nueva. La creación de quote/revisión no inventa notificaciones adicionales.

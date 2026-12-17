@@ -171,6 +171,14 @@ export const serviceRequestStatusLabels: Record<ServiceRequestStatus, string> = 
   expired: 'Expirada',
 };
 
+export function canCancelServiceRequest(
+  detail: Pick<ServiceRequestDetail, 'perspective' | 'status' | 'booking_id'>,
+) {
+  return detail.perspective === 'customer'
+    && detail.booking_id === null
+    && (detail.status === 'pending' || detail.status === 'quoted');
+}
+
 export function formatRequestDate(date: string | null) {
   if (!date) return 'Fecha por acordar';
   const [year, month, day] = date.split('-').map(Number);

@@ -5,6 +5,7 @@ import {
   normalizeServiceRequestListItem,
 } from '@/modules/service-request/service-request-model';
 import type {
+  CancelledServiceRequest,
   CreatedServiceRequest,
   ServiceRequestDetail,
   ServiceRequestDetailRpcRow,
@@ -44,5 +45,13 @@ export async function getMyServiceRequest(requestId: string): Promise<ServiceReq
     .maybeSingle();
   if (error) throw error;
   return data ? normalizeServiceRequestDetail(data as ServiceRequestDetailRpcRow) : null;
+}
+
+export async function cancelMyServiceRequest(requestId: string): Promise<CancelledServiceRequest> {
+  const { data, error } = await supabase
+    .rpc('cancel_my_service_request', { p_request_id: requestId })
+    .single();
+  if (error) throw error;
+  return data as CancelledServiceRequest;
 }
 
