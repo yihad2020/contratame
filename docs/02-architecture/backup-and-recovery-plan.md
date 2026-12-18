@@ -77,10 +77,10 @@ $env:SUPABASE_ACCESS_TOKEN = '<token protegido>'
 
 ## 5. Procedimiento de restauración
 
-1. Crear un proyecto Supabase aislado; nunca ensayar primero sobre producción.
-2. Descargar el full válido más reciente y verificar/cifrar-descifrar fuera del repositorio.
+1. Crear un proyecto Supabase aislado e inicializado; una base PostgreSQL vacía no contiene los esquemas administrados `auth`, `storage`, `extensions` y `vault`. Nunca ensayar primero sobre producción.
+2. Descargar el full válido más reciente y descifrarlo fuera del repositorio.
 3. Validar el manifiesto y los SHA-256 con `Test-ContratameBackup.ps1`.
-4. Restaurar `roles.sql`, luego `schema.sql` y finalmente `data.sql` siguiendo el procedimiento oficial de Supabase CLI.
+4. Restaurar `roles.sql`, luego `schema.sql` y finalmente `data.sql` con `session_replication_role = replica`, siguiendo el procedimiento oficial de Supabase CLI. El dump de datos incluye identidades de `auth` y metadatos de `storage`; los binarios de Storage se recuperan por separado.
 5. Leer la colección `rows` de cada incremental posterior, ordenar por `id`, deduplicar el solapamiento y aplicar únicamente eventos posteriores al full mediante una herramienta de replay revisada.
 6. Desactivar temporalmente la captura con `set contratame.backup_replay = 'on'` solo en la sesión aislada de replay.
 7. Ejecutar pgTAP, conteos críticos, autenticación de prueba y recorridos cliente/trabajador/admin.
@@ -103,3 +103,5 @@ No se automatiza el replay sobre producción: exige revisión humana para evitar
 - Se realizará una restauración aislada trimestral y antes de una entrega importante.
 - La contraseña de cifrado se rota semestralmente y después de cualquier exposición sospechada.
 - Los artifacts vencidos se eliminan por la política de retención; la depuración de la bitácora solo procede después de confirmar respaldos externos válidos.
+
+La primera restauración aislada se completó el 2026-12-07 a partir del artifact cifrado `full-20261206T202624Z`. El archivo se descifró, validó por manifiesto/SHA-256 y restauró en una base local desechable con plataforma Supabase inicializada. Los conteos críticos, Auth, metadatos Storage, claves foráneas, RLS y triggers coincidieron; la base temporal y todo material descifrado se eliminaron después de registrar la evidencia.
