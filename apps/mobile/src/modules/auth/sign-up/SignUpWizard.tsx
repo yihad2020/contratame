@@ -5,7 +5,6 @@ import { ActivityIndicator, BackHandler, Pressable, StyleSheet, Text, View } fro
 
 import { AppButton } from '@/components/ui/AppButton';
 import { AppIcon, type AppIconName } from '@/components/ui/AppIcon';
-import { BrandLogo } from '@/components/ui/BrandLogo';
 import { FormField } from '@/components/ui/FormField';
 import { InlineFeedbackBanner } from '@/components/ui/InlineFeedbackBanner';
 import { MascotImage } from '@/components/ui/MascotImage';
@@ -166,14 +165,7 @@ export function SignUpWizard({ initialStep = 'welcome' }: { initialStep?: SignUp
               <LegalLinks />
             </>
           )}>
-            <View style={styles.brandRow}>
-              <BrandLogo width={148} />
-              <View style={styles.place}>
-                <AppIcon color={colors.textSecondary} name="location" size={sizing.iconSm} />
-                <Text style={styles.placeLabel}>Santa Cruz de la Sierra, Bolivia</Text>
-              </View>
-            </View>
-            <MascotImage size={148} />
+            <View style={styles.hero}><MascotImage size={148} /></View>
             <View style={styles.heading}>
               <DisplayTitle>Crear tu cuenta</DisplayTitle>
               <Body muted>Encuentra trabajadores de confianza cerca de ti y coordina todo dentro de la app.</Body>
@@ -305,9 +297,7 @@ const styles = StyleSheet.create({
   step: { flex: 1, gap: spacing.xl },
   stepBody: { gap: spacing.lg },
   stepFooter: { marginTop: 'auto', gap: spacing.md },
-  brandRow: { gap: spacing.sm, paddingTop: spacing.lg },
-  place: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  placeLabel: { color: colors.textSecondary, ...typography.label },
+  hero: { paddingTop: spacing.xxl, paddingBottom: spacing.sm },
   heading: { gap: spacing.xs },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexWrap: 'wrap' },
   optionalTag: { color: colors.textSecondary, ...typography.caption, fontWeight: '700', paddingHorizontal: spacing.sm, paddingVertical: spacing.xxs, borderRadius: radii.pill, backgroundColor: colors.surfaceMuted },

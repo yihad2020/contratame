@@ -44,4 +44,14 @@ describe('MarketplaceResultCard', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Ver perfil de Miguel R.' }));
     expect(onOpen).toHaveBeenCalledTimes(1);
   }, 15000);
+
+  test('shows the reason for a related match and a rating only when it exists', async () => {
+    const related = { ...result, match_cue: 'Relacionado con «enchufe»' };
+    const screen = await render(<MarketplaceResultCard rating={{ average: 4.75, count: 1 }} result={related} onOpen={jest.fn()} />);
+    expect(screen.getByText('Relacionado con «enchufe»')).toBeTruthy();
+    expect(screen.getByLabelText('Calificación 4.8 de 5, 1 reseña')).toBeTruthy();
+    await screen.rerender(<MarketplaceResultCard result={result} onOpen={jest.fn()} />);
+    expect(screen.queryByText(/Relacionado con/)).toBeNull();
+    expect(screen.queryByLabelText(/Calificación/)).toBeNull();
+  }, 15000);
 });

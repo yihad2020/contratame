@@ -58,6 +58,8 @@ export type MarketplaceResult = {
   total_count: number;
   /** Free verification derived from approval (ADR-001); no price or expiration. */
   is_verified: boolean;
+  /** IMP-069: why a text search included this result; computed in the app, never by the RPC. */
+  match_cue?: string | null;
 };
 
 export type MarketplaceMapPoint = {

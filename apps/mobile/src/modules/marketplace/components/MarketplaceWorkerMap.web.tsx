@@ -4,7 +4,8 @@ import { AppIcon } from '@/components/ui/AppIcon';
 import { colors, radii, sizing, spacing, typography } from '@/constants/theme';
 import type { MarketplaceWorkerMapProps } from '@/modules/marketplace/components/MarketplaceWorkerMap.types';
 
-export function MarketplaceWorkerMap({ points }: MarketplaceWorkerMapProps) {
+export function MarketplaceWorkerMap({ points, compact = false }: MarketplaceWorkerMapProps) {
+  if (compact) return null;
   return (
     <View style={styles.root}>
       <AppIcon color={colors.primary} name="location" size={sizing.iconLg} />

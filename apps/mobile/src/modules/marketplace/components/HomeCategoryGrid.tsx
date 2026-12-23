@@ -33,7 +33,7 @@ export function HomeCategoryGrid() {
             accessibilityLabel={'Explorar ' + category.name}
             accessibilityRole="button"
             key={category.id}
-            onPress={() => router.push('/(app)/explore' as never)}
+            onPress={() => router.push({ pathname: '/(app)/explore', params: { category: category.slug } } as never)}
             style={({ pressed }) => [styles.cell, pressed && styles.pressed]}
           >
             <View style={styles.tile}>

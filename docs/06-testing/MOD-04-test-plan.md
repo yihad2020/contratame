@@ -104,3 +104,16 @@ La implementación y validación automatizada se consideran completas cuando pas
 `TEST-113` valida por Jest la selección del marcador, los datos rápidos y la navegación al perfil. La renderización real de Google Maps permanece sujeta al smoke test del APK Android.
 
 Con estos resultados, `TEST-080..TEST-113` satisfacen el criterio automatizado disponible, preservando la verificación visual Android como pendiente hasta instalar el APK.
+
+## 7. Cobertura de `IMP-069`
+
+| ID | Prueba | Tipo | Resultado |
+|---|---|---|---|
+| TEST-810 | `search-engine.test.ts`: normalización, palabras relacionadas, errores, orden, ausencia de coincidencias falsas y sugerencias | Jest | Pasa |
+| TEST-811 | `smart-search-service.test.ts`: fuentes de búsqueda, filtros y radio conservados, paginación, calificaciones y fallos parciales | Jest | Pasa |
+| TEST-812 | `search-radius-map.test.ts`: radios, orden por cercanía, encuadre y separación de pines | Jest | Pasa |
+| TEST-813 | `MarketplaceWorkerMap.test.tsx`: pantalla completa, selección y región conservadas, círculo y ampliación de radio | Jest | Pasa |
+| TEST-814 | `ExploreScreen.test.tsx`: búsqueda, entrada desde Inicio, ubicación concedida o rechazada y radio sin resultados | Jest | Pasa |
+| TEST-815 | `SignUpWizard.test.tsx`: bienvenida sin logo ni ciudad | Jest | Pasa |
+
+La comprobación visual en un dispositivo Android queda pendiente.

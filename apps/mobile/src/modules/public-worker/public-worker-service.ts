@@ -34,9 +34,25 @@ export async function loadPublicWorkerRequestContext(workerId: string): Promise<
   };
 }
 
+/**
+ * Contact phone for the WhatsApp button. Loaded separately so the MOD-05 profile allowlist
+ * stays unchanged; any failure (including the migration not being applied yet) hides the button.
+ */
+export async function loadPublicWorkerWhatsappPhone(workerId: string): Promise<string | null> {
+  try {
+    const { data, error } = await supabase.rpc('get_public_worker_whatsapp_contact', { p_worker_id: workerId });
+    if (error) throw error;
+    return typeof data === 'string' && data.trim() ? data : null;
+  } catch (cause) {
+    if (__DEV__) console.warn('[MOD-05] WhatsApp contact unavailable', cause);
+    return null;
+  }
+}
+
 export async function loadPublicWorkerProfile(workerId: string): Promise<PublicWorkerProfileLoad | null> {
   const profile = await loadPublicWorkerRequestContext(workerId);
   if (!profile) return null;
+  const whatsappPhonePromise = loadPublicWorkerWhatsappPhone(profile.worker_id);
   const reputation = await getPublicWorkerReputation(profile.worker_id) ?? {
     worker_id: profile.worker_id,
     average_rating: null,
@@ -44,7 +60,9 @@ export async function loadPublicWorkerProfile(workerId: string): Promise<PublicW
     reviews: [],
   };
 
-  if (profile.portfolio.length === 0) return { profile, portfolioImageWarning: false, reputation };
+  if (profile.portfolio.length === 0) {
+    return { profile, portfolioImageWarning: false, reputation, whatsappPhone: await whatsappPhonePromise };
+  }
 
   const paths = profile.portfolio.map((item) => item.storage_path);
   try {
@@ -57,9 +75,10 @@ export async function loadPublicWorkerProfile(workerId: string): Promise<PublicW
       profile: { ...profile, portfolio: attached.portfolio },
       portfolioImageWarning: attached.hasFailures,
       reputation,
+      whatsappPhone: await whatsappPhonePromise,
     };
   } catch (cause) {
     if (__DEV__) console.warn('[MOD-05] portfolio signed URLs unavailable', cause);
-    return { profile, portfolioImageWarning: true, reputation };
+    return { profile, portfolioImageWarning: true, reputation, whatsappPhone: await whatsappPhonePromise };
   }
 }

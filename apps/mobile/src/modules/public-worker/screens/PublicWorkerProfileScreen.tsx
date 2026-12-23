@@ -19,6 +19,7 @@ import {
   removeWorkerFavorite,
 } from '@/modules/favorite/favorite-service';
 import { formatMarketplacePrice } from '@/modules/marketplace/validation';
+import { WhatsappContactButton } from '@/modules/public-worker/components/WhatsappContactButton';
 import { publicWorkerFailureMessage } from '@/modules/public-worker/public-worker-errors';
 import {
   formatServiceRadius,
@@ -184,11 +185,14 @@ function ReadyProfile({ value }: { value: PublicWorkerProfileLoad }) {
           <Text style={styles.muted}>Se muestran las {value.reputation.reviews.length} reseñas más recientes.</Text>
         ) : null}
       </Section>
-      <AppButton
-        icon="calendar"
-        label="Solicitar servicio"
-        onPress={() => router.push({ pathname: '/(app)/worker/[workerId]/request', params: { workerId: profile.worker_id } } as never)}
-      />
+      <View style={styles.contactActions}>
+        <AppButton
+          icon="calendar"
+          label="Solicitar servicio"
+          onPress={() => router.push({ pathname: '/(app)/worker/[workerId]/request', params: { workerId: profile.worker_id } } as never)}
+        />
+        <WhatsappContactButton phone={value.whatsappPhone} workerName={profile.display_name} />
+      </View>
     </>
   );
 }
@@ -315,5 +319,6 @@ const styles = StyleSheet.create({
   portfolioImage: { width: 220, aspectRatio: 4 / 3, borderRadius: radii.lg, backgroundColor: colors.surfaceMuted },
   imageFallback: { alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.border },
   portfolioTitle: { color: colors.text, ...typography.label },
+  contactActions: { gap: spacing.sm },
   favoriteFeedback: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: spacing.sm },
 });

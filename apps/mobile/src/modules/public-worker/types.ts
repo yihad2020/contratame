@@ -48,6 +48,11 @@ export type PublicWorkerProfileLoad = {
   profile: PublicWorkerProfile;
   portfolioImageWarning: boolean;
   reputation: PublicWorkerReputation;
+  /**
+   * Worker's normalized contact phone for the WhatsApp button (get_public_worker_whatsapp_contact).
+   * Null when the worker has no phone, is not eligible, or the contact could not be loaded.
+   */
+  whatsappPhone: string | null;
 };
 
 export type PublicWorkerProfileRpcRow = Omit<PublicWorkerProfile, 'services' | 'availability' | 'portfolio' | 'is_verified'> & {

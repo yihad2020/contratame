@@ -75,7 +75,7 @@ export default function HomeScreen() {
         <Pressable
           accessibilityLabel="Buscar oficios o servicios"
           accessibilityRole="button"
-          onPress={() => router.push('/(app)/explore' as never)}
+          onPress={() => router.push({ pathname: '/(app)/explore', params: { focus: '1' } } as never)}
           style={({ pressed }) => [styles.search, pressed && styles.pressed]}
         >
           <AppIcon name="search" color={colors.textSecondary} size={sizing.iconMd} />

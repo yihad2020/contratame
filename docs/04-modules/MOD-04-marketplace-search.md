@@ -48,7 +48,7 @@ La búsqueda contiene solo `worker_id`, `display_name`, bio, experiencia, zona/c
 - `experience_desc`: años descendentes y `worker_id`.
 - `price_asc`: precio ascendente y `worker_id`; exige `hourly`, `daily` o `fixed`.
 
-No existe ranking por reputación, popularidad o recomendación.
+No existe ranking por reputación, popularidad o recomendación en la RPC. Desde `IMP-069`, la app envía `distance` cuando hay ubicación y no se eligió otro orden, y ordena las búsquedas por texto en el dispositivo (ver el final del documento).
 
 ## 5. Experiencia móvil
 
@@ -57,7 +57,7 @@ No existe ranking por reputación, popularidad o recomendación.
 - El modal mantiene los resultados en su posición, organiza zona, precio, experiencia, disponibilidad y orden con iconografía, y se cierra sin aplicar cambios mediante el fondo, el botón de cierre o la acción nativa de Android.
 - Las categorías activas sin banner no generan placeholders; permanecen intactas en PostgreSQL y podrán incorporarse cuando cuenten con un recurso visual aprobado.
 - Ubicación foreground opcional mediante `expo-location`; permanece en memoria de pantalla.
-- Tarjetas compactas en superficies blancas con foto autorizada o iniciales, verificación, oficio, ubicación pública, experiencia, precio veraz y acción «Ver perfil»; no muestran estrellas ni dirección exacta.
+- Tarjetas compactas en superficies blancas con foto autorizada o iniciales, verificación, oficio, ubicación pública, experiencia, precio veraz y acción «Ver perfil»; no muestran dirección exacta. Desde `IMP-069` muestran la calificación pública cuando existen reseñas.
 - Carga inicial, recarga, vacío, error y carga de página adicional.
 - Solo la confirmación explícita de «Ver resultados» en el modal de filtros usa la pantalla de emparejamiento con la mascota, frases rotativas y hasta tres valores reales. Permanece un mínimo de cinco segundos para que la transición pueda apreciarse, no presenta etiquetas decorativas, porcentajes ni barra inferior. La entrada a Explorar, categoría, búsqueda textual, recarga y paginación conservan estados de carga normales.
 - Mapa Google interactivo en Android con cámara ajustada a la página actual. Cada marcador abre una tarjeta con avatar, datos rápidos y acceso al perfil; la interfaz indica que la ubicación es aproximada.
@@ -113,3 +113,10 @@ No existe confirmación explícita de un smoke test manual en Android. Esa compr
 - El mapa Android fuerza el tipo estándar y mantiene una superficie blanca con el mensaje «Cargando ubicaciones...» hasta que Google Maps confirma la carga de sus mosaicos.
 - La clave de Google Maps conserva la restricción del paquete `com.contratamebo.app` y admite el certificado SHA-1 de la firma release vigente. La clave no se documenta ni se incorpora como secreto nuevo al repositorio.
 - La pantalla continúa mostrando únicamente ubicaciones públicas aproximadas y conserva la interacción de marcador, resumen y acceso al perfil.
+
+## Búsqueda por intención, radio y mapa completo (`IMP-069`)
+
+- La búsqueda por texto interpreta acentos, errores leves y palabras relacionadas con `search/trade-lexicon.ts`, reúne candidatos con la RPC existente y ordena por coincidencia, distancia y calificación.
+- El radio de búsqueda (2, 5, 10, 25 km o sin límite) está visible en Explorar y en el mapa completo; usa `p_radius_m` y se dibuja como círculo alrededor del cliente.
+- El mapa se abre a pantalla completa y conserva filtros, selección y encuadre al cerrarse.
+- No cambian las RPC, la elegibilidad ni las reglas de ubicación aproximada. Detalle y límites en `IMP-069`.

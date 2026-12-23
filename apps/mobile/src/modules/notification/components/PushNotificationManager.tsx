@@ -33,7 +33,9 @@ export function PushNotificationManager() {
       }
     }
 
-    void synchronizePushRegistration(false).catch(() => undefined);
+    // Push notifications are enabled by default: ask Android for permission on entry
+    // (only while it can still be asked) and register the device token once granted.
+    void synchronizePushRegistration(true).catch(() => undefined);
     const subscription = Notifications.addNotificationResponseReceivedListener((response) => {
       void open(response.notification.request.content.data);
     });

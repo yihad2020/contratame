@@ -1,102 +1,281 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import MapView, { Marker, PROVIDER_GOOGLE } from 'react-native-maps';
+import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import MapView, { Circle, Marker, PROVIDER_GOOGLE } from 'react-native-maps';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AppButton } from '@/components/ui/AppButton';
 import { AppIcon } from '@/components/ui/AppIcon';
 import { colors, radii, sizing, spacing, typography } from '@/constants/theme';
 import { UserAvatar } from '@/modules/avatar/components/UserAvatar';
 import type { MarketplaceWorkerMapProps } from '@/modules/marketplace/components/MarketplaceWorkerMap.types';
-import { formatMarketplacePrice } from '@/modules/marketplace/validation';
+import { SearchRadiusSelector } from '@/modules/marketplace/components/SearchRadiusSelector';
+import { regionForRadius, SANTA_CRUZ_REGION, spreadOverlappingPoints, type MapRegion } from '@/modules/marketplace/map-viewport';
+import { nextSearchRadius, widenRadiusLabel, workersInRadiusLabel, type SearchRadiusKm } from '@/modules/marketplace/search-radius';
+import type { MarketplaceLocation, MarketplaceMapPoint, MarketplaceResult } from '@/modules/marketplace/types';
+import { formatMarketplaceDistance, formatMarketplacePrice } from '@/modules/marketplace/validation';
 
-const SANTA_CRUZ = { latitude: -17.7833, longitude: -63.1821, latitudeDelta: 0.18, longitudeDelta: 0.18 };
+const RECENTER_RADIUS_M = 3000;
 
-export function MarketplaceWorkerMap({ avatarPaths, points, results, onOpen }: MarketplaceWorkerMapProps) {
-  const mapRef = useRef<MapView>(null);
+export function MarketplaceWorkerMap({
+  avatarPaths, points, results, onOpen, totalCount, userLocation, radiusKm, onRadiusChange, onLocate,
+  locating = false, busy = false, failure = null, onLoadMore, compact = false,
+}: MarketplaceWorkerMapProps) {
+  const inlineRef = useRef<MapView>(null);
+  const fullscreenRef = useRef<MapView>(null);
+  const regionRef = useRef<MapRegion | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [mapLoaded, setMapLoaded] = useState(false);
-  const pointByWorker = useMemo(() => new Map(points.map((point) => [point.worker_id, point])), [points]);
-  const visibleResults = useMemo(
-    () => results.filter((result) => pointByWorker.has(result.worker_id)),
-    [pointByWorker, results],
-  );
-  const selected = visibleResults.find((result) => result.worker_id === selectedId) ?? null;
-  const pointKey = points.map((point) => `${point.worker_id}:${point.latitude}:${point.longitude}`).join('|');
+  /** Region the full-screen map starts from; null while it is closed. */
+  const [fullscreen, setFullscreen] = useState<{ region: MapRegion | null } | null>(null);
 
-  useEffect(() => {
-    if (points.length === 0) return;
-    mapRef.current?.fitToCoordinates(
-      points.map(({ latitude, longitude }) => ({ latitude, longitude })),
-      { animated: true, edgePadding: { top: 54, right: 42, bottom: 72, left: 42 } },
+  const visiblePoints = useMemo(() => {
+    const ids = new Set(results.map((result) => result.worker_id));
+    return spreadOverlappingPoints(points.filter((point) => ids.has(point.worker_id)));
+  }, [points, results]);
+  const resultById = useMemo(() => new Map(results.map((result) => [result.worker_id, result])), [results]);
+  const selected = selectedId && visiblePoints.some((point) => point.worker_id === selectedId)
+    ? resultById.get(selectedId) ?? null
+    : null;
+
+  function collapse() {
+    setFullscreen(null);
+    // The small map continues where the full-screen one was left.
+    if (regionRef.current) inlineRef.current?.animateToRegion(regionRef.current, 0);
+  }
+
+  function openProfile(workerId: string) {
+    collapse();
+    onOpen(workerId);
+  }
+
+  function recenter() {
+    if (!userLocation) { onLocate(); return; }
+    fullscreenRef.current?.animateToRegion(
+      regionForRadius(userLocation, radiusKm === null ? RECENTER_RADIUS_M : radiusKm * 1000), 350,
     );
-  }, [pointKey, points]);
+  }
 
-  const handleMapLoaded = useCallback(() => {
-    setMapLoaded(true);
-  }, []);
+  const canvas = {
+    points: visiblePoints, radiusKm, resultById, selectedId: selected?.worker_id ?? null, userLocation, onSelect: setSelectedId,
+  };
+  const wider = nextSearchRadius(radiusKm);
+  const preview = selected ? (
+    <WorkerPreview
+      avatarPath={avatarPaths[selected.worker_id]}
+      onClose={() => setSelectedId(null)}
+      onOpen={() => openProfile(selected.worker_id)}
+      result={selected}
+    />
+  ) : null;
 
   return (
     <View style={styles.section}>
-      <View style={styles.headingRow}>
-        <View style={styles.headingCopy}>
-          <Text style={styles.eyebrow}>MAPA DE TRABAJADORES</Text>
-          <Text style={styles.helper}>Ubicaciones aproximadas para proteger su privacidad.</Text>
-        </View>
-        <View style={styles.countPill}><AppIcon color={colors.primary} name="location" size={sizing.iconSm} /><Text style={styles.countText}>{visibleResults.length}</Text></View>
-      </View>
-      <View style={styles.mapShell}>
-        <MapView
-          initialRegion={SANTA_CRUZ}
-          mapPadding={{ top: 20, right: 12, bottom: selected ? 154 : 20, left: 12 }}
-          mapType="standard"
-          onMapLoaded={handleMapLoaded}
-          provider={PROVIDER_GOOGLE}
-          ref={mapRef}
-          rotateEnabled={false}
-          showsCompass={false}
-          style={styles.map}
-          toolbarEnabled={false}
-        >
-          {visibleResults.map((result) => {
-            const point = pointByWorker.get(result.worker_id);
-            if (!point) return null;
-            return (
-              <Marker
-                accessibilityLabel={`Ver información de ${result.display_name}`}
-                coordinate={point}
-                key={result.worker_id}
-                onPress={() => setSelectedId(result.worker_id)}
-                pinColor={selectedId === result.worker_id ? colors.success : colors.primary}
-                tracksViewChanges={false}
-              />
-            );
-          })}
-        </MapView>
-        {!mapLoaded ? (
-          <View pointerEvents="none" style={styles.loadingOverlay}>
-            <AppIcon color={colors.primary} name="location" size={sizing.iconLg} />
-            <Text style={styles.loadingText}>Cargando ubicaciones...</Text>
-          </View>
-        ) : null}
-        {selected ? (
-          <View style={styles.preview}>
-            <UserAvatar name={selected.display_name} path={avatarPaths[selected.worker_id]} size={54} />
-            <View style={styles.previewCopy}>
-              <View style={styles.nameRow}>
-                <Text numberOfLines={1} style={styles.name}>{selected.display_name}</Text>
-                {selected.is_verified ? <AppIcon color={colors.success} name="certification" size={sizing.iconSm} /> : null}
-              </View>
-              <Text numberOfLines={1} style={styles.service}>{selected.category_name} · {selected.service_title}</Text>
-              <Text numberOfLines={1} style={styles.meta}>{selected.public_area_label} · {formatMarketplacePrice(selected.pricing_type, selected.price_bob)}</Text>
+      {compact ? (
+        <AppButton icon="location" label="Ver en el mapa" onPress={() => setFullscreen({ region: regionRef.current })} variant="secondary" />
+      ) : (
+        <>
+          <View style={styles.headingRow}>
+            <View style={styles.headingCopy}>
+              <Text style={styles.eyebrow}>MAPA DE TRABAJADORES</Text>
+              <Text style={styles.helper}>Ubicaciones aproximadas para proteger su privacidad.</Text>
             </View>
-            <Pressable accessibilityLabel={`Abrir perfil de ${selected.display_name}`} accessibilityRole="button" onPress={() => onOpen(selected.worker_id)} style={({ pressed }) => [styles.openButton, pressed && styles.pressed]}>
-              <AppIcon color={colors.white} name="chevronRight" size={sizing.iconMd} />
-            </Pressable>
-            <Pressable accessibilityLabel="Cerrar información" accessibilityRole="button" hitSlop={8} onPress={() => setSelectedId(null)} style={styles.closeButton}>
-              <AppIcon color={colors.textSecondary} name="close" size={sizing.iconSm} />
-            </Pressable>
+            <View accessibilityLabel={`${visiblePoints.length} en el mapa`} style={styles.countPill}>
+              <AppIcon color={colors.primary} name="location" size={sizing.iconSm} />
+              <Text style={styles.countText}>{visiblePoints.length}</Text>
+            </View>
           </View>
+          <View style={styles.mapShell}>
+            <MapCanvas
+              {...canvas}
+              bottomPadding={selected ? 154 : 20}
+              initialRegion={null}
+              mapRef={inlineRef}
+              onRegionChange={(region) => { if (!fullscreen) regionRef.current = region; }}
+              topPadding={20}
+            />
+            <Pressable
+              accessibilityLabel="Ver mapa en pantalla completa"
+              accessibilityRole="button"
+              onPress={() => setFullscreen({ region: regionRef.current })}
+              style={({ pressed }) => [styles.mapButton, styles.expandButton, pressed && styles.pressedSurface]}
+            >
+              <AppIcon color={colors.navy} name="expand" size={sizing.iconMd} />
+            </Pressable>
+            {preview ? <View style={styles.previewDock}>{preview}</View> : null}
+          </View>
+        </>
+      )}
+
+      <Modal animationType="fade" navigationBarTranslucent onRequestClose={collapse} statusBarTranslucent visible={fullscreen !== null}>
+        <View style={styles.fullscreen}>
+          {fullscreen ? (
+            <MapCanvas
+              {...canvas}
+              bottomPadding={selected ? 190 : 90}
+              initialRegion={fullscreen.region}
+              mapRef={fullscreenRef}
+              onRegionChange={(region) => { regionRef.current = region; }}
+              topPadding={190}
+            />
+          ) : null}
+          <SafeAreaView edges={['top', 'bottom', 'left', 'right']} pointerEvents="box-none" style={styles.overlay}>
+            <View style={styles.panel}>
+              <View style={styles.panelHeader}>
+                <Pressable accessibilityLabel="Cerrar pantalla completa" accessibilityRole="button" onPress={collapse} style={({ pressed }) => [styles.panelClose, pressed && styles.pressedSurface]}>
+                  <AppIcon color={colors.navy} name="collapse" size={sizing.iconMd} />
+                </Pressable>
+                <View accessibilityLiveRegion="polite" style={styles.headingCopy}>
+                  <Text numberOfLines={1} style={styles.panelTitle}>{busy ? 'Buscando trabajadores…' : workersInRadiusLabel(totalCount, radiusKm)}</Text>
+                  <Text numberOfLines={1} style={styles.helper}>Ubicaciones aproximadas</Text>
+                </View>
+                {busy ? <ActivityIndicator color={colors.primary} /> : null}
+              </View>
+              <SearchRadiusSelector disabled={locating} hasLocation={userLocation !== null} onChange={onRadiusChange} radiusKm={radiusKm} />
+            </View>
+
+            <View pointerEvents="box-none" style={styles.bottomArea}>
+              <Pressable
+                accessibilityLabel={userLocation ? 'Centrar en mi ubicación' : 'Usar mi ubicación'}
+                accessibilityRole="button"
+                accessibilityState={{ busy: locating }}
+                disabled={locating}
+                onPress={recenter}
+                style={({ pressed }) => [styles.mapButton, styles.recenterButton, pressed && styles.pressedSurface]}
+              >
+                {locating ? <ActivityIndicator color={colors.primary} /> : <AppIcon color={colors.primary} name="myLocation" size={sizing.iconMd} />}
+              </Pressable>
+              {failure ? (
+                <View style={styles.notice}><Text style={styles.noticeTitle}>{failure}</Text></View>
+              ) : !busy && totalCount === 0 ? (
+                <View style={styles.notice}>
+                  <Text style={styles.noticeTitle}>
+                    {radiusKm === null ? 'No hay trabajadores con estos filtros.' : `No hay trabajadores a menos de ${radiusKm} km.`}
+                  </Text>
+                  {wider !== undefined ? <AppButton label={widenRadiusLabel(wider)} onPress={() => onRadiusChange(wider)} /> : null}
+                </View>
+              ) : preview ?? (onLoadMore && !busy ? (
+                <AppButton label={`Mostrar más (${results.length} de ${totalCount})`} onPress={onLoadMore} variant="secondary" />
+              ) : null)}
+            </View>
+          </SafeAreaView>
+        </View>
+      </Modal>
+    </View>
+  );
+}
+
+function MapCanvas({
+  bottomPadding, initialRegion, mapRef, onRegionChange, onSelect, points, radiusKm, resultById, selectedId, topPadding, userLocation,
+}: {
+  bottomPadding: number;
+  /** Region to restore. With null the map frames the results as soon as it is ready. */
+  initialRegion: MapRegion | null;
+  mapRef: RefObject<MapView | null>;
+  onRegionChange: (region: MapRegion) => void;
+  onSelect: (workerId: string) => void;
+  points: MarketplaceMapPoint[];
+  radiusKm: SearchRadiusKm;
+  resultById: Map<string, MarketplaceResult>;
+  selectedId: string | null;
+  topPadding: number;
+  userLocation: MarketplaceLocation | null;
+}) {
+  const [ready, setReady] = useState(false);
+  const [mapLoaded, setMapLoaded] = useState(false);
+  const circle = useMemo(
+    () => (userLocation && radiusKm !== null ? { center: userLocation, radius: radiusKm * 1000 } : null),
+    [radiusKm, userLocation],
+  );
+  // Inside a radius the camera follows the circle, so loading more pins never moves it.
+  const viewportKey = circle
+    ? `circle:${circle.center.latitude}:${circle.center.longitude}:${circle.radius}`
+    : `points:${userLocation ? `${userLocation.latitude},${userLocation.longitude}` : ''}|${points.map((point) => `${point.worker_id}:${point.latitude}:${point.longitude}`).join('|')}`;
+  const framedKey = useRef<string | null>(initialRegion ? viewportKey : null);
+
+  useEffect(() => {
+    if (!ready || framedKey.current === viewportKey) return;
+    if (circle) {
+      framedKey.current = viewportKey;
+      mapRef.current?.animateToRegion(regionForRadius(circle.center, circle.radius), 350);
+      return;
+    }
+    if (points.length === 0) return;
+    framedKey.current = viewportKey;
+    mapRef.current?.fitToCoordinates(
+      [...points.map(({ latitude, longitude }) => ({ latitude, longitude })), ...(userLocation ? [userLocation] : [])],
+      { animated: true, edgePadding: { top: 54, right: 42, bottom: 72, left: 42 } },
+    );
+  }, [circle, mapRef, points, ready, userLocation, viewportKey]);
+
+  return (
+    <>
+      <MapView
+        initialRegion={initialRegion ?? SANTA_CRUZ_REGION}
+        mapPadding={{ top: topPadding, right: 12, bottom: bottomPadding, left: 12 }}
+        mapType="standard"
+        onMapLoaded={() => setMapLoaded(true)}
+        onMapReady={() => setReady(true)}
+        onRegionChangeComplete={onRegionChange}
+        provider={PROVIDER_GOOGLE}
+        ref={mapRef}
+        rotateEnabled={false}
+        showsCompass={false}
+        showsMyLocationButton={false}
+        showsUserLocation={userLocation !== null}
+        style={styles.map}
+        toolbarEnabled={false}
+      >
+        {circle ? (
+          <Circle center={circle.center} fillColor="rgba(29, 96, 188, 0.10)" radius={circle.radius} strokeColor={colors.primary} strokeWidth={2} />
         ) : null}
+        {points.map((point) => (
+          <Marker
+            accessibilityLabel={`Ver información de ${resultById.get(point.worker_id)?.display_name ?? 'este trabajador'}`}
+            coordinate={{ latitude: point.latitude, longitude: point.longitude }}
+            key={point.worker_id}
+            onPress={() => onSelect(point.worker_id)}
+            pinColor={selectedId === point.worker_id ? colors.success : colors.primary}
+            tracksViewChanges={false}
+          />
+        ))}
+      </MapView>
+      {!mapLoaded ? (
+        <View pointerEvents="none" style={styles.loadingOverlay}>
+          <AppIcon color={colors.primary} name="location" size={sizing.iconLg} />
+          <Text style={styles.loadingText}>Cargando ubicaciones...</Text>
+        </View>
+      ) : null}
+    </>
+  );
+}
+
+function WorkerPreview({ avatarPath, onClose, onOpen, result }: {
+  avatarPath: string | undefined;
+  onClose: () => void;
+  onOpen: () => void;
+  result: MarketplaceResult;
+}) {
+  const meta = [
+    formatMarketplaceDistance(result.distance_m),
+    result.public_area_label,
+    formatMarketplacePrice(result.pricing_type, result.price_bob),
+  ].filter(Boolean).join(' · ');
+  return (
+    <View style={styles.preview}>
+      <UserAvatar name={result.display_name} path={avatarPath} size={54} />
+      <View style={styles.previewCopy}>
+        <View style={styles.nameRow}>
+          <Text numberOfLines={1} style={styles.name}>{result.display_name}</Text>
+          {result.is_verified ? <AppIcon color={colors.success} name="certification" size={sizing.iconSm} /> : null}
+        </View>
+        <Text numberOfLines={1} style={styles.service}>{result.category_name} · {result.service_title}</Text>
+        <Text numberOfLines={1} style={styles.meta}>{meta}</Text>
       </View>
+      <Pressable accessibilityLabel={`Abrir perfil de ${result.display_name}`} accessibilityRole="button" hitSlop={4} onPress={onOpen} style={({ pressed }) => [styles.openButton, pressed && styles.pressed]}>
+        <AppIcon color={colors.white} name="chevronRight" size={sizing.iconMd} />
+      </Pressable>
+      <Pressable accessibilityLabel="Cerrar información" accessibilityRole="button" hitSlop={8} onPress={onClose} style={styles.closeButton}>
+        <AppIcon color={colors.textSecondary} name="close" size={sizing.iconSm} />
+      </Pressable>
     </View>
   );
 }
@@ -113,7 +292,21 @@ const styles = StyleSheet.create({
   map: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 },
   loadingOverlay: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'center', justifyContent: 'center', gap: spacing.sm, backgroundColor: colors.surface },
   loadingText: { color: colors.textSecondary, ...typography.label },
-  preview: { position: 'absolute', right: spacing.md, bottom: spacing.md, left: spacing.md, minHeight: 88, flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md, paddingRight: 52, borderWidth: 1, borderColor: colors.border, borderRadius: radii.xl, backgroundColor: colors.surface, shadowColor: colors.navy, shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.16, shadowRadius: 10, elevation: 8 },
+  mapButton: { width: sizing.touchTarget, height: sizing.touchTarget, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radii.lg, backgroundColor: colors.surface },
+  expandButton: { position: 'absolute', top: spacing.md, right: spacing.md },
+  pressedSurface: { backgroundColor: colors.surfaceMuted },
+  previewDock: { position: 'absolute', right: spacing.md, bottom: spacing.md, left: spacing.md },
+  fullscreen: { flex: 1, backgroundColor: colors.surface },
+  overlay: { flex: 1, justifyContent: 'space-between', padding: spacing.md },
+  panel: { width: '100%', maxWidth: sizing.screenMaxWidth, alignSelf: 'center', gap: spacing.sm, padding: spacing.md, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radii.xl, backgroundColor: colors.surface },
+  panelHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  panelClose: { width: sizing.touchTarget, height: sizing.touchTarget, alignItems: 'center', justifyContent: 'center', borderRadius: radii.lg },
+  panelTitle: { color: colors.navy, ...typography.bodyStrong },
+  bottomArea: { width: '100%', maxWidth: sizing.screenMaxWidth, alignSelf: 'center', gap: spacing.md },
+  recenterButton: { alignSelf: 'flex-end' },
+  notice: { gap: spacing.md, padding: spacing.lg, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radii.xl, backgroundColor: colors.surface },
+  noticeTitle: { color: colors.text, textAlign: 'center', ...typography.bodyStrong },
+  preview: { minHeight: 88, flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md, paddingRight: 52, borderWidth: 1, borderColor: colors.border, borderRadius: radii.xl, backgroundColor: colors.surface, shadowColor: colors.navy, shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.16, shadowRadius: 10, elevation: 8 },
   previewCopy: { flex: 1, gap: 3 },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   name: { flexShrink: 1, color: colors.navy, ...typography.section },

@@ -3,11 +3,18 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { AppIcon } from '@/components/ui/AppIcon';
 import { colors, radii, sizing, spacing, typography } from '@/constants/theme';
 import { UserAvatar } from '@/modules/avatar/components/UserAvatar';
+import type { SearchRating } from '@/modules/marketplace/search/search-engine';
 import type { MarketplaceResult } from '@/modules/marketplace/types';
 import { formatMarketplaceDistance, formatMarketplacePrice } from '@/modules/marketplace/validation';
 import { WORKER_VERIFIED_LABEL } from '@/modules/verification/verification-model';
 
-export function MarketplaceResultCard({ result, onOpen, avatarPath = null }: { result: MarketplaceResult; onOpen: () => void; avatarPath?: string | null }) {
+export function MarketplaceResultCard({ result, onOpen, avatarPath = null, rating = null }: {
+  result: MarketplaceResult;
+  onOpen: () => void;
+  avatarPath?: string | null;
+  /** Average of real public reviews; hidden when the worker has none. */
+  rating?: SearchRating | null;
+}) {
   const distance = formatMarketplaceDistance(result.distance_m);
   const location = `${distance ? `${distance} · ` : ''}${result.public_area_label}, ${result.city}`;
   const experience = result.years_experience === null
@@ -36,11 +43,19 @@ export function MarketplaceResultCard({ result, onOpen, avatarPath = null }: { r
               <Text style={styles.verifiedText}>{WORKER_VERIFIED_LABEL}</Text>
             </View>
           ) : null}
+          {rating ? (
+            <View accessibilityLabel={`Calificación ${rating.average.toFixed(1)} de 5, ${rating.count} reseña${rating.count === 1 ? '' : 's'}`} accessible style={styles.verified}>
+              <AppIcon name="star" color={colors.ochre} size={16} />
+              <Text style={styles.ratingText}>{rating.average.toFixed(1)}</Text>
+              <Text style={styles.ratingCount}>({rating.count})</Text>
+            </View>
+          ) : null}
           <View style={styles.categoryChip}>
             <AppIcon name="tools" color={colors.primary} size={16} />
             <Text numberOfLines={1} style={styles.category}>{result.category_name}</Text>
           </View>
           <Text numberOfLines={2} style={styles.serviceTitle}>{result.service_title}</Text>
+          {result.match_cue ? <Text numberOfLines={1} style={styles.matchCue}>{result.match_cue}</Text> : null}
           <View style={styles.locationRow}>
             <AppIcon name="location" color={colors.textSecondary} size={sizing.iconSm} />
             <Text style={styles.location} numberOfLines={1}>{location}</Text>
@@ -107,6 +122,9 @@ const styles = StyleSheet.create({
   name: { paddingRight: spacing.xl, color: colors.text, ...typography.section },
   verified: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   verifiedText: { flexShrink: 1, color: colors.success, ...typography.caption, fontWeight: '700' },
+  ratingText: { color: colors.text, ...typography.caption, fontWeight: '700' },
+  ratingCount: { color: colors.textSecondary, ...typography.caption },
+  matchCue: { color: colors.textSecondary, ...typography.caption },
   categoryChip: {
     alignSelf: 'flex-start',
     maxWidth: '100%',

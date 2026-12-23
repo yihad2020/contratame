@@ -11,10 +11,12 @@ export type AppIconName =
   | 'chat'
   | 'check'
   | 'close'
+  | 'collapse'
   | 'chevronRight'
   | 'document'
   | 'edit'
   | 'error'
+  | 'expand'
   | 'eye'
   | 'eyeOff'
   | 'filter'
@@ -28,6 +30,7 @@ export type AppIconName =
   | 'location'
   | 'logout'
   | 'mail'
+  | 'myLocation'
   | 'notifications'
   | 'payment'
   | 'plus'
@@ -52,10 +55,12 @@ const symbols: Record<AppIconName, { ios: SFSymbol; android: AndroidSymbol; web:
   chat: { ios: 'message', android: 'chat', web: 'chat' },
   check: { ios: 'checkmark.circle', android: 'check_circle', web: 'check_circle' },
   close: { ios: 'xmark', android: 'close', web: 'close' },
+  collapse: { ios: 'arrow.down.right.and.arrow.up.left', android: 'fullscreen_exit', web: 'fullscreen_exit' },
   chevronRight: { ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' },
   document: { ios: 'doc.plaintext', android: 'article', web: 'article' },
   edit: { ios: 'pencil', android: 'edit', web: 'edit' },
   error: { ios: 'exclamationmark.triangle', android: 'error', web: 'error' },
+  expand: { ios: 'arrow.up.left.and.arrow.down.right', android: 'fullscreen', web: 'fullscreen' },
   eye: { ios: 'eye', android: 'visibility', web: 'visibility' },
   eyeOff: { ios: 'eye.slash', android: 'visibility_off', web: 'visibility_off' },
   filter: { ios: 'line.3.horizontal.decrease', android: 'filter_list', web: 'filter_list' },
@@ -69,6 +74,7 @@ const symbols: Record<AppIconName, { ios: SFSymbol; android: AndroidSymbol; web:
   location: { ios: 'location', android: 'location_on', web: 'location_on' },
   logout: { ios: 'rectangle.portrait.and.arrow.right', android: 'logout', web: 'logout' },
   mail: { ios: 'envelope', android: 'mail', web: 'mail' },
+  myLocation: { ios: 'location.fill', android: 'my_location', web: 'my_location' },
   notifications: { ios: 'bell', android: 'notifications', web: 'notifications' },
   payment: { ios: 'banknote', android: 'payments', web: 'payments' },
   plus: { ios: 'plus', android: 'add', web: 'add' },

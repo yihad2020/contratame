@@ -16,5 +16,6 @@ export function useMarketplaceMapPoints(workerIds: string[]) {
     return () => { active = false; };
   }, [key]);
 
-  return state.key === key ? state.points : [];
+  // Keep known pins while the next page loads; the map only draws workers still in the results.
+  return key ? state.points : [];
 }

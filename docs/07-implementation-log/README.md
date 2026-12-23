@@ -67,3 +67,4 @@
 # Registros recientes
 
 - `IMP-067-booking-exceptions.md` — Cancelación, reprogramación, inasistencia y disputas de booking.
+- `IMP-069-signup-search-map-upgrade.md` — Registro sin encabezado, búsqueda por intención y mapa a pantalla completa con radio ajustable.

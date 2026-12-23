@@ -46,6 +46,13 @@ describe('IMP-032 SignUpWizard', () => {
     expect(screen.getByText(/Términos y condiciones/)).toBeTruthy();
   });
 
+  test('IMP-069: welcome keeps the mascot without the header logo or the city', async () => {
+    const screen = await render(<SignUpWizard />);
+    expect(screen.getByLabelText('Oso de Contrátame! atendiendo una llamada')).toBeTruthy();
+    expect(screen.queryByLabelText('Contrátame!')).toBeNull();
+    expect(screen.queryByText(/Santa Cruz de la Sierra/)).toBeNull();
+  });
+
   test('blocks Continue on invalid access data and keeps values when going back', async () => {
     const screen = await render(<SignUpWizard />);
     await fireEvent.press(screen.getByText('Comenzar'));
