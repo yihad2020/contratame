@@ -78,13 +78,13 @@ El detalle se limita a cliente y worker asignado. Ambos ya tienen acceso posbook
 
 Se persisten `booking_started`, `booking_completion_requested` y `booking_completed`, siempre dirigidas al otro participante y relacionadas al booking. No existe UI nueva de notificaciones ni entrega push.
 
-## 8. Cancelación pendiente
+## 8. Extensión de excepciones
 
-El modelo físico reserva estado/columnas de cancelación, pero la política detallada sigue pendiente en los documentos congelados. MOD-08 no implementa RPC, botón, timestamp ni notificación de cancelación y no inventa actores o edges.
+MOD-08 no mezcla excepciones con el ciclo principal. MOD-17 implementa las reglas aprobadas de cancelación, reprogramación, inasistencia y disputas mediante contratos y entidades separados.
 
 ## 9. Fuera de alcance
 
-Reviews, chat, push, favoritos, certificación, pagos, reprogramación, disputas, no-show, cancelación y administración futura.
+Reviews, chat, push, favoritos, certificación y pagos. Las excepciones operativas se documentan en MOD-17.
 
 ## 10. Estado de validación
 

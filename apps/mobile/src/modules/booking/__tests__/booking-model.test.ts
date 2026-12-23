@@ -5,6 +5,7 @@ import {
   bookingHistoryActorLabels,
   bookingLifecycle,
   bookingStatusLabels,
+  normalizeBookingOperations,
   formatBookingAmount,
   formatBookingDateTime,
   mergeBookingPages,
@@ -102,7 +103,7 @@ describe('MOD-08 booking model', () => {
     expect(availableBookingAction(perspective, 'completed')).toBeNull();
   });
 
-  test('does not expose a cancellation action while its policy is pending', () => {
+  test('keeps exception actions separate from the sequential lifecycle action', () => {
     expect(availableBookingAction('customer', 'cancelled')).toBeNull();
     expect(availableBookingAction('worker', 'cancelled')).toBeNull();
   });
@@ -113,6 +114,18 @@ describe('MOD-08 booking model', () => {
       total_count: 3,
       booking_status: 'scheduled',
     }));
+  });
+
+  test('normalizes booking exception capabilities without trusting malformed arrays', () => {
+    expect(normalizeBookingOperations({
+      can_cancel: true,
+      can_reschedule: true,
+      can_report_no_show: false,
+      can_dispute: false,
+      pending_proposal: { id: 'proposal', proposed_by_me: true, proposed_scheduled_at: '2026-12-24T12:00:00Z', created_at: '2026-12-23T12:00:00Z' },
+      my_cases: 'invalid',
+      schedule_history: null,
+    })).toMatchObject({ can_cancel: true, can_reschedule: true, can_report_no_show: false, my_cases: [], schedule_history: [] });
   });
 
   test('normalizes detail, coordinates and safe history', () => {

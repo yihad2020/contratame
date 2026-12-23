@@ -38,7 +38,7 @@
 | `TEST-646` | Formulario: errores de validación sin llamar a la RPC. | RF-160 | Jest |
 | `TEST-647` | Formulario: categoría y contexto desde parámetros; un solo envío ante doble toque. | RF-160, RF-162 | Jest |
 | `TEST-648` | Formulario: mensaje amigable del anti-duplicado. | RF-163 | Jest |
-| `TEST-649` | Valores legales nulos se reportan y muestran «Pendiente de definir». | RF-168 | Jest |
+| `TEST-649` | La política del piloto no contiene marcadores visibles y declara que no existe una empresa registrada en esta etapa. | RF-168 | Jest |
 | `TEST-650` | Términos y Privacidad se muestran como borrador con versión y vigencia. | RF-169 | Jest |
 | `TEST-651` | Sin «profesional»/«empleado» en textos de ayuda y legales. | RNF-095 | Jest |
 | `TEST-652` | Solo números de emergencia verificados (110, 119) y aviso de autoridades. | RF-159 | Jest |
@@ -51,3 +51,6 @@
 | `TEST-659` | Manual: lector de pantalla en formulario de soporte (radios y errores). | RF-160 | Manual (NO REALIZADA) |
 | `TEST-660` | El acceso flotante tiene nombre accesible, permanece separado de las pestañas y abre el Centro de ayuda existente. | RF-171, RNF-095 | Jest/manual |
 | `TEST-661` | Las páginas de consultas se fusionan sin duplicados y mantienen el orden más reciente; la pantalla ofrece carga y reintento independientes. | RF-164 | Jest/TypeScript |
+| `TEST-662` | Una aceptación vigente deja pasar al área autenticada sin volver a interrumpir. | RF-184 | Jest |
+| `TEST-663` | Una versión no aceptada bloquea el área autenticada hasta que la RPC confirma ambas aceptaciones. | RF-184 | Jest |
+| `TEST-664` | Un error al consultar el estado no concede acceso y ofrece reintento. | RF-184, RNF-094 | Jest |

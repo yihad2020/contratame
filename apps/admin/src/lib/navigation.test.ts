@@ -9,10 +9,14 @@ describe('IMP-025 navegación del panel', () => {
   });
 
   test('conserva la aprobación de trabajadores como acción de verificación', () => {
-    expect(adminNavItems.map((item) => item.href)).toEqual(['/', '/worker-approvals', '/reports', '/support']);
+    expect(adminNavItems.map((item) => item.href)).toEqual(['/', '/worker-approvals', '/reports', '/booking-cases', '/support', '/activity']);
   });
 
   test('IMP-030 agrega la cola de soporte', () => {
     expect(adminNavItems.find((item) => item.href === '/support')?.label).toBe('Soporte');
+  });
+
+  test('IMP-055 agrega la consulta minimizada de actividad', () => {
+    expect(adminNavItems.find((item) => item.href === '/activity')?.label).toBe('Actividad');
   });
 });

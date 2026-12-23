@@ -73,7 +73,7 @@ describe('IMP-032 SignUpWizard', () => {
     await fireEvent.press(screen.getByText('Crear cuenta'));
     expect(screen.getByText('Creando tu cuenta')).toBeTruthy();
     expect(mockSignUp).toHaveBeenCalledTimes(1);
-    expect(mockSignUp.mock.calls[0][1]).toEqual({ legal: { termsVersion: '2026-11-21-borrador', privacyVersion: '2026-11-21-borrador' }, deferVerification: true });
+    expect(mockSignUp.mock.calls[0][1]).toEqual({ legal: { termsVersion: '2026-12-19', privacyVersion: '2026-12-19' }, deferVerification: true });
     await act(async () => { resolve(); });
     expect(screen.getByText('Cuenta creada')).toBeTruthy();
     await fireEvent.press(screen.getByText('Continuar'));

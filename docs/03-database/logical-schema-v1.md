@@ -1207,6 +1207,28 @@ Usuarios normales no podrán insertar, actualizar o borrar logs arbitrariamente.
 
 ---
 
+# 26.1 activity_events
+
+| Columna | Tipo | Nulo |
+|---|---|---:|
+| `id` | `bigint generated always as identity` | No |
+| `profile_id` | `uuid` | No |
+| `module` | `text` | No |
+| `action` | `text` | No |
+| `screen` | `text` | No |
+| `client_session_id` | `uuid` | No |
+| `platform` | `text` | No |
+| `app_version` | `text` | Sí |
+| `created_at` | `timestamptz` | No |
+
+`module`, `action`, `screen` y `platform` usan listas cerradas. La tabla no admite metadatos libres ni acceso directo de roles cliente. `record_activity_event` deriva el actor y el tiempo; `admin_list_activity_events` exige rol administrador y pagina con límite.
+
+## 26.2 RPC de estadísticas administrativas
+
+`get_admin_platform_statistics()` devuelve un documento `jsonb` agregado para `MOD-16`. Exige una cuenta administradora activa y calcula altas semanales, recurrencia de clientes, demanda por zona pública y categoría, solicitudes, bookings, finalización y reputación. No consulta `service_request_locations.exact_location` ni devuelve identificadores personales, mensajes, correos o teléfonos. Los roles cliente no reciben acceso directo adicional a las tablas de origen.
+
+---
+
 # 27. Función/RPC prevista para búsqueda geográfica
 
 La aplicación móvil no consultará `private_location` directamente.
@@ -1296,6 +1318,7 @@ profiles ── user_reports
 bookings ── user_reports
 
 profiles ── audit_logs
+profiles ── activity_events
 ```
 
 ---
@@ -1437,6 +1460,10 @@ Reporter ve información limitada; admin controla revisión.
 
 Acceso restringido.
 
+## activity_events
+
+Sin acceso directo de clientes. Escritura funcional controlada para cuentas activas y lectura mediante RPC administrativa limitada.
+
 ---
 
 # 31. Datos derivados
@@ -1482,9 +1509,10 @@ Se derivarán mediante consultas, funciones o vistas.
 23_device_push_tokens
 24_user_reports
 25_audit_logs
-26_database_functions
-27_rls_policies
-28_seed_data
+26_activity_events
+27_database_functions
+28_rls_policies
+29_seed_data
 ```
 
 Todavía no deben crearse.
@@ -1502,9 +1530,9 @@ Permanecen pendientes y deberán resolverse antes de implementar sus módulos:
 5. Radio mínimo/máximo.
 6. Campos obligatorios para enviar a aprobación.
 7. Estructura definitiva de `profile_snapshot`.
-8. Política de cancelaciones.
-9. Disputas.
-10. No-show.
+8. Penalidades o compensaciones posteriores a una cancelación.
+9. Consecuencias comerciales posteriores a una disputa resuelta.
+10. Sanciones de cuenta posteriores a una inasistencia confirmada.
 11. Eliminación/anominización de cuentas.
 12. Retención de mensajes.
 13. Retención de audit logs.
@@ -1541,3 +1569,7 @@ docs/03-database/
 ```
 
 como conocimiento persistente del proyecto antes de implementar código.
+
+## Extensión MOD-17
+
+`booking_reschedule_proposals`, `booking_schedule_history` y `booking_cases` materializan las reglas aprobadas en `ADR-007`. Todas utilizan UUID, claves foráneas, timestamps, checks, índices parciales, RLS forzada y contratos RPC. Una propuesta aceptada actualiza `bookings.scheduled_at`; una inasistencia confirmada actualiza `bookings.status` a `cancelled`; resolver una disputa no altera el booking.

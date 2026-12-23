@@ -21,11 +21,11 @@ select ok((select bool_and(prosecdef and proconfig @> array['search_path=""']) f
 insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, raw_user_meta_data)
 values
   ('eb000000-0000-4000-8000-000000000001', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'legal-a@example.invalid', now(),
-   '{"first_name":"Ana","last_name":"Legal","legal_acceptance":{"terms_version":"2026-11-21-borrador","privacy_version":"2026-11-21-borrador"}}'::jsonb),
+   '{"first_name":"Ana","last_name":"Legal","legal_acceptance":{"terms_version":"2026-12-19","privacy_version":"2026-12-19"}}'::jsonb),
   ('eb000000-0000-4000-8000-000000000002', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'legal-b@example.invalid', now(),
    '{"first_name":"Beto","last_name":"Antiguo"}'::jsonb),
   ('eb000000-0000-4000-8000-000000000003', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'legal-c@example.invalid', now(),
-   '{"first_name":"Caro","last_name":"Falsa","legal_acceptance":{"terms_version":"inventada","privacy_version":"2026-11-21-borrador"}}'::jsonb);
+   '{"first_name":"Caro","last_name":"Falsa","legal_acceptance":{"terms_version":"inventada","privacy_version":"2026-12-19"}}'::jsonb);
 
 select is((select count(*)::integer from public.legal_acceptances where profile_id = 'eb000000-0000-4000-8000-000000000001' and source = 'sign_up'),
   2, 'sign-up acceptance is recorded server-side for both documents');
@@ -42,17 +42,17 @@ select is((public.get_my_legal_acceptance_status() -> 'terms' ->> 'accepted')::b
 
 select set_config('request.jwt.claim.sub', 'eb000000-0000-4000-8000-000000000002', true);
 select is((public.get_my_legal_acceptance_status() -> 'privacy' ->> 'accepted')::boolean, false, 'status reports missing acceptance');
-select throws_ok($sql$select public.accept_current_legal_documents('2025-01-01', '2026-11-21-borrador')$sql$,
+select throws_ok($sql$select public.accept_current_legal_documents('2025-01-01', '2026-12-19')$sql$,
   '22023', 'legal document version is not current', 'non-current versions are rejected');
-select is((public.accept_current_legal_documents('2026-11-21-borrador', '2026-11-21-borrador') -> 'terms' ->> 'accepted')::boolean,
+select is((public.accept_current_legal_documents('2026-12-19', '2026-12-19') -> 'terms' ->> 'accepted')::boolean,
   true, 'in-app acceptance of the current versions');
-select lives_ok($sql$select public.accept_current_legal_documents('2026-11-21-borrador', '2026-11-21-borrador')$sql$, 'acceptance is idempotent');
+select lives_ok($sql$select public.accept_current_legal_documents('2026-12-19', '2026-12-19')$sql$, 'acceptance is idempotent');
 
 reset role;
 update public.profiles set account_status = 'suspended' where id = 'eb000000-0000-4000-8000-000000000003';
 set local role authenticated;
 select set_config('request.jwt.claim.sub', 'eb000000-0000-4000-8000-000000000003', true);
-select throws_ok($sql$select public.accept_current_legal_documents('2026-11-21-borrador', '2026-11-21-borrador')$sql$,
+select throws_ok($sql$select public.accept_current_legal_documents('2026-12-19', '2026-12-19')$sql$,
   '42501', 'active confirmed account required', 'suspended accounts cannot accept');
 
 select * from finish();

@@ -53,8 +53,16 @@ jest.mock('@/modules/profile/profile-service', () => ({
   getOwnAccountStatus: () => mockGetOwnAccountStatus(),
   getOwnProfile: (userId: string) => mockGetOwnProfile(userId),
 }));
-jest.mock('@/modules/auth/deep-link', () => ({ EMAIL_REDIRECT_URL: 'contratame://auth/callback', establishSessionFromUrl: jest.fn(), isPasswordRecoveryUrl: jest.fn(() => false) }));
+jest.mock('@/modules/auth/deep-link', () => ({
+  EMAIL_REDIRECT_URL: 'contratame://verify-email',
+  establishSessionFromUrl: jest.fn(),
+  isPasswordRecoveryUrl: jest.fn(() => false),
+  isSupportedAuthCallbackUrl: jest.fn(() => true),
+}));
 jest.mock('expo-linking', () => ({ addEventListener: jest.fn(() => ({ remove: jest.fn() })), getInitialURL: jest.fn(async () => null) }));
+jest.mock('@/modules/notification/push-notification-service', () => ({
+  revokeSavedPushToken: jest.fn(async () => undefined),
+}));
 
 const user = { id: '10000000-0000-4000-8000-000000000001', email: 'a@example.invalid', email_confirmed_at: '2026-10-26T10:00:00.000Z' } as User;
 const session = { user } as Session;
@@ -155,6 +163,16 @@ describe('IMP-031 remembered access lifecycle', () => {
     expect(observed?.state).toBe('suspended');
   });
 
+  test('re-checks account status on foreground even when biometrics are disabled', async () => {
+    mockPrefs.mockResolvedValue(prefs({ rememberAccess: true, biometricEnabled: false }));
+    await render(<AuthProvider><Probe /></AuthProvider>);
+    await waitFor(() => expect(observed?.state).toBe('active'));
+    mockGetOwnAccountStatus.mockResolvedValue('suspended');
+    await act(async () => { appStateHandler?.('background'); appStateHandler?.('active'); });
+    await waitFor(() => expect(observed?.state).toBe('suspended'));
+    expect(observed?.profile).toBeNull();
+  });
+
   test('unlocking re-checks the account and reflects a suspension made while locked', async () => {
     await render(<AuthProvider><Probe /></AuthProvider>);
     await waitFor(() => expect(observed?.state).toBe('active'));
@@ -226,6 +244,13 @@ describe('IMP-031 remembered access lifecycle', () => {
     expect(observed?.rememberedEmail).toBeNull();
     expect(observed?.biometricEnabled).toBe(false);
     expect(observed?.state).toBe('active');
+  });
+
+  test('sign out is explicitly local to the current device', async () => {
+    await mountUnlocked();
+    await act(async () => { await observed?.signOut(); });
+    expect(mockSignOut).toHaveBeenCalledWith({ scope: 'local' });
+    expect(observed?.state).toBe('signedOut');
   });
 
   const registration = { firstName: 'Ana', lastName: 'Prueba', email: ' ana@example.com ', phone: '', password: 'segura123', passwordConfirmation: 'segura123' };

@@ -1,9 +1,8 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AppButton } from '@/components/ui/AppButton';
-import { IconButton } from '@/components/ui/IconButton';
 import { MarketplaceHeader } from '@/components/ui/MarketplaceHeader';
 import { MarketplaceNav } from '@/components/ui/MarketplaceNav';
 import { FormField } from '@/components/ui/FormField';
@@ -11,13 +10,21 @@ import { FormSection } from '@/components/ui/FormSection';
 import { Screen } from '@/components/ui/Screen';
 import { SettingsRow } from '@/components/ui/SettingsRow';
 import { ErrorMessage, FeedbackMessage } from '@/components/ui/Typography';
-import { colors, spacing, typography } from '@/constants/theme';
+import { AppIcon, type AppIconName } from '@/components/ui/AppIcon';
+import { colors, spacing } from '@/constants/theme';
 import { useAuth } from '@/modules/auth/auth-context';
 import { AvatarEditor } from '@/modules/avatar/components/AvatarEditor';
 import { UserAvatar } from '@/modules/avatar/components/UserAvatar';
 import { validateProfileInput, type ValidationErrors } from '@/modules/auth/validation';
 import { profileMenuGroups } from '@/modules/profile/profile-menu';
 import { updateOwnProfile } from '@/modules/profile/profile-service';
+
+const shortcuts: { label: string; icon: AppIconName; href: string }[] = [
+  { label: 'Perfil laboral', icon: 'briefcase', href: '/(app)/worker-onboarding' },
+  { label: 'Favoritos', icon: 'heartOutline', href: '/(app)/favorites' },
+  { label: 'Mis reportes', icon: 'report', href: '/(app)/reports' },
+  { label: 'Centro de ayuda', icon: 'help', href: '/(app)/help' },
+];
 
 export default function ProfileScreen() {
   const { profile, user, replaceProfile, reloadProfile, signOut, rememberAccess, forgetThisDevice } = useAuth();
@@ -61,14 +68,36 @@ export default function ProfileScreen() {
   }
 
   return (
-    <Screen contentStyle={styles.screen} footer={<MarketplaceNav active="profile" />} header={<MarketplaceHeader brand title="Mi perfil" subtitle="Cuenta, actividad y trabajo" />}>
-      <View style={styles.summary}>
-        <UserAvatar name={profile ? `${profile.first_name} ${profile.last_name}` : 'Contrátame'} path={profile?.avatar_path} size={58} testID="profile-summary-avatar" />
-        <View style={styles.summaryCopy}>
-          <Text style={styles.summaryName}>{profile ? `${profile.first_name} ${profile.last_name}` : 'Cuenta Contrátame!'}</Text>
-          <Text numberOfLines={1} style={styles.summaryEmail}>{user?.email}</Text>
-        </View>
-        <IconButton accessibilityLabel="Editar datos personales" icon="edit" onPress={() => setEditing(true)} />
+    <Screen
+      contentStyle={styles.screen}
+      footer={<MarketplaceNav active="profile" />}
+      header={(
+        <MarketplaceHeader
+          action={{ label: 'Editar datos personales', icon: 'edit', onPress: () => setEditing(true) }}
+          avatar={(
+            <View style={styles.headerAvatar}>
+              <UserAvatar name={profile ? `${profile.first_name} ${profile.last_name}` : 'Contrátame'} path={profile?.avatar_path} size={60} testID="profile-summary-avatar" />
+            </View>
+          )}
+          brand
+          subtitle="Cuenta, actividad y trabajo"
+          title={profile ? `¡Hola, ${profile.first_name} ${profile.last_name}!` : 'Mi perfil'}
+        />
+      )}
+    >
+      <View style={styles.shortcuts}>
+        {shortcuts.map((shortcut) => (
+          <Pressable
+            accessibilityLabel={shortcut.label}
+            accessibilityRole="button"
+            key={shortcut.label}
+            onPress={() => router.push(shortcut.href as never)}
+            style={({ pressed }) => [styles.shortcut, pressed && styles.shortcutPressed]}
+          >
+            <View style={styles.shortcutBox}><AppIcon name={shortcut.icon} color={colors.ink} size={26} /></View>
+            <Text style={styles.shortcutLabel}>{shortcut.label}</Text>
+          </Pressable>
+        ))}
       </View>
       {editing ? (
         <FormSection label="Información personal">
@@ -110,12 +139,14 @@ function AccountGroup({ label, children }: { label: string; children: React.Reac
 }
 
 const styles = StyleSheet.create({
-  screen: { gap: spacing.lg, paddingTop: spacing.xl },
-  summary: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, backgroundColor: colors.transparent, paddingHorizontal: spacing.xs, paddingVertical: spacing.lg, borderTopWidth: 2, borderBottomWidth: 1, borderColor: colors.border, borderTopColor: colors.ink },
-  summaryCopy: { flex: 1, gap: spacing.xs },
-  summaryName: { color: colors.text, ...typography.section },
-  summaryEmail: { color: colors.textSecondary, ...typography.caption },
-  group: { gap: spacing.sm },
-  groupLabel: { paddingHorizontal: spacing.xs, color: colors.textSecondary, ...typography.overline },
-  groupSurface: { overflow: 'hidden', borderTopWidth: 2, borderTopColor: colors.ink, backgroundColor: colors.transparent },
+  screen: { gap: spacing.lg, paddingTop: spacing.md },
+  headerAvatar: { borderRadius: 999, borderWidth: 3, borderColor: colors.white, backgroundColor: colors.white },
+  shortcuts: { flexDirection: 'row', gap: spacing.sm, paddingTop: spacing.xs },
+  shortcut: { flex: 1, alignItems: 'stretch' },
+  shortcutPressed: { opacity: 0.8 },
+  shortcutBox: { height: 62, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surfaceMuted },
+  shortcutLabel: { marginTop: 6, color: colors.ink, textAlign: 'center', fontSize: 12, lineHeight: 16, fontWeight: '600' },
+  group: { gap: spacing.xs },
+  groupLabel: { paddingHorizontal: spacing.xs, color: colors.ink, fontSize: 19, lineHeight: 24, fontWeight: '800', letterSpacing: -0.3 },
+  groupSurface: { backgroundColor: colors.transparent },
 });

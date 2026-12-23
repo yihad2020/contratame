@@ -40,7 +40,7 @@ El panel `/support` lista consultas con filtros de estado y categoría, «Seguri
 Cada actualización administrativa crea la notificación `support_ticket_updated` con destino seguro `support_ticket`. **CA:** la app abre `/(app)/support/[ticketId]`.
 
 ### RF-168 — Configuración legal tipada
-Razón social, NIT, domicilio, correo y teléfono de soporte, edad mínima, plazos de retención y fechas de vigencia viven en `apps/mobile/src/modules/legal/legal-config.ts`. Mientras sean `null`, se muestran como «Pendiente de definir» y los documentos se marcan como borrador. **CA:** ningún valor se inventa.
+La identificación del piloto académico, su ámbito territorial, canal de soporte, edad mínima, reglas de conservación y fechas de vigencia viven en `apps/mobile/src/modules/legal/legal-config.ts`. Cuando un dato comercial no corresponde a esta etapa se indica expresamente, sin simular razón social, NIT, domicilio comercial, teléfono ni aprobación jurídica. **CA:** no hay valores visibles «Pendiente de definir»; ambos documentos siguen marcados como borradores hasta revisión jurídica externa.
 
 ### RF-169 — Términos y privacidad públicos
 `/legal/terms` y `/legal/privacy` se leen sin sesión, muestran versión y vigencia, y están enlazados desde Iniciar sesión y Crear cuenta. **CA:** la versión coincide con la que se registra al aceptar (fase 7).
@@ -50,6 +50,9 @@ La política cubre: responsable, datos tratados, finalidades, consentimiento, co
 
 ### RF-171 — Acceso contextual al centro de ayuda
 Las pantallas autenticadas que incluyen la navegación principal muestran un acceso flotante compacto con la mascota y el mensaje «¿Necesitas ayuda?». **CA:** se muestra únicamente la ilustración transparente, sin contenedor de fondo; se ubica por encima de la barra inferior sin reemplazar ni cubrir sus cinco destinos, respeta el área segura, reserva espacio para no ocultar la última acción del contenido, tiene etiqueta accesible y abre `/(app)/help`; no se presenta como agente de IA.
+
+### Ampliación de RF-184 — Reaceptación de versiones nuevas
+Al iniciar una sesión, la aplicación consulta las versiones vigentes en el servidor. Si Términos o Privacidad no fueron aceptados, las funciones autenticadas permanecen bloqueadas y se muestran los enlaces de lectura y una aceptación explícita. **CA:** la aceptación se registra por RPC con hora del servidor; una falla de red no concede acceso y permite reintentar; las versiones ya aceptadas no vuelven a interrumpir al usuario.
 
 ## Requisitos no funcionales
 

@@ -238,9 +238,7 @@ export function SignUpWizard({ initialStep = 'welcome' }: { initialStep?: SignUp
               {consentError ? <Text accessibilityRole="alert" style={styles.fieldError}>{consentError}</Text> : null}
             </View>
             <LegalLinks />
-            {legalConfig.terms.isDraft || legalConfig.privacy.isDraft ? (
-              <Text style={styles.draftNote}>Versión {legalConfig.terms.version} (borrador pendiente de revisión legal). Registramos la versión que aceptas.</Text>
-            ) : null}
+            <Text style={styles.draftNote}>Versión vigente {legalConfig.terms.version}. Registramos la versión que aceptas.</Text>
             {failureBanner}
           </StepLayout>
         ) : null}

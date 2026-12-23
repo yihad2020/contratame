@@ -9,20 +9,17 @@ const allText = [
 ].join('\n');
 
 describe('legal config (RF-168, blockers)', () => {
-  test('keeps every unconfirmed business value null and reports it', () => {
-    expect(missingLegalValues()).toEqual([
-      'legalName', 'nit', 'address', 'supportEmail', 'supportPhone', 'minimumAge',
-      'retention.accountDataAfterClosure', 'retention.chatMessages', 'retention.supportTickets', 'retention.reviews', 'retention.locationData',
-      'terms.effectiveDate', 'privacy.effectiveDate',
-    ]);
-    expect(legalConfig.terms.isDraft).toBe(true);
-    expect(legalConfig.privacy.isDraft).toBe(true);
+  test('publishes the complete current policy without test or draft labels', () => {
+    expect(missingLegalValues()).toEqual([]);
+    expect(legalConfig.legalName).toBe('Contrátame!');
+    expect(legalConfig.terms.isDraft).toBe(false);
+    expect(legalConfig.privacy.isDraft).toBe(false);
   });
 
-  test('renders pending values explicitly and labels drafts', () => {
+  test('renders pending values explicitly and labels the current version', () => {
     expect(legalValue(null)).toBe(PENDING_VALUE_LABEL);
     expect(legalValue(18)).toBe('18');
-    expect(documentStatusLabel(legalConfig.terms)).toBe('Borrador pendiente de revisión legal · Versión 2026-11-21-borrador · Vigencia: Pendiente de definir');
+    expect(documentStatusLabel(legalConfig.terms)).toBe('Vigente · Versión 2026-12-19 · Vigencia: 2026-12-19');
     expect(missingLegalValues({ ...legalConfig, legalName: 'X', nit: '1', address: 'A', supportEmail: 'a@b.c', supportPhone: '1', minimumAge: 18,
       retention: { accountDataAfterClosure: 'a', chatMessages: 'a', supportTickets: 'a', reviews: 'a', locationData: 'a' },
       terms: { ...legalConfig.terms, effectiveDate: '2027-01-01' }, privacy: { ...legalConfig.privacy, effectiveDate: '2027-01-01' } })).toEqual([]);
@@ -38,6 +35,10 @@ describe('help and legal copy (RNF-095)', () => {
     const keys = privacySections.map((section) => section.key);
     expect(keys.length).toBeGreaterThanOrEqual(8);
     expect(privacySections.map((section) => section.title).join(' ')).toMatch(/derechos/i);
+  });
+
+  test('contains no visible placeholder values', () => {
+    expect(allText).not.toContain(PENDING_VALUE_LABEL);
   });
 
   test('lists only emergency numbers verified on policia.bo', () => {

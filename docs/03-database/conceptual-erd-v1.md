@@ -746,6 +746,8 @@ Los logs son conceptualmente append-only.
 
 No se usarán para eventos triviales de interfaz.
 
+La navegación funcional se registra por separado en `activity_events`, con valores normalizados y sin contenido privado. Esta tabla no constituye evidencia de que una operación de negocio se completó.
+
 ---
 
 # 23. ERD conceptual aprobado
@@ -859,15 +861,16 @@ erDiagram
 
 24. `user_reports`
 25. `audit_logs`
+26. `activity_events`
 
 Total conceptual:
 
 ```text
-24 entidades propias de Contrátame!
+26 entidades propias de Contrátame!
 +
 1 entidad externa administrada por Supabase: auth.users
 =
-25 entidades totales
+27 entidades totales
 ```
 
 ---
@@ -946,9 +949,11 @@ Continúan pendientes:
 5. Estrategia exacta para generar `public_location`.
 6. Radio mínimo y máximo permitido.
 7. Requisitos completos para enviar perfil a aprobación.
-8. Política detallada de cancelaciones.
-9. Política de disputas.
-10. Política de no-show.
+8. Penalidades o compensaciones posteriores a una cancelación.
+9. Consecuencias comerciales posteriores a una disputa resuelta.
+10. Sanciones de cuenta posteriores a una inasistencia confirmada.
+
+La estructura aprobada para cancelación, reprogramación, inasistencia y disputas se define en `ADR-007` y MOD-17 mediante `booking_reschedule_proposals`, `booking_schedule_history` y `booking_cases`.
 11. Política de eliminación/anominización.
 12. Retención de mensajes.
 13. Retención de audit logs.

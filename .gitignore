@@ -24,6 +24,7 @@
 /apps/mobile/.jest-tmp/
 /apps/mobile/.tmp-*/
 /apps/mobile/android/release-signing.properties
+/apps/mobile/google-services.json
 *.jks
 *.p12
 *.pem

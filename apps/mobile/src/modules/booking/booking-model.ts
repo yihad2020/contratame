@@ -6,6 +6,7 @@ import type {
   BookingHistoryItem,
   BookingListItem,
   BookingListRpcRow,
+  BookingOperations,
   BookingStatus,
 } from '@/modules/booking/types';
 import type { ServiceRequestPerspective } from '@/modules/service-request/types';
@@ -138,4 +139,37 @@ export function formatBookingAmount(amountBob: number) {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   }).format(amountBob)}`;
+}
+
+export const bookingCaseStatusLabels = {
+  open: 'Abierto',
+  under_review: 'En revisión',
+  resolved: 'Resuelto',
+  dismissed: 'Desestimado',
+} as const;
+
+export const bookingDisputeCategoryLabels = {
+  service_quality: 'Calidad del servicio',
+  agreement: 'Incumplimiento del acuerdo',
+  communication: 'Comunicación',
+  safety: 'Seguridad',
+  other: 'Otro',
+} as const;
+
+export function normalizeBookingOperations(value: unknown): BookingOperations {
+  const row = (value && typeof value === 'object' ? value : {}) as Record<string, unknown>;
+  const pending = row.pending_proposal && typeof row.pending_proposal === 'object'
+    ? row.pending_proposal as BookingOperations['pending_proposal']
+    : null;
+  return {
+    can_cancel: row.can_cancel === true,
+    can_reschedule: row.can_reschedule === true,
+    can_report_no_show: row.can_report_no_show === true,
+    can_dispute: row.can_dispute === true,
+    cancelled_at: typeof row.cancelled_at === 'string' ? row.cancelled_at : null,
+    cancellation_reason: typeof row.cancellation_reason === 'string' ? row.cancellation_reason : null,
+    pending_proposal: pending,
+    my_cases: Array.isArray(row.my_cases) ? row.my_cases as BookingOperations['my_cases'] : [],
+    schedule_history: Array.isArray(row.schedule_history) ? row.schedule_history as BookingOperations['schedule_history'] : [],
+  };
 }

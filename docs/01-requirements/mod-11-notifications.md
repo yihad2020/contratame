@@ -3,13 +3,13 @@
 **Módulo:** `MOD-11 — Notificaciones`  
 **Implementación:** `IMP-013`  
 **Pruebas:** `TEST-350..TEST-399`  
-**Estado:** COMPLETE / validación automatizada aprobada; Android manual y push diferidos
+**Estado:** Push Android implementado y desplegado; compilación y validación física pendientes
 
 ## Alcance y fuente de verdad
 
 La tabla congelada `public.notifications` es la fuente canónica. MOD-11 presenta y actualiza esas filas; no fabrica notificaciones en el cliente ni altera la creación transaccional ya implementada por MOD-06 a MOD-10. El alcance incluye bandeja in-app, lectura individual y actualización foreground con Supabase Realtime.
 
-La entrega push Android queda diferida: aunque el modelo congelado define `device_push_tokens`, el proveedor, la infraestructura de envío y las credenciales siguen pendientes. Materializar esa entidad o elegir Expo Push Service/FCM/EAS sin decisión explícita inventaría arquitectura. Una falla o ausencia de push nunca afecta la fila canónica.
+La entrega push Android usa Expo Push Service sobre FCM v1 y una Supabase Edge Function. `device_push_tokens` conserva únicamente tokens revocables asociados al propietario autenticado. Una falla o ausencia del canal push nunca afecta la fila canónica ni bloquea el proceso de negocio.
 
 ## Requisitos funcionales
 
@@ -128,6 +128,26 @@ La notificación canónica deberá permanecer disponible independientemente de p
 
 El destinatario podrá marcar en una sola acción todas sus notificaciones pendientes como leídas. **Aceptación:** la identidad se deriva de `auth.uid()`, solo se actualizan filas propias con `read_at IS NULL`, PostgreSQL asigna un mismo timestamp, la repetición devuelve cero cambios y no se modifican contenido, destino ni filas de otra cuenta. La interfaz muestra la acción únicamente cuando el conteo canónico es mayor que cero y actualiza lista y contador sin simular registros.
 
+### RF-202 — Consentimiento push contextual
+
+La aplicación Android ofrecerá activar avisos desde el centro de notificaciones, sin solicitar permiso al primer arranque. **Aceptación:** el sistema explica su utilidad antes de abrir el diálogo nativo, una negativa no bloquea la aplicación, y cuando Android ya no permite preguntar se ofrece abrir ajustes.
+
+### RF-203 — Registro y revocación del dispositivo
+
+Un perfil activo y confirmado podrá registrar su `ExpoPushToken` y revocarlo al cerrar sesión. **Aceptación:** PostgreSQL deriva el propietario de `auth.uid()`, valida plataforma/formato, aplica unicidad global, reactiva el mismo token sin duplicarlo y permite trasladarlo de forma segura cuando cambia la cuenta autenticada en el dispositivo.
+
+### RF-204 — Entrega sobre la notificación canónica
+
+Cada `INSERT` de un tipo permitido en `notifications` podrá activar el despacho a los dispositivos vigentes del destinatario. **Aceptación:** el webhook es asíncrono, la Edge Function valida un secreto, vuelve a leer fila y tokens con credenciales servidor, agrupa hasta 100 mensajes por solicitud y no modifica ni revierte la transacción original si el proveedor falla.
+
+### RF-205 — Apertura segura desde Android
+
+Al tocar un aviso, la aplicación recuperará la fila canónica mediante su identificador. **Aceptación:** el payload contiene únicamente `notificationId`, la RPC devuelve solo una fila propia, el destino se deriva en servidor mediante el allowlist existente y la pantalla final vuelve a aplicar su autorización.
+
+### RF-206 — Canales Android del producto
+
+Android separará `Mensajes` de `Servicios y contrataciones`. **Aceptación:** ambos canales usan nombres y descripciones en español, el mensaje usa prioridad alta, los demás eventos prioridad normal, y el icono monocromático corresponde al oso de la marca con color primario.
+
 ## Requisitos no funcionales
 
 ### RNF-063 — Autorización en base de datos
@@ -172,20 +192,43 @@ La pérdida/reconexión no deberá producir duplicados ni convertir Realtime en 
 
 **Criterios de aceptación:** el estado de canal se informa, la reconexión consulta filas posteriores al cursor y vuelve a obtener la primera página/contador.
 
+### RNF-119 — Independencia y degradación segura
+
+Push es un transporte opcional: bandeja, lectura, Realtime y operaciones de negocio continúan si Expo, FCM, el webhook o el permiso Android no están disponibles.
+
+### RNF-120 — Secreto y privilegios mínimos
+
+El móvil no contiene `service_role`, credenciales FCM ni secreto del webhook. La función de despacho verifica un secreto de al menos 32 caracteres y las credenciales se administran fuera de Git.
+
+### RNF-121 — Privacidad del payload
+
+El payload push no contiene correo, teléfono, ubicación, dirección, monto ni contenido escrito por usuarios; contiene exclusivamente el UUID canónico de la notificación.
+
+### RNF-122 — Ciclo de vida del token
+
+El token se actualiza al iniciar una sesión con permiso vigente, se revoca al cerrar sesión y se invalida cuando Expo informa `DeviceNotRegistered`.
+
+### RNF-123 — Compatibilidad Android
+
+La integración utiliza `expo-notifications` compatible con Expo SDK 57, FCM v1, canales Android y un APK nativo; no depende de Expo Go.
+
+### RNF-124 — Entrega acotada y observable
+
+El despacho limita lotes a 100 dispositivos, reintenta de forma acotada respuestas 429/5xx y registra solo identificadores técnicos, conteos y códigos de error, sin secretos ni contenido privado.
+
 ## Trazabilidad
 
 `RF-097..RF-106` + `RNF-063..RNF-069` → `MOD-11` → migración `20261004020000_mod11_notifications.sql` → `TEST-350..TEST-399` → `IMP-013`.
 
-## Decisiones pendientes preservadas
+## Decisiones formalizadas y límites
 
-- Proveedor de push y servicio de despacho.
-- Proyecto Firebase/credenciales FCM v1 y configuración EAS asociada.
-- Momento UX aprobado para solicitar permiso Android.
-- Reglas de registro, rotación, revocación e invalidación de `device_push_tokens`.
-- Política de reintentos/deduplicación y observabilidad de entrega push.
-- Retención, expiración, borrado y preferencias de notificación.
+- Proveedor: Expo Push Service con transporte FCM v1 para Android.
+- Despacho: Database Webhook `notifications INSERT` → Edge Function autenticada por secreto.
+- Consentimiento: acción explícita dentro del centro de notificaciones.
+- Ciclo de token: alta/reasignación idempotente, actualización por sesión, revocación al salir e invalidación técnica.
+- La retención/borrado de la bandeja y preferencias granulares permanecen fuera de esta ampliación.
 
-Ninguna de estas decisiones se infiere en MOD-11.
+`RF-202..RF-206`, `RNF-119..RNF-124` → `MOD-11` → `20261220010000_push_notifications.sql` → `TEST-765..TEST-784` → `IMP-064`.
 
 ## Ampliación IMP-026 — Aviso accionable en Inicio
 

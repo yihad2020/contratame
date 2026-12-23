@@ -37,9 +37,10 @@ export function MarketplaceResultCard({ result, onOpen, avatarPath = null }: { r
             </View>
           ) : null}
           <View style={styles.categoryChip}>
-            <AppIcon name="tools" color={colors.primary} size={sizing.iconSm} />
-            <Text numberOfLines={2} style={styles.category}>{result.category_name} · {result.service_title}</Text>
+            <AppIcon name="tools" color={colors.primary} size={16} />
+            <Text numberOfLines={1} style={styles.category}>{result.category_name}</Text>
           </View>
+          <Text numberOfLines={2} style={styles.serviceTitle}>{result.service_title}</Text>
           <View style={styles.locationRow}>
             <AppIcon name="location" color={colors.textSecondary} size={sizing.iconSm} />
             <Text style={styles.location} numberOfLines={1}>{location}</Text>
@@ -112,28 +113,34 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.xs,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
-    borderRadius: radii.md,
-    backgroundColor: colors.primarySoft,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 6,
+    borderWidth: 1,
+    borderColor: '#BFD6F6',
+    borderRadius: radii.pill,
+    backgroundColor: '#EDF5FF',
   },
-  category: { flexShrink: 1, color: colors.primary, ...typography.caption, fontWeight: '700' },
+  category: { flexShrink: 1, color: colors.primaryPressed, ...typography.caption, fontWeight: '800' },
+  serviceTitle: { color: colors.ink, ...typography.caption, fontWeight: '600' },
   locationRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   location: { flex: 1, color: colors.textSecondary, ...typography.caption },
   description: { color: colors.textSecondary, ...typography.body },
   factsRow: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: spacing.sm },
   experienceChip: {
-    flex: 1,
-    minHeight: 36,
+    flexShrink: 1,
+    maxWidth: '62%',
+    minHeight: 34,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.xs,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 6,
+    borderWidth: 1,
+    borderColor: '#A9DDB8',
     borderRadius: radii.pill,
-    backgroundColor: colors.successSoft,
+    backgroundColor: '#F0FAF3',
   },
-  experience: { flex: 1, color: colors.success, ...typography.caption, fontWeight: '700' },
+  experience: { flexShrink: 1, color: colors.success, ...typography.caption, fontWeight: '800' },
   priceColumn: { flex: 1, alignItems: 'flex-end', gap: spacing.xxs },
   priceHint: { color: colors.textSecondary, fontSize: 11, lineHeight: 14 },
   price: { maxWidth: '100%', color: colors.ink, textAlign: 'right', ...typography.label, fontWeight: '700' },

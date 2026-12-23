@@ -105,3 +105,11 @@ No existe confirmación explícita de un smoke test manual en Android. Esa compr
 - La interfaz muestra un check verde con la etiqueta «Trabajador verificado». Nunca usa «Certificado», «Premium» ni «Pago verificado», ni sugiere garantía de calidad.
 - Perfiles en borrador, pendientes, rechazados o suspendidos, y cuentas no activas, nunca muestran verificación.
 - `get_public_worker_profile` y `search_marketplace_workers` no cambian; el indicador se consulta por separado para no alterar sus contratos.
+
+## Ajuste visual y carga del mapa (`IMP-066`)
+
+- La tarjeta separa la categoría del servicio: la categoría utiliza una etiqueta azul compacta y el título del servicio conserva una línea propia, evitando bloques sobredimensionados.
+- La experiencia se presenta como una cápsula verde compacta, con borde y ancho limitado, sin competir con el precio ni con la acción principal.
+- El mapa Android fuerza el tipo estándar y mantiene una superficie blanca con el mensaje «Cargando ubicaciones...» hasta que Google Maps confirma la carga de sus mosaicos.
+- La clave de Google Maps conserva la restricción del paquete `com.contratamebo.app` y admite el certificado SHA-1 de la firma release vigente. La clave no se documenta ni se incorpora como secreto nuevo al repositorio.
+- La pantalla continúa mostrando únicamente ubicaciones públicas aproximadas y conserva la interacción de marcador, resumen y acceso al perfil.

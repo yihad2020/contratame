@@ -8,7 +8,8 @@ import { colors, radii, sizing, spacing, typography } from '@/constants/theme';
 
 type HeaderAction = { label: string; icon: AppIconName; onPress: () => void; badgeCount?: number | null };
 
-export function MarketplaceHeader({ title, eyebrow, subtitle, back, action, brand = false, avatar }: {
+/** PedidosYa-style blue top area: white logo pill, round white action, white titles. */
+export function MarketplaceHeader({ title, eyebrow, subtitle, back, action, brand = false, avatar, children }: {
   title: string;
   eyebrow?: string;
   subtitle?: string;
@@ -16,22 +17,32 @@ export function MarketplaceHeader({ title, eyebrow, subtitle, back, action, bran
   action?: HeaderAction;
   brand?: boolean;
   avatar?: ReactNode;
+  /** Extra content inside the blue area (e.g. the Inicio search pill). */
+  children?: ReactNode;
 }) {
   return (
     <View style={styles.header}>
-      <StatusBar style="dark" />
+      <StatusBar style="light" />
       <View style={styles.topRow}>
-        {back ? <HeaderActionButton label="Volver" icon="back" onPress={back} /> : brand ? <View style={styles.logo}><BrandLogo width={116} /></View> : <View />}
-        {action ? <HeaderActionButton {...action} /> : back ? <View style={styles.buttonSpacer} /> : null}
+        {back ? (
+          <HeaderActionButton label="Volver" icon="back" onPress={back} />
+        ) : brand ? (
+          <View style={styles.logoPill}><BrandLogo width={112} /></View>
+        ) : <View />}
+        {action ? <HeaderActionButton {...action} /> : null}
       </View>
-      <View style={[styles.copy, back && styles.detailCopy]}>
+      <View style={styles.copy}>
         {eyebrow ? <Text style={styles.eyebrow}>{eyebrow}</Text> : null}
         <View style={styles.titleRow}>
           {avatar}
-          <Text numberOfLines={2} style={[styles.title, avatar ? styles.titleWithAvatar : null]}>{title}</Text>
+          <View style={styles.titleCopy}>
+            <Text numberOfLines={2} style={styles.title}>{title}</Text>
+            {subtitle && avatar ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
+          </View>
         </View>
-        {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
+        {subtitle && !avatar ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
       </View>
+      {children}
     </View>
   );
 }
@@ -50,19 +61,25 @@ function HeaderActionButton({ label, icon, onPress, badgeCount }: HeaderAction) 
 }
 
 const styles = StyleSheet.create({
-  header: { backgroundColor: colors.background, paddingHorizontal: sizing.screenPadding, paddingTop: spacing.sm, paddingBottom: spacing.lg, borderBottomWidth: 1, borderBottomColor: colors.border, gap: spacing.sm },
+  header: {
+    backgroundColor: colors.primary,
+    paddingHorizontal: sizing.screenPadding,
+    paddingTop: spacing.sm,
+    paddingBottom: spacing.lg + spacing.xs,
+    borderBottomLeftRadius: 28,
+    borderBottomRightRadius: 28,
+    gap: spacing.md,
+  },
   topRow: { minHeight: sizing.touchTarget, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  logo: { paddingVertical: spacing.xs },
-  button: { width: sizing.touchTarget, height: sizing.touchTarget, alignItems: 'center', justifyContent: 'center', borderRadius: radii.md, backgroundColor: colors.surfaceMuted },
+  logoPill: { paddingVertical: 6, paddingLeft: spacing.sm, paddingRight: spacing.md, borderRadius: 14, backgroundColor: colors.white },
+  button: { width: 42, height: 42, alignItems: 'center', justifyContent: 'center', borderRadius: radii.pill, backgroundColor: colors.white },
   buttonPressed: { backgroundColor: colors.primarySoft },
-  badge: { position: 'absolute', top: 1, right: 1, minWidth: 19, height: 19, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.xs, borderRadius: radii.pill, backgroundColor: colors.danger, borderWidth: 2, borderColor: colors.background },
+  badge: { position: 'absolute', top: -2, right: -2, minWidth: 19, height: 19, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.xs, borderRadius: radii.pill, backgroundColor: colors.danger, borderWidth: 2, borderColor: colors.white },
   badgeText: { color: colors.white, fontSize: 10, lineHeight: 12, fontWeight: '800' },
-  buttonSpacer: { width: sizing.touchTarget },
-  copy: { gap: spacing.xxs },
-  detailCopy: { marginTop: -spacing.xs },
-  eyebrow: { color: colors.textSecondary, ...typography.overline, textTransform: 'uppercase' },
+  copy: { gap: spacing.xxs, paddingHorizontal: spacing.xs },
+  eyebrow: { color: '#DCE8FA', ...typography.overline, textTransform: 'uppercase' },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  title: { color: colors.ink, ...typography.display },
-  titleWithAvatar: { flex: 1 },
-  subtitle: { color: colors.textSecondary, ...typography.body },
+  titleCopy: { flex: 1, gap: spacing.xxs },
+  title: { color: colors.white, ...typography.display },
+  subtitle: { color: '#DCE8FA', ...typography.body },
 });

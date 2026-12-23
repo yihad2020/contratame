@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 
-import { colors, radii, typography } from '@/constants/theme';
+import { colors, typography } from '@/constants/theme';
 import { avatarInitials } from '@/modules/avatar/avatar-model';
 import { useAvatarUrl } from '@/modules/avatar/use-avatar-url';
 
@@ -20,7 +20,7 @@ export function UserAvatar({ path, name, size = 48, previewUri, testID }: Props)
   const [failedUri, setFailedUri] = useState<string | null>(null);
   const uri = previewUri ?? remoteUrl;
   const showImage = Boolean(uri) && uri !== failedUri;
-  const dimension = { width: size, height: size, borderRadius: radii.pill };
+  const dimension = { width: size, height: size, borderRadius: size / 2 };
 
   return (
     <View
@@ -33,8 +33,9 @@ export function UserAvatar({ path, name, size = 48, previewUri, testID }: Props)
         <Image
           accessibilityIgnoresInvertColors
           onError={() => setFailedUri(uri ?? null)}
+          resizeMode="cover"
           source={{ uri: uri as string }}
-          style={dimension}
+          style={styles.image}
           testID={testID ? `${testID}-image` : undefined}
         />
       ) : (
@@ -45,6 +46,8 @@ export function UserAvatar({ path, name, size = 48, previewUri, testID }: Props)
 }
 
 const styles = StyleSheet.create({
-  root: { overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primarySoft },
+  root: { overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primarySoft, flexShrink: 0, aspectRatio: 1 },
+  // Fills the circle and crops (never stretches) photos of any aspect ratio.
+  image: { width: '100%', height: '100%' },
   initials: { color: colors.primary, ...typography.bodyStrong },
 });

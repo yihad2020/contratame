@@ -177,6 +177,17 @@ class RegistroAuditoria {
   uuid entidad_id
   jsonb metadata
 }
+class EventoActividad {
+  <<activity_events>>
+  bigint id PK
+  uuid perfil_id FK
+  text modulo
+  text accion
+  text pantalla
+  uuid sesion_cliente
+  text plataforma
+  timestamptz creado_en
+}
 
 UsuarioAuth "1" -- "1" Perfil : posee
 Perfil "1" -- "0..*" RolUsuario : tiene
@@ -206,3 +217,4 @@ Perfil "1" -- "0..*" ReporteUsuario : es_denunciado
 Contratacion "0..1" -- "0..*" ReporteUsuario : contextualiza
 PerfilProfesional "1" -- "0..*" CertificacionLegada : registro_historico
 Perfil "0..1" -- "0..*" RegistroAuditoria : actua
+Perfil "1" -- "0..*" EventoActividad : navega

@@ -95,6 +95,12 @@ No se ejecutó despliegue remoto. Los warnings `console.warn` de Jest correspond
 
 `RF-192` se verifica mediante `notification_bulk_read.test.sql`: existencia y endurecimiento del contrato, bloqueo anónimo/suspendido, aislamiento entre destinatarios, timestamp servidor, conteo canónico e idempotencia. La interfaz se valida con TypeScript, ESLint y la regresión Jest completa.
 
+## Ampliación push Android — TEST-765..TEST-784
+
+La migración `20261220010000_push_notifications.sql` y `push_notifications.test.sql` verifican estructura exacta, FK, unicidad, índice activo, RLS forzado, ausencia de DML cliente, funciones `SECURITY DEFINER`, `search_path`, grants, formato de token, registro idempotente, reasignación segura entre cuentas, revocación, bloqueo de cuenta suspendida y lectura canónica owner-only.
+
+Jest valida que el payload acepte únicamente UUID y que la copia de permisos sea coherente. La prueba física pendiente debe cubrir: consentimiento inicial, rechazo, apertura de ajustes, recepción con app abierta/segundo plano/cerrada, canales de mensajes/servicios, icono del oso, navegación, cierre de sesión y no entrega posterior al usuario anterior.
+
 ## Ampliación IMP-026
 
 | ID | Caso | Requisito | Tipo |

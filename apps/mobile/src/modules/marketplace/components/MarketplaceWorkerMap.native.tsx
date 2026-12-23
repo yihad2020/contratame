@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import MapView, { Marker, PROVIDER_GOOGLE } from 'react-native-maps';
 
@@ -13,6 +13,7 @@ const SANTA_CRUZ = { latitude: -17.7833, longitude: -63.1821, latitudeDelta: 0.1
 export function MarketplaceWorkerMap({ avatarPaths, points, results, onOpen }: MarketplaceWorkerMapProps) {
   const mapRef = useRef<MapView>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [mapLoaded, setMapLoaded] = useState(false);
   const pointByWorker = useMemo(() => new Map(points.map((point) => [point.worker_id, point])), [points]);
   const visibleResults = useMemo(
     () => results.filter((result) => pointByWorker.has(result.worker_id)),
@@ -29,6 +30,10 @@ export function MarketplaceWorkerMap({ avatarPaths, points, results, onOpen }: M
     );
   }, [pointKey, points]);
 
+  const handleMapLoaded = useCallback(() => {
+    setMapLoaded(true);
+  }, []);
+
   return (
     <View style={styles.section}>
       <View style={styles.headingRow}>
@@ -42,6 +47,8 @@ export function MarketplaceWorkerMap({ avatarPaths, points, results, onOpen }: M
         <MapView
           initialRegion={SANTA_CRUZ}
           mapPadding={{ top: 20, right: 12, bottom: selected ? 154 : 20, left: 12 }}
+          mapType="standard"
+          onMapLoaded={handleMapLoaded}
           provider={PROVIDER_GOOGLE}
           ref={mapRef}
           rotateEnabled={false}
@@ -64,10 +71,10 @@ export function MarketplaceWorkerMap({ avatarPaths, points, results, onOpen }: M
             );
           })}
         </MapView>
-        {points.length === 0 ? (
+        {!mapLoaded ? (
           <View pointerEvents="none" style={styles.loadingOverlay}>
             <AppIcon color={colors.primary} name="location" size={sizing.iconLg} />
-            <Text style={styles.loadingText}>Preparando el mapa...</Text>
+            <Text style={styles.loadingText}>Cargando ubicaciones...</Text>
           </View>
         ) : null}
         {selected ? (

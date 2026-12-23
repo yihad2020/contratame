@@ -9,10 +9,9 @@ jest.mock('@/components/ui/Screen', () => {
 });
 
 describe('LegalDocumentScreen (RF-165..RF-166)', () => {
-  test.each(['terms', 'privacy'] as const)('%s renders a clearly marked draft with version and pending effective date', async (kind) => {
+  test.each(['terms', 'privacy'] as const)('%s renders the current document with version and effective date', async (kind) => {
     const screen = await render(<LegalDocumentScreen kind={kind} />);
-    expect(screen.getByTestId('legal-draft-banner')).toBeTruthy();
-    expect(screen.getByText(/Versión 2026-11-21-borrador · Vigencia: Pendiente de definir/)).toBeTruthy();
-    expect(screen.getByText(/No es asesoría legal/)).toBeTruthy();
+    expect(screen.queryByTestId('legal-draft-banner')).toBeNull();
+    expect(screen.getByText(/Vigente · Versión 2026-12-19 · Vigencia: 2026-12-19/)).toBeTruthy();
   });
 });

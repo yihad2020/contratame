@@ -11,5 +11,7 @@ export const adminNavItems: readonly AdminNavItem[] = [
   { href: '/', label: 'Resumen' },
   { href: '/worker-approvals', label: 'Solicitudes' },
   { href: '/reports', label: 'Reportes' },
+  { href: '/booking-cases', label: 'Incidentes' },
   { href: '/support', label: 'Soporte' },
+  { href: '/activity', label: 'Actividad' },
 ];

@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { MarketplaceHeader } from '@/components/ui/MarketplaceHeader';
 import { Screen } from '@/components/ui/Screen';
-import { colors, radii, spacing, typography } from '@/constants/theme';
+import { colors, spacing, typography } from '@/constants/theme';
 import { documentStatusLabel, legalConfig } from '@/modules/legal/legal-config';
 import { privacySections, termsSections } from '@/modules/legal/legal-content';
 
@@ -16,12 +16,6 @@ export function LegalDocumentScreen({ kind }: { kind: 'terms' | 'privacy' }) {
 
   return (
     <Screen contentStyle={styles.screen} header={<MarketplaceHeader back={back} eyebrow="LEGAL" title={title} subtitle={documentStatusLabel(document)} />}>
-      {document.isDraft ? (
-        <View accessibilityRole="alert" style={styles.draft} testID="legal-draft-banner">
-          <Text style={styles.draftTitle}>Borrador</Text>
-          <Text style={styles.draftBody}>Este documento está pendiente de revisión legal y de datos del responsable. Los valores marcados «Pendiente de definir» aún no fueron confirmados. No es asesoría legal.</Text>
-        </View>
-      ) : null}
       {sections.map((section) => (
         <View key={section.key} style={styles.section}>
           <Text accessibilityRole="header" style={styles.sectionTitle}>{section.title}</Text>
@@ -34,9 +28,6 @@ export function LegalDocumentScreen({ kind }: { kind: 'terms' | 'privacy' }) {
 
 const styles = StyleSheet.create({
   screen: { gap: spacing.lg, paddingTop: spacing.lg },
-  draft: { gap: spacing.xs, padding: spacing.md, borderRadius: radii.lg, backgroundColor: colors.warningSoft },
-  draftTitle: { color: colors.warning, ...typography.bodyStrong },
-  draftBody: { color: colors.warning, ...typography.caption },
   section: { gap: spacing.sm },
   sectionTitle: { color: colors.navy, ...typography.section },
   paragraph: { color: colors.text, ...typography.body },

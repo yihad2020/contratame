@@ -2,13 +2,13 @@
 
 **Alcance:** flujo integrado `MOD-01..MOD-13` bajo congelamiento funcional
 **Implementación:** `IMP-016`, `IMP-051`
-**Estado:** recorrido integrado local automatizado; Android físico pendiente de ejecución manual
+**Estado:** recorrido integrado local automatizado; ejecución Android física parcial iniciada el 4-dic-2026
 
 ## 1. Objetivo y criterio de salida
 
 Este plan prueba el recorrido productivo vigente sin agregar funcionalidades: registro, onboarding, aprobación/verificación gratuita, marketplace, solicitud, cotización, booking, reseña, chat, notificaciones, favoritos y reportes. El módulo histórico de certificación pagada queda fuera del criterio final conforme a `ADR-001`. El cierre automatizado exige reset reproducible, pgTAP, lint de esquema, regresión mobile/admin, builds y dry-run. El bloque Android solo puede marcarse aprobado con evidencia de un dispositivo físico y tres cuentas reales de desarrollo.
 
-No forman parte del cierre: push, pagos/reembolsos, documentos, nuevas cancelaciones, nuevos targets de reporte ni rediseño visual.
+No forman parte del cierre: pagos/reembolsos ni sanciones automáticas. Push y las excepciones de contratación se validan en sus planes MOD-11 y MOD-17.
 
 ## 2. Preparación manual
 
@@ -22,18 +22,18 @@ No forman parte del cierre: push, pagos/reembolsos, documentos, nuevas cancelaci
 
 ## 3. Recorrido positivo Android
 
-Todos los casos siguientes están **PENDIENTES / NO EJECUTADOS** hasta confirmación manual explícita.
+Los estados reflejan únicamente evidencia observada en el dispositivo físico. `Parcial` significa que se validó el comportamiento indicado, pero no dentro del recorrido secuencial completo A/B/C.
 
 | Paso | Acción | Resultado esperado | Estado |
 |---:|---|---|---|
-| 1 | Registrar una nueva cuenta cliente A. | Auth crea identidad y perfil 1:1; antes de confirmar no entra a rutas protegidas. | Pendiente |
-| 2 | Registrar la cuenta B e iniciar “ofrecer servicios”. | Cuenta conserva capacidad de cliente y crea un único worker `draft`. | Pendiente |
-| 3 | Completar onboarding de B. | Datos válidos se guardan; envío crea snapshot y estado `pending_approval`. | Pendiente |
-| 4 | C inicia sesión en admin y aprueba B. | Solo C decide; solicitud, worker y auditoría cambian atómicamente. | Pendiente |
-| 5 | A abre marketplace. | B aparece elegible, sin ubicación/contacto privado. | Pendiente |
-| 6 | A abre el perfil público de B. | Solo contrato público, reputación y portafolio autorizado. | Pendiente |
-| 7 | A agrega B a favoritos. | Operación idempotente y estado visible. | Pendiente |
-| 8 | A crea una solicitud directa. | Solicitud y ubicación privada se crean atómicamente para A/B. | Pendiente |
+| 1 | Registrar una nueva cuenta cliente A. | Auth crea identidad y perfil 1:1; antes de confirmar no entra a rutas protegidas. | **PASS** |
+| 2 | Registrar la cuenta B e iniciar “ofrecer servicios”. | Cuenta conserva capacidad de cliente y crea un único worker `draft`. | **PASS** |
+| 3 | Completar onboarding de B. | Datos válidos se guardan; envío crea snapshot y estado `pending_approval`. | **PASS** |
+| 4 | C inicia sesión en admin y aprueba B. | Solo C decide; solicitud, worker y auditoría cambian atómicamente. | **PASS** tras rechazo, corrección, reenvío y aprobación; historial de dos envíos visible. |
+| 5 | A abre marketplace. | B aparece elegible, sin ubicación/contacto privado. | Parcial: marketplace y mapa aprobados con trabajadores ya elegibles; B espera aprobación. |
+| 6 | A abre el perfil público de B. | Solo contrato público, reputación y portafolio autorizado. | Parcial: contrato público aprobado con trabajador ya elegible; B espera aprobación. |
+| 7 | A agrega B a favoritos. | Operación idempotente y estado visible. | **PASS** con trabajador elegible: alta, lista y eliminación verificadas. |
+| 8 | A crea una solicitud directa. | Solicitud y ubicación privada se crean atómicamente para A/B. | **PASS** con trabajador elegible; estado inicial `Pendiente` y dirección exacta privada verificadas. |
 | 9 | B abre su lista/detalle de solicitudes. | Recibe solo la solicitud dirigida y su contexto autorizado. | Pendiente |
 | 10 | B crea cotización revisión 1. | Revisión 1 queda histórica y vigente. | Pendiente |
 | 11 | B crea revisión 2. | Revisión 1 queda superseded y revisión 2 pending. | Pendiente |
@@ -48,13 +48,13 @@ Todos los casos siguientes están **PENDIENTES / NO EJECUTADOS** hasta confirmac
 | 20 | A y B intercambian mensajes en tiempo real antes del cierre o usando un booking activo preparado. | Solo participantes ven mensajes; texto normalizado 1–2.000 caracteres. | Pendiente |
 | 21 | Cortar/restaurar red durante chat. | Re-suscripción limpia, reconciliación canónica y sin duplicados. | Pendiente |
 | 22 | Abrir/marcar una notificación. | Lectura idempotente y contador reconciliado. | Pendiente |
-| 23 | A reporta el perfil público de B. | Reporte privado `open`; duplicado equivalente bloqueado. | Pendiente |
+| 23 | A reporta el perfil público de B. | Reporte privado `open`; duplicado equivalente bloqueado. | Parcial: creación privada `Abierto` y listado aprobados; duplicado aún pendiente. |
 | 24 | A crea reporte con contexto booking. | Solo participante usa su booking y el contexto queda privado. | Pendiente |
 | 25 | C revisa y resuelve/descarta un reporte. | Transición permitida, actor servidor y auditoría atómica. | Pendiente |
-| 26 | B completa y envía su perfil profesional. | La solicitud de aprobación/verificación no exige pago. | Pendiente |
-| 27 | C aprueba el perfil profesional. | El worker queda aprobado y verificado gratuitamente. | Pendiente |
+| 26 | B completa y envía su perfil laboral. | La solicitud de aprobación/verificación no exige pago. | **PASS**; envío y reenvío sin pago verificados. |
+| 27 | C aprueba el perfil laboral. | El worker queda aprobado y verificado gratuitamente. | **PASS**; modo trabajador y estado aprobado visibles. |
 | 28 | A vuelve al marketplace/perfil. | El perfil aparece solo mientras worker y cuenta sean elegibles. | Pendiente |
-| 29 | Reiniciar la app como A. | Sesión se restaura de forma segura y favorito persiste. | Pendiente |
+| 29 | Reiniciar la app como A. | Sesión se restaura de forma segura y favorito persiste. | Parcial: sesión recordada restaurada tras cierre forzado; persistencia del favorito en ese mismo reinicio no se midió. |
 | 30 | Logout A, login B. | No queda perfil, email, notificación, favorito, reporte, solicitud ni chat de A en pantalla. | Pendiente |
 
 ## 4. Casos negativos Android

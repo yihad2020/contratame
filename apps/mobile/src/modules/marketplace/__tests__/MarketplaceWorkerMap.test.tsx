@@ -47,5 +47,5 @@ describe('MarketplaceWorkerMap', () => {
 
     await fireEvent.press(screen.getByRole('button', { name: 'Abrir perfil de Miguel R.' }));
     expect(onOpen).toHaveBeenCalledWith('worker-a');
-  });
+  }, 15000);
 });

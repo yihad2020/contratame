@@ -122,6 +122,8 @@ Perfiles y aprobación de trabajadores; servicios, ubicación y portafolio; bús
 4. No usar una clave `service_role` en Expo.
 5. Registrar también `contratame://reset-password` como URL de redirección adicional en Supabase Auth.
 
+La configuración remota usa `contratame://verify-email` como URL base y autoriza explícitamente tanto `contratame://verify-email` como `contratame://reset-password`; no debe conservar `localhost` en producción. Las plantillas HTML de confirmación y recuperación están versionadas en `supabase/templates/`. En Supabase Free solo pueden activarse después de configurar un proveedor SMTP propio; el proveedor predeterminado no permite modificar plantillas ni retirar su remitente.
+
 ## 8. Decisiones todavía pendientes
 
 Permanecen pendientes solo los comportamientos enumerados en la sección 4 del documento de requisitos. No deben bloquear ni expandir esta primera implementación.
@@ -143,7 +145,7 @@ Permanecen pendientes solo los comportamientos enumerados en la sección 4 del d
 - `src/modules/auth/sign-up/sign-up-flow.ts` (pasos, validación por paso, destino de errores) y `SignUpWizard.tsx`; `app/(auth)/sign-up.tsx` solo lo monta.
 - `signUp(input, { legal, deferVerification })` envía `legal_acceptance` en los metadatos y detecta correos ya registrados; `finishSignUp()` pasa a la verificación desde «Cuenta creada».
 - Migración `20261121060000_legal_consent.sql`: `legal_document_versions` (semilla `2026-11-21-borrador`), `legal_acceptances` inmutable, trigger `on_auth_user_created_legal_acceptance`, RPC `get_my_legal_acceptance_status` y `accept_current_legal_documents`. Prueba `legal_consent.test.sql` (plan 16) escrita, NO EJECUTADA.
-- `src/modules/legal/legal-service.ts` expone el estado y la aceptación en la app; la pantalla de re-aceptación cuando cambie una versión queda pendiente.
+- `src/modules/legal/legal-service.ts` expone el estado y la aceptación en la app. `LegalAcceptanceGate` consulta ese estado al entrar al área autenticada, bloquea las funciones si cambió una versión y registra la aceptación explícita antes de continuar (IMP-062).
 
 ## Ampliación IMP-046 — Rediseño de creación de cuenta y verificación
 
@@ -160,3 +162,18 @@ Permanecen pendientes solo los comportamientos enumerados en la sección 4 del d
 - `app/reset-password.tsx` valida la contraseña nueva, usa `updateUser`, elimina cualquier acceso recordado local y cierra la sesión temporal antes de volver al login.
 - `app/(app)/change-password.tsx` permite a una sesión activa actualizar la contraseña desde Mi perfil sin cambiar datos del perfil ni guardar la clave.
 - No requiere migración ni tablas nuevas: identidad, correo, contraseña y sesión continúan bajo Supabase Auth.
+
+## Ampliación IMP-063 — Distribución Android y correo de Auth
+
+- La aplicación avanza a `1.1.0` con `versionCode 2`; toda entrega posterior debe incrementar ambos valores y conservar el certificado release cuyo SHA-256 está verificado en el registro de implementación.
+- Las compilaciones antiguas firmadas con el certificado debug no pueden actualizarse hacia la firma release por una restricción de seguridad de Android. Requieren una desinstalación única; desde la primera instalación release, las actualizaciones conservan datos y sesión si la firma y el `applicationId` no cambian.
+- La configuración Auth remota dejó de usar `http://localhost:3000`, autoriza el enlace profundo de recuperación y exige contraseñas de al menos ocho caracteres.
+
+## Ampliación IMP-065 — Revisión de seguridad móvil
+
+- `deep-link.ts` valida protocolo, ruta y ausencia de credenciales antes de intercambiar un código o aceptar tokens de recuperación; enlaces ajenos se ignoran sin alterar la sesión.
+- `AuthProvider` revalida `account_status` al volver al primer plano aunque la biometría esté desactivada. La autorización crítica continúa en RLS/RPC y un fallo transitorio de red no destruye una sesión válida.
+- El cierre de sesión declara `scope: 'local'`, revoca el token push del dispositivo y desactiva el acceso biométrico local.
+- `expo-screen-capture` aplica `FLAG_SECURE` en Android a contraseñas y pantallas con ubicación/dirección exacta privada; al salir se restablece el comportamiento normal.
+- La sesión persistente conserva `LargeSecureStore`: payload cifrado en AsyncStorage, clave AES-256 en SecureStore y contraseña nunca almacenada.
+- Los permisos de fotos, ubicación y notificaciones son contextuales; si se rechazan, la app mantiene iniciales, selección manual de mapa o bandeja local respectivamente.

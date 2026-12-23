@@ -44,6 +44,14 @@ export async function getMyNotificationUnreadCount() {
   return Number(data ?? 0);
 }
 
+export async function getMyNotification(notificationId: string) {
+  const { data, error } = await supabase
+    .rpc('get_my_notification', { p_notification_id: notificationId })
+    .maybeSingle();
+  if (error) throw error;
+  return normalizeRows(data ? [data] : [])[0] ?? null;
+}
+
 export async function markMyNotificationRead(notificationId: string) {
   const { data, error } = await supabase
     .rpc('mark_my_notification_read', { p_notification_id: notificationId })

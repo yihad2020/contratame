@@ -64,3 +64,7 @@ Retención; cierre/reapertura; edición/eliminación; read receipts; adjuntos; a
 
 El reset local aplicó MOD-01 a MOD-10 desde cero. pgTAP aprobó 10 archivos / 621 aserciones, con MOD-10 84/84, y el lint `public/private` no encontró errores. TypeScript, ESLint, Jest (12 suites / 142 pruebas), Expo Doctor (21/21), alineación de dependencias y export web también están aprobados. El dry-run enlazado lista únicamente `20261004010000_mod10_chat.sql` y no aplicó cambios. La implementación y validación automatizada se consideran completas; Android y la integración con dos sesiones reales permanecen como verificación manual diferida.
 
+## Ajuste de contraste (`IMP-066`)
+
+La conversación utiliza una superficie blanca explícita tanto en el contenedor como en la lista de mensajes. Las burbujas, avatares, cabecera y compositor mantienen su jerarquía existente, pero el contenido deja de heredar el azul de la pantalla y mejora el contraste de lectura.
+

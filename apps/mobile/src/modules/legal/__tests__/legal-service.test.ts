@@ -3,7 +3,7 @@ import { acceptCurrentLegalDocuments, currentLegalVersions, getMyLegalAcceptance
 const mockRpc = jest.fn();
 jest.mock('@/lib/supabase', () => ({ supabase: { rpc: (...args: unknown[]) => mockRpc(...args) } }));
 
-const accepted = { current_version: '2026-11-21-borrador', accepted_version: '2026-11-21-borrador', accepted: true };
+const accepted = { current_version: '2026-12-19', accepted_version: '2026-12-19', accepted: true };
 
 beforeEach(() => jest.clearAllMocks());
 
@@ -11,9 +11,9 @@ describe('IMP-032 legal acceptance service', () => {
   test('sends the versions declared in legal-config', async () => {
     mockRpc.mockResolvedValue({ data: { terms: accepted, privacy: accepted }, error: null });
     const status = await acceptCurrentLegalDocuments();
-    expect(mockRpc).toHaveBeenCalledWith('accept_current_legal_documents', { p_terms_version: '2026-11-21-borrador', p_privacy_version: '2026-11-21-borrador' });
+    expect(mockRpc).toHaveBeenCalledWith('accept_current_legal_documents', { p_terms_version: '2026-12-19', p_privacy_version: '2026-12-19' });
     expect(needsLegalAcceptance(status)).toBe(false);
-    expect(currentLegalVersions()).toEqual({ termsVersion: '2026-11-21-borrador', privacyVersion: '2026-11-21-borrador' });
+    expect(currentLegalVersions()).toEqual({ termsVersion: '2026-12-19', privacyVersion: '2026-12-19' });
   });
 
   test('normalizes malformed payloads to "not accepted"', async () => {

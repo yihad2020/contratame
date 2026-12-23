@@ -3,7 +3,7 @@ import { legalConfig, legalValue } from '@/modules/legal/legal-config';
 export type LegalSection = { key: string; title: string; paragraphs: string[] };
 
 const c = legalConfig;
-const contact = `Correo: ${legalValue(c.supportEmail)} · Teléfono: ${legalValue(c.supportPhone)}`;
+const contact = `Canal principal: ${legalValue(c.supportEmail)} · Canal telefónico: ${legalValue(c.supportPhone)}`;
 
 /**
  * IMP-030 / RF-165. Draft terms. Plain-language, no legal advice, no claims
@@ -56,7 +56,7 @@ export const termsSections: LegalSection[] = [
     title: '6. Responsabilidad',
     paragraphs: [
       'La aprobación de un perfil laboral significa que revisamos la información enviada; no garantiza la calidad de cada trabajo ni reemplaza tu propio criterio.',
-      'Las condiciones de responsabilidad definitivas serán redactadas con asesoría legal. Este texto es un borrador.',
+      'La plataforma facilita el contacto y conserva el acuerdo registrado, pero el trabajador independiente responde por la ejecución del servicio y el cliente por la veracidad de su solicitud y el pago acordado directamente.',
     ],
   },
   {
@@ -64,6 +64,7 @@ export const termsSections: LegalSection[] = [
     title: '7. Reclamos',
     paragraphs: [
       `Puedes escribirnos desde Ayuda › Hablar con soporte. ${contact}.`,
+      'Puedes presentar un reclamo indicando la solicitud o reserva relacionada, los hechos y la solución esperada. Se registrará la fecha, se revisará la evidencia disponible y se comunicará una respuesta por el canal asociado a tu cuenta.',
       'La Ley N° 453 reconoce el derecho de usuarias, usuarios, consumidoras y consumidores a reclamar ante el proveedor y ante las autoridades competentes. Más información en Ayuda › Avisos.',
     ],
   },
@@ -104,6 +105,7 @@ export const privacySections: LegalSection[] = [
     title: '4. Consentimiento',
     paragraphs: [
       'Al crear tu cuenta te pedimos aceptar estos documentos; guardamos la versión aceptada y la fecha. Puedes pedir información o la revocación desde Ayuda › Privacidad, sin efecto retroactivo sobre lo ya realizado.',
+      'Cuando exista una versión nueva, deberás leerla y aceptarla antes de continuar usando las funciones autenticadas.',
     ],
   },
   {

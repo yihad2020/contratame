@@ -3,6 +3,7 @@ import {
   buildBookingTransitionParams,
   normalizeBookingDetail,
   normalizeBookingListItem,
+  normalizeBookingOperations,
 } from '@/modules/booking/booking-model';
 import type {
   BookingAction,
@@ -10,6 +11,8 @@ import type {
   BookingDetailRpcRow,
   BookingListItem,
   BookingListRpcRow,
+  BookingOperations,
+  BookingDisputeCategory,
   BookingTransitionResult,
 } from '@/modules/booking/types';
 import type { ServiceRequestPerspective } from '@/modules/service-request/types';
@@ -28,6 +31,42 @@ export async function listMyBookings(
   });
   if (error) throw error;
   return ((data ?? []) as BookingListRpcRow[]).map(normalizeBookingListItem);
+}
+
+export async function getMyBookingOperations(bookingId: string): Promise<BookingOperations | null> {
+  const { data, error } = await supabase.rpc('get_my_booking_operations', { p_booking_id: bookingId }).maybeSingle();
+  if (error) throw error;
+  return data ? normalizeBookingOperations(data) : null;
+}
+
+export async function cancelBooking(bookingId: string, reason: string) {
+  const { error } = await supabase.rpc('cancel_booking', { p_booking_id: bookingId, p_reason: reason });
+  if (error) throw error;
+}
+
+export async function proposeBookingReschedule(bookingId: string, scheduledAt: Date) {
+  const { error } = await supabase.rpc('propose_booking_reschedule', { p_booking_id: bookingId, p_scheduled_at: scheduledAt.toISOString() });
+  if (error) throw error;
+}
+
+export async function respondBookingReschedule(bookingId: string, decision: 'accepted' | 'rejected') {
+  const { error } = await supabase.rpc('respond_booking_reschedule', { p_booking_id: bookingId, p_decision: decision });
+  if (error) throw error;
+}
+
+export async function withdrawBookingReschedule(bookingId: string) {
+  const { error } = await supabase.rpc('withdraw_booking_reschedule', { p_booking_id: bookingId });
+  if (error) throw error;
+}
+
+export async function reportBookingNoShow(bookingId: string) {
+  const { error } = await supabase.rpc('report_booking_no_show', { p_booking_id: bookingId });
+  if (error) throw error;
+}
+
+export async function createBookingDispute(bookingId: string, category: BookingDisputeCategory, description: string) {
+  const { error } = await supabase.rpc('create_booking_dispute', { p_booking_id: bookingId, p_category: category, p_description: description });
+  if (error) throw error;
 }
 
 export async function getMyBooking(bookingId: string): Promise<BookingDetail | null> {

@@ -3,7 +3,7 @@
 **Requisitos:** `RF-097..RF-106`, `RNF-063..RNF-069`  
 **Pruebas:** `TEST-350..TEST-399`  
 **Implementación:** `IMP-013`  
-**Estado:** COMPLETE / validación automatizada aprobada; Android manual y push diferidos
+**Estado:** Push Android implementado localmente; despliegue de credenciales y validación física pendientes
 
 ## 1. Objetivo
 
@@ -83,16 +83,13 @@ El allowlist de lectura tiene exactamente: `notification_id`, `notification_type
 
 `notifications` se añade a `supabase_realtime`. El cliente filtra `profile_id=eq.<auth.uid()>`; RLS impide eventos ajenos. El payload no se renderiza directamente: actúa como señal para reconciliar la fuente canónica. La suscripción se elimina al desmontar.
 
-## 8. Push Android diferido
+## 8. Push Android
 
-No se agregó `expo-notifications`, `device_push_tokens` ni dispatcher. La documentación oficial de Expo SDK 57 exige un desarrollo nativo/EAS para push remoto Android y credenciales FCM v1; Expo Go no lo valida. Además, el modelo del proyecto deja pendiente el proveedor. Antes de implementarlo se debe aprobar:
+`IMP-064` incorpora `expo-notifications` y Expo Push Service sobre FCM v1. La aplicación solicita consentimiento únicamente desde la bandeja, registra tokens mediante RPC owner-only y crea los canales `service_updates` y `messages`. Un Database Webhook de `INSERT` llama a `dispatch-push-notification`; la función valida un secreto, vuelve a leer la fila y los tokens y envía un payload mínimo `{ notificationId }`.
 
-1. Expo Push Service como proveedor y su servicio confiable de despacho, o alternativa documentada.
-2. Propiedad/configuración del proyecto Firebase, clave FCM v1 y credenciales EAS (nunca en el cliente).
-3. Momento explícito de consentimiento, registro/rotación/revocación de token y política de invalidación.
-4. Reintentos, deduplicación, payload mínimo y observabilidad.
+`device_push_tokens` implementa exactamente la entidad ya diseñada: UUID, propietario, token único, plataforma, dispositivo opcional, última actividad, revocación y creación. No tiene privilegios PostgREST para clientes; `register_my_push_token`, `revoke_my_push_token` y `get_my_notification` derivan identidad de `auth.uid()` y fijan `search_path = ''`.
 
-La bandeja canónica funciona sin ese canal.
+Al abrir el aviso, la aplicación recupera la fila propia y utiliza `notification_navigation_target`; el push no concede acceso. En primer plano no se muestra una alerta duplicada porque Realtime actualiza la bandeja canónica. La entrega es degradable: cualquier fallo externo conserva la notificación interna.
 
 ## 9. Seguridad y privacidad
 
@@ -109,6 +106,10 @@ La bandeja canónica funciona sin ese canal.
 - `apps/mobile/src/modules/notification/`
 - `apps/mobile/src/app/(app)/notifications.tsx`
 - `apps/mobile/src/app/(app)/home.tsx`
+- `apps/mobile/src/modules/notification/push-notification-service.ts`
+- `apps/mobile/src/modules/notification/components/PushNotificationManager.tsx`
+- `supabase/migrations/20261220010000_push_notifications.sql`
+- `supabase/functions/dispatch-push-notification/`
 
 ## 11. Trazabilidad
 
@@ -116,7 +117,7 @@ La bandeja canónica funciona sin ese canal.
 
 ## 12. Estado de validación
 
-Reset local MOD-01..11, 11 archivos pgTAP / 683 aserciones (MOD-11 62/62), lint SQL, TypeScript, ESLint, 14 suites / 157 pruebas Jest, Expo Doctor 21/21, dependencias SDK 57, export web y `git diff --check` están en PASS. El dry-run enlazado propone únicamente `20261004020000_mod11_notifications.sql` y no aplicó cambios. `TEST-399` y push Android permanecen diferidos y no se registran como PASS.
+La ampliación push reconstruye localmente las migraciones completas y aprueba 29 aserciones pgTAP específicas, TypeScript, ESLint y las 66 suites con 429 pruebas Jest. La migración, la Edge Function, la credencial FCM v1 y el Database Webhook están desplegados. La instalación y prueba en Android físico permanecen pendientes y no se registran como PASS.
 
 ## Ampliación IMP-026 — Aviso accionable en Inicio
 

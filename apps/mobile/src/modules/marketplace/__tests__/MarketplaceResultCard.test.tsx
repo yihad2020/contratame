@@ -35,7 +35,8 @@ describe('MarketplaceResultCard', () => {
     const screen = await render(<MarketplaceResultCard result={result} onOpen={onOpen} />);
 
     expect(screen.getByText('Trabajador verificado')).toBeTruthy();
-    expect(screen.getByText('Electricidad · Diagnóstico eléctrico')).toBeTruthy();
+    expect(screen.getByText('Electricidad')).toBeTruthy();
+    expect(screen.getByText('Diagnóstico eléctrico')).toBeTruthy();
     expect(screen.getByText('8 años de experiencia')).toBeTruthy();
     expect(screen.getByText('Precio según cotización')).toBeTruthy();
     expect(screen.getByText('Ver perfil')).toBeTruthy();

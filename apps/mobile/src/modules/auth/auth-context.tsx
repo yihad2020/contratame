@@ -11,7 +11,7 @@ import {
   type BiometricOutcome,
 } from '@/modules/auth/access-lock';
 import { deriveAccessState, type AccessState } from '@/modules/auth/access-state';
-import { EMAIL_REDIRECT_URL, establishSessionFromUrl, isPasswordRecoveryUrl } from '@/modules/auth/deep-link';
+import { EMAIL_REDIRECT_URL, establishSessionFromUrl, isPasswordRecoveryUrl, isSupportedAuthCallbackUrl } from '@/modules/auth/deep-link';
 import {
   authenticateWithBiometrics,
   authenticateWithBiometricsDetailed,
@@ -24,6 +24,7 @@ import type { RegistrationInput } from '@/modules/auth/validation';
 import { validateRegistration } from '@/modules/auth/validation';
 import { getFreshVerificationState } from '@/modules/auth/verification';
 import { getOwnAccountStatus, getOwnProfile } from '@/modules/profile/profile-service';
+import { revokeSavedPushToken } from '@/modules/notification/push-notification-service';
 import type { Profile } from '@/types/profile';
 
 type AuthContextValue = {
@@ -155,6 +156,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
       void hydrate(session);
     });
     const acceptUrl = ({ url }: { url: string }) => {
+      if (!isSupportedAuthCallbackUrl(url)) return;
       if (isPasswordRecoveryUrl(url)) setPasswordRecovery(true);
       const operation = beginAuthOperation();
       void establishSessionFromUrl(url)
@@ -169,6 +171,28 @@ export function AuthProvider({ children }: PropsWithChildren) {
     void Linking.getInitialURL().then((url) => { if (url) acceptUrl({ url }); });
     return () => { auth.data.subscription.unsubscribe(); linking.remove(); };
   }, [beginAuthOperation, hydrate]);
+
+  const enforceCurrentAccountState = useCallback(async () => {
+    if (stateRef.current !== 'active') return;
+    try {
+      const accountStatus = await getOwnAccountStatus();
+      if (stateRef.current !== 'active' || accountStatus === 'active') return;
+      beginAuthOperation();
+      activeProfileOwner.current = null;
+      setProfile(null);
+      setBiometricLocked(false);
+      setState(accountStatus);
+    } catch (error) {
+      // Transient connectivity does not discard a valid local session. The
+      // backend still enforces every protected operation through RLS/RPCs.
+      if (!isExpiredSessionError(error)) return;
+      beginAuthOperation();
+      clearLocalAccount('signedOut');
+      setBiometricLocked(false);
+      setSessionNotice(sessionNotices.expired);
+      await supabase.auth.signOut({ scope: 'local' }).catch(() => undefined);
+    }
+  }, [beginAuthOperation, clearLocalAccount]);
 
   useEffect(() => {
     let active = true;
@@ -212,6 +236,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
       if (next !== 'active') return;
       const since = backgroundedAt.current;
       backgroundedAt.current = null;
+      void enforceCurrentAccountState();
       if (!shouldRelockOnForeground({
         biometricEnabled: biometricEnabledRef.current,
         accountActive: stateRef.current === 'active',
@@ -231,7 +256,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
       }).catch(() => undefined);
     });
     return () => subscription.remove();
-  }, [beginAuthOperation, clearLocalAccount]);
+  }, [beginAuthOperation, clearLocalAccount, enforceCurrentAccountState]);
 
   const value = useMemo<AuthContextValue>(() => ({
     state, user, profile, pendingEmail, errorMessage, securityReady, biometricAvailable, biometricLabel, biometricLocked,
@@ -333,12 +358,13 @@ export function AuthProvider({ children }: PropsWithChildren) {
     },
     async signOut() {
       setPasswordRecovery(false);
+      await revokeSavedPushToken().catch(() => undefined);
       await disableBiometricAccess();
       setBiometricEnabled(false);
       setBiometricLocked(false);
       beginAuthOperation();
       clearLocalAccount('signedOut');
-      const { error } = await supabase.auth.signOut();
+      const { error } = await supabase.auth.signOut({ scope: 'local' });
       if (error) throw error;
     },
     async completePasswordRecovery() {

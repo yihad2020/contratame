@@ -19,11 +19,6 @@ export const cardSurface: ViewStyle = {
   borderColor: colors.border,
   padding: spacing.lg,
   overflow: 'hidden',
-  shadowColor: colors.navy,
-  shadowOffset: { width: 0, height: 2 },
-  shadowOpacity: 0.06,
-  shadowRadius: 8,
-  elevation: 1,
 };
 
 export function ListCard({

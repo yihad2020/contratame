@@ -7,25 +7,19 @@ import {
   Text,
   useWindowDimensions,
   View,
-  type ImageSourcePropType,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from 'react-native';
 
 import { AppIcon } from '@/components/ui/AppIcon';
 import { colors, radii, sizing, spacing, typography } from '@/constants/theme';
+import { categoryImageBySlug, hasCategoryImage } from '@/modules/marketplace/category-images';
 import type { MarketplaceCategory } from '@/modules/marketplace/types';
 
-const bannerBySlug: Record<string, ImageSourcePropType> = {
-  electricidad: require('../../../../assets/images/categories/slideshow-concepts/electricidad-v1.png'),
-  plomeria: require('../../../../assets/images/categories/slideshow-concepts/plomeria-v1.png'),
-  carpinteria: require('../../../../assets/images/categories/slideshow-concepts/carpinteria-v1.png'),
-  construccion: require('../../../../assets/images/categories/slideshow-concepts/construccion-v1.png'),
-  limpieza: require('../../../../assets/images/categories/slideshow-concepts/limpieza-v1.png'),
-};
+const bannerBySlug = categoryImageBySlug;
 
 export function hasMarketplaceCategoryBanner(category: MarketplaceCategory) {
-  return Object.prototype.hasOwnProperty.call(bannerBySlug, category.slug);
+  return hasCategoryImage(category.slug);
 }
 
 type CategoryBannerCarouselProps = {

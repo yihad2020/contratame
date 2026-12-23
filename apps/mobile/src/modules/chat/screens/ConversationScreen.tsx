@@ -233,6 +233,7 @@ export function ConversationScreen({
   return (
     <Screen
       scroll={false}
+      background={<View style={styles.chatBackground} />}
       contentStyle={styles.screen}
       header={<MarketplaceHeader
         avatar={ready ? <UserAvatar name={counterpart} path={avatarPaths[ready.conversation_id]} size={44} /> : undefined}
@@ -386,14 +387,15 @@ function Composer({
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, paddingTop: spacing.sm },
+  chatBackground: { flex: 1, backgroundColor: colors.surface },
+  screen: { flex: 1, paddingTop: spacing.sm, backgroundColor: colors.surface },
   state: { flex: 1, minHeight: 240, alignItems: 'center', justifyContent: 'center', gap: spacing.md, padding: spacing.xl },
   stateTitle: { color: colors.navy, textAlign: 'center', ...typography.title },
   muted: { color: colors.textSecondary, textAlign: 'center', ...typography.body },
   connection: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radii.md, backgroundColor: colors.warningSoft },
   connectionText: { flex: 1, color: colors.warning, ...typography.caption },
   retryText: { color: colors.primary, ...typography.label },
-  messageList: { flexGrow: 1, gap: spacing.sm, paddingVertical: spacing.md },
+  messageList: { flexGrow: 1, gap: spacing.sm, paddingHorizontal: spacing.xs, paddingVertical: spacing.md, backgroundColor: colors.surface },
   emptyList: { justifyContent: 'center' },
   emptyText: { color: colors.textSecondary, textAlign: 'center', padding: spacing.xl, ...typography.body },
   historyError: { gap: spacing.sm, paddingVertical: spacing.sm },

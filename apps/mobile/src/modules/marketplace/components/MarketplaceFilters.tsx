@@ -40,7 +40,7 @@ export function MarketplaceFilters({ draft, errors, busy, visible, onChange, onA
     { label: 'Fijo', value: 'fixed' }, { label: 'Cotización', value: 'quote' },
   ];
   const sortOptions: { label: string; value: MarketplaceSort; disabled?: boolean }[] = [
-    { label: 'Predeterminado', value: 'default' },
+    { label: 'Recomendados', value: 'default' },
     { label: 'Distancia', value: 'distance', disabled: !draft.location },
     { label: 'Experiencia', value: 'experience_desc' },
     { label: 'Precio', value: 'price_asc', disabled: !['hourly', 'daily', 'fixed'].includes(draft.pricingType) },

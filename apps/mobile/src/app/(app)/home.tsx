@@ -7,8 +7,8 @@ import { HomeActionBanner } from '@/components/ui/HomeActionBanner';
 import { MarketplaceHeader } from '@/components/ui/MarketplaceHeader';
 import { MarketplaceNav } from '@/components/ui/MarketplaceNav';
 import { Screen } from '@/components/ui/Screen';
-import { SectionHeader } from '@/components/ui/SectionHeader';
-import { colors, radii, spacing, typography } from '@/constants/theme';
+import { HomeCategoryGrid } from '@/modules/marketplace/components/HomeCategoryGrid';
+import { colors, radii, sizing, spacing, typography } from '@/constants/theme';
 import { useAuth } from '@/modules/auth/auth-context';
 import { UserAvatar } from '@/modules/avatar/components/UserAvatar';
 import { HomeAttentionBanner } from '@/modules/notification/components/HomeAttentionBanner';
@@ -71,7 +71,18 @@ export default function HomeScreen() {
         brand
         title={`Hola, ${profile?.first_name ?? 'bienvenido'}.`}
         subtitle="¿Qué arreglamos hoy?"
-      />}>
+      >
+        <Pressable
+          accessibilityLabel="Buscar oficios o servicios"
+          accessibilityRole="button"
+          onPress={() => router.push('/(app)/explore' as never)}
+          style={({ pressed }) => [styles.search, pressed && styles.pressed]}
+        >
+          <AppIcon name="search" color={colors.textSecondary} size={sizing.iconMd} />
+          <Text style={styles.searchText}>Buscar oficios o servicios</Text>
+          <View style={styles.searchGo}><AppIcon name="search" color={colors.white} size={sizing.iconSm} /></View>
+        </Pressable>
+      </MarketplaceHeader>}>
       <PerspectiveSwitch />
       <HomeAttentionBanner
         attention={attention.attention}
@@ -89,13 +100,16 @@ export default function HomeScreen() {
         workerError={workerLoadError}
         workerLoading={workerLoading}
         workerTitle={workerLoadError ? 'Reintentar perfil laboral' : workerCopy.title}
-      />
+      >
+        <HomeCategoryGrid />
+      </HomeActionBanner>
       <View style={styles.profileSection}>
-        <SectionHeader
-          actionLabel="Editar"
-          onAction={() => router.push('/(app)/profile')}
-          title="Tu perfil"
-        />
+        <View style={styles.profileHeader}>
+          <Text accessibilityRole="header" style={styles.profileTitle}>Tu perfil</Text>
+          <Pressable accessibilityRole="button" onPress={() => router.push('/(app)/profile')} style={styles.editAction}>
+            <Text style={styles.editLabel}>Editar</Text>
+          </Pressable>
+        </View>
         <Pressable accessibilityRole="button" onPress={() => router.push('/(app)/profile')} style={({ pressed }) => [styles.profileSurface, pressed && styles.profilePressed]}>
           <UserAvatar name={profile ? `${profile.first_name} ${profile.last_name}` : 'Contrátame'} path={profile?.avatar_path} size={44} testID="home-profile-avatar" />
           <View style={styles.profileCopy}>
@@ -110,8 +124,25 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: { gap: spacing.xxl, paddingTop: spacing.lg },
-  profileSection: { gap: spacing.xs, marginTop: spacing.xs },
+  screen: { gap: spacing.lg, paddingTop: spacing.lg },
+  pressed: { opacity: 0.85 },
+  search: {
+    height: 50,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingLeft: spacing.lg,
+    paddingRight: 5,
+    borderRadius: radii.pill,
+    backgroundColor: colors.white,
+  },
+  searchText: { flex: 1, color: colors.textSecondary, fontSize: 16 },
+  searchGo: { width: 40, height: 40, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.green },
+  profileSection: { gap: spacing.xs },
+  profileHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  profileTitle: { color: colors.ink, fontSize: 21, lineHeight: 26, fontWeight: '800', letterSpacing: -0.3 },
+  editAction: { minHeight: sizing.touchTarget, justifyContent: 'center', paddingHorizontal: spacing.sm },
+  editLabel: { color: colors.primary, ...typography.label, fontWeight: '700' },
   profileSurface: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -119,7 +150,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xs,
     paddingVertical: spacing.md,
     backgroundColor: colors.transparent,
-    borderTopWidth: 1,
     borderBottomWidth: 1,
     borderColor: colors.border,
     borderRadius: radii.sm,

@@ -1,14 +1,13 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AppButton } from '@/components/ui/AppButton';
 import { AppIcon } from '@/components/ui/AppIcon';
-import { CardActionBar, ListCard, MetaRow } from '@/components/ui/ListCard';
+import { MetaRow } from '@/components/ui/ListCard';
 import { MarketplaceHeader } from '@/components/ui/MarketplaceHeader';
 import { MarketplaceNav } from '@/components/ui/MarketplaceNav';
 import { Screen } from '@/components/ui/Screen';
-import { StatusBadge } from '@/components/ui/StatusBadge';
 import { ErrorMessage } from '@/components/ui/Typography';
 import { colors, radii, sizing, spacing, typography } from '@/constants/theme';
 import { UserAvatar } from '@/modules/avatar/components/UserAvatar';
@@ -90,12 +89,14 @@ export function ServiceRequestsScreen() {
           <Text style={styles.modeHint}>Cambia el modo desde Inicio.</Text>
         </View>
       ) : null}
-      <AppButton
-        label="Ver mis trabajos contratados"
-        icon="briefcase"
-        variant="secondary"
+      <Pressable
+        accessibilityRole="button"
         onPress={() => router.push('/(app)/bookings' as never)}
-      />
+        style={({ pressed }) => [styles.jobs, pressed && styles.pressed]}
+      >
+        <AppIcon name="calendar" color={colors.primary} size={sizing.iconSm} />
+        <Text style={styles.jobsLabel}>Ver mis trabajos contratados</Text>
+      </Pressable>
       {!loading && !failure ? <Text style={styles.count}>{totalCount} solicitud{totalCount === 1 ? '' : 'es'}</Text> : null}
       {loading && items.length === 0 ? <View accessibilityLabel="Cargando solicitudes" accessibilityRole="progressbar" style={styles.loading}><ActivityIndicator color={colors.primary} /><Text style={styles.muted}>Cargando solicitudes…</Text></View> : null}
       {failure ? <View style={styles.feedback}><ErrorMessage>{failure}</ErrorMessage><AppButton label="Reintentar" onPress={() => void load(perspective, 0, true)} /></View> : null}
@@ -119,35 +120,51 @@ export function ServiceRequestsScreen() {
 
 function RequestCard({ item, avatarPath }: { item: ServiceRequestListItem; avatarPath?: string }) {
   return (
-    <ListCard
+    <Pressable
+      accessibilityRole="button"
+      style={({ pressed }) => [styles.request, pressed && styles.pressed]}
       accessibilityLabel={`Ver solicitud ${item.service_title} con ${item.counterpart_display_name}`}
       onPress={() => router.push({ pathname: '/(app)/request/[requestId]', params: { requestId: item.request_id } } as never)}
     >
+      <View style={styles.statusLine}>
+        <View style={[styles.statusDot, { backgroundColor: statusColor(item.status) }]} />
+        <Text style={[styles.statusText, { color: statusColor(item.status) }]}>{serviceRequestStatusLabels[item.status]}</Text>
+      </View>
       <View style={styles.cardTop}>
         <UserAvatar name={item.counterpart_display_name} path={avatarPath} size={44} />
         <View style={styles.cardCopy}>
           <Text style={styles.service}>{item.service_title}</Text>
           <Text style={styles.counterpart}>{item.perspective === 'customer' ? 'Trabajador' : 'Cliente'}: {item.counterpart_display_name}</Text>
         </View>
-        <StatusBadge label={serviceRequestStatusLabels[item.status]} tone={statusTone(item.status)} />
       </View>
       <Text numberOfLines={2} style={styles.description}>{item.description}</Text>
       <MetaRow icon="location" label={item.job_area_label} />
       <MetaRow icon="time" label={`${formatRequestDate(item.preferred_date)}${item.preferred_time ? ` · ${item.preferred_time}` : ''}`} />
-      <CardActionBar label="Ver detalle" />
-    </ListCard>
+      <View style={styles.detail}>
+        <Text style={styles.detailLabel}>Ver detalle</Text>
+        <AppIcon name="chevronRight" color={colors.ink} size={sizing.iconSm} />
+      </View>
+    </Pressable>
   );
 }
 
-function statusTone(status: ServiceRequestStatus): 'success' | 'warning' | 'danger' | 'info' {
-  if (status === 'pending') return 'warning';
-  if (status === 'quoted') return 'info';
-  if (status === 'accepted') return 'success';
-  return 'danger';
+function statusColor(status: ServiceRequestStatus) {
+  if (status === 'accepted') return colors.green;
+  if (status === 'quoted') return colors.primary;
+  if (status === 'pending') return colors.ochreInk;
+  return colors.danger;
 }
 
 const styles = StyleSheet.create({
-  screen: { gap: spacing.lg, paddingTop: spacing.xl },
+  screen: { gap: spacing.md, paddingTop: spacing.lg },
+  pressed: { opacity: 0.8 },
+  jobs: { minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, borderRadius: radii.pill, backgroundColor: colors.surfaceMuted },
+  jobsLabel: { color: colors.ink, ...typography.bodyStrong },
+  statusLine: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  statusDot: { width: 7, height: 7, borderRadius: 4 },
+  statusText: { fontSize: 13, lineHeight: 18, fontWeight: '700' },
+  detail: { minHeight: 46, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, borderRadius: radii.pill, backgroundColor: colors.surfaceMuted },
+  detailLabel: { color: colors.ink, ...typography.label, fontWeight: '700' },
   modeRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radii.lg, backgroundColor: colors.primarySoft },
   modeLabel: { color: colors.primary, ...typography.label, fontWeight: '700' },
   modeHint: { color: colors.textSecondary, ...typography.caption },
@@ -158,8 +175,9 @@ const styles = StyleSheet.create({
   emptyIcon: { width: 58, height: 58, alignSelf: 'center', alignItems: 'center', justifyContent: 'center', borderRadius: radii.pill, backgroundColor: colors.primarySoft },
   emptyTitle: { color: colors.navy, textAlign: 'center', ...typography.title },
   muted: { color: colors.textSecondary, textAlign: 'center', ...typography.body },
-  list: { gap: spacing.md },
-  cardTop: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
+  list: { gap: 0 },
+  request: { gap: spacing.sm, paddingVertical: spacing.lg, borderBottomWidth: 1, borderBottomColor: colors.border },
+  cardTop: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   cardCopy: { flex: 1, gap: spacing.xs },
   service: { color: colors.navy, ...typography.section, fontWeight: '800' },
   counterpart: { color: colors.primary, ...typography.caption, fontWeight: '700' },

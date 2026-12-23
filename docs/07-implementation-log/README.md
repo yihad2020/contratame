@@ -55,3 +55,15 @@
 - `IMP-051-local-cross-module-journey.md` — Añade un recorrido local integrado de aprobación, marketplace, solicitud, cotización, booking, reseña y controles negativos; 21 aserciones nuevas y 1.063 pgTAP totales.
 - `IMP-052-release-preflight-and-signing.md` — Retira la firma debug del build release y agrega configuración local segura y un preflight reproducible de publicación.
 - `IMP-053-backup-recovery-plan.md` — Implementa full semanal, incremental diario y bitácora transaccional privada para Supabase Free.
+- `IMP-054-activity-audit-log.md` — Separa actividad funcional, auditoría sensible y journal transaccional con controles para Supabase Free.
+- `IMP-055-admin-activity-panel.md` — Agrega la consulta visual minimizada y paginada de MOD-15 al panel administrativo.
+- `IMP-056-customer-request-cancellation.md` — Permite al cliente cancelar una solicitud antes de la contratación con cierre de chat, historial y aviso atómicos.
+- `IMP-057-bulk-notification-read.md` — Lectura masiva owner-only e idempotente del centro de notificaciones.
+- `IMP-058-password-recovery-change.md` — Recuperación por correo, enlace profundo nativo y cambio de contraseña con Supabase Auth.
+- `IMP-059-admin-platform-statistics.md` — Agrega estadísticas administrativas agregadas de crecimiento, demanda y cumplimiento del servicio.
+- `IMP-062-legal-reacceptance-bolivia-pilot.md` — Completa la política legal del piloto académico y exige reaceptar nuevas versiones antes de acceder a funciones autenticadas.
+- `IMP-063-release-auth-email-legal-publication.md` — Corrige versionado/firma de actualizaciones Android, redirección de recuperación, prepara correos de marca y publica documentos legales vigentes.
+- `IMP-064-android-push-notifications.md` — Agrega entrega push Android sobre la bandeja canónica con Expo, FCM v1 y Supabase Edge Functions.
+# Registros recientes
+
+- `IMP-067-booking-exceptions.md` — Cancelación, reprogramación, inasistencia y disputas de booking.

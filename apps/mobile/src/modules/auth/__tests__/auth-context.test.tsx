@@ -31,6 +31,7 @@ jest.mock('@/modules/auth/deep-link', () => ({
   EMAIL_REDIRECT_URL: 'contratame://auth/callback',
   establishSessionFromUrl: jest.fn(),
   isPasswordRecoveryUrl: jest.fn(() => false),
+  isSupportedAuthCallbackUrl: jest.fn(() => true),
 }));
 jest.mock('@/lib/auth-storage', () => ({ authStorage: { setPersistence: jest.fn(async () => undefined) } }));
 jest.mock('@/modules/auth/device-security', () => ({
@@ -47,6 +48,9 @@ jest.mock('@/modules/auth/device-security', () => ({
 jest.mock('expo-linking', () => ({
   addEventListener: jest.fn(() => ({ remove: jest.fn() })),
   getInitialURL: jest.fn(async () => null),
+}));
+jest.mock('@/modules/notification/push-notification-service', () => ({
+  revokeSavedPushToken: jest.fn(async () => undefined),
 }));
 
 const userA = {

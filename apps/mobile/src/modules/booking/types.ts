@@ -78,3 +78,40 @@ export type BookingTransitionResult = {
   completed_at: string | null;
   updated_at: string;
 };
+
+export type RescheduleProposal = {
+  id: string;
+  proposed_by_me: boolean;
+  proposed_scheduled_at: string;
+  created_at: string;
+};
+
+export type BookingCaseType = 'no_show' | 'dispute';
+export type BookingCaseStatus = 'open' | 'under_review' | 'resolved' | 'dismissed';
+export type BookingDisputeCategory = 'service_quality' | 'agreement' | 'communication' | 'safety' | 'other';
+
+export type BookingCaseSummary = {
+  id: string;
+  type: BookingCaseType;
+  category: BookingDisputeCategory | null;
+  status: BookingCaseStatus;
+  created_at: string;
+};
+
+export type BookingScheduleHistoryItem = {
+  previous_scheduled_at: string;
+  new_scheduled_at: string;
+  created_at: string;
+};
+
+export type BookingOperations = {
+  can_cancel: boolean;
+  can_reschedule: boolean;
+  can_report_no_show: boolean;
+  can_dispute: boolean;
+  cancelled_at: string | null;
+  cancellation_reason: string | null;
+  pending_proposal: RescheduleProposal | null;
+  my_cases: BookingCaseSummary[];
+  schedule_history: BookingScheduleHistoryItem[];
+};

@@ -2,24 +2,24 @@
 
 ## Estado del documento
 
-**Estado:** Alineado con el modelo APPROVED / FROZEN
+**Estado:** Alineado con el modelo implementado y ampliado por `ADR-005`
 
 **Fuentes autoritativas:** `conceptual-erd-v1.md` y `logical-schema-v1.md`
 
-**SQL implementado:** No
+**SQL implementado:** Sí
 
-**Migraciones creadas:** No
+**Migraciones creadas:** Sí
 
 Este documento resume las entidades realmente definidas en el modelo conceptual y el esquema lógico congelados de Contrátame!.
 
 El inventario aprobado contiene:
 
 ```text
-24 entidades propias de Contrátame!
+25 entidades propias de Contrátame!
 +
 1 entidad externa administrada por Supabase
 =
-25 entidades totales
+26 entidades totales
 ```
 
 No se agregarán entidades ni se modificarán relaciones desde este inventario. Cualquier cambio estructural deberá actualizar primero los documentos autoritativos y, cuando corresponda, documentarse mediante un ADR.
@@ -526,6 +526,12 @@ Registra acciones administrativas o sensibles, como aprobaciones, rechazos, susp
 
 Los registros son append-only. Los usuarios normales no pueden insertarlos, actualizarlos o eliminarlos arbitrariamente.
 
+## 10.3 activity_events
+
+Registra navegación funcional de bajo volumen mediante módulo, acción y pantalla pertenecientes a listas cerradas. La identidad y la hora provienen del servidor. No almacena contenido, parámetros de ruta, correo, teléfono ni ubicación.
+
+No sustituye `audit_logs` ni `backup.change_journal`. Los clientes escriben únicamente mediante `record_activity_event`; solo un administrador activo consulta mediante `admin_list_activity_events`.
+
 ---
 
 # 11. Relaciones conceptuales resumidas
@@ -566,6 +572,7 @@ profiles ── device_push_tokens
 profiles ── user_reports
 bookings ── user_reports
 profiles ── audit_logs
+profiles ── activity_events
 ```
 
 ---
@@ -628,15 +635,16 @@ profiles ── audit_logs
 
 23. `user_reports`
 24. `audit_logs`
+25. `activity_events`
 
 Total:
 
 ```text
-24 entidades propias
+25 entidades propias
 +
 1 entidad externa
 =
-25 entidades totales
+26 entidades totales
 ```
 
 ---
@@ -669,9 +677,9 @@ Las siguientes decisiones permanecen pendientes y deberán resolverse antes de i
 6. Radio mínimo y máximo permitido.
 7. Campos obligatorios para enviar un perfil a aprobación.
 8. Estructura definitiva de `profile_snapshot`.
-9. Política detallada de cancelaciones.
-10. Política de disputas.
-11. Política de no-show.
+9. Penalidades o compensaciones posteriores a una cancelación.
+10. Consecuencias comerciales posteriores a una disputa resuelta.
+11. Sanciones de cuenta posteriores a una inasistencia confirmada.
 12. Política de eliminación o anonimización de cuentas.
 13. Retención de mensajes.
 14. Retención de audit logs.
@@ -688,3 +696,9 @@ Estas decisiones pendientes no alteran el inventario estructural congelado. No d
 - Este inventario debe permanecer consistente con las entidades y relaciones definidas en esos documentos.
 - No se agregarán entidades ni se cambiarán cardinalidades sin una decisión explícita y la actualización documental correspondiente.
 - Las futuras migraciones deberán ser reproducibles y respetar el esquema lógico aprobado.
+
+---
+
+# 16. Extensión aprobada por MOD-17
+
+`ADR-007` incorpora tres entidades reproducibles: `booking_reschedule_proposals`, `booking_schedule_history` y `booking_cases`. Separan la negociación de fecha, el historial aceptado y los expedientes de inasistencia o disputa. Sus escrituras pasan por RPC, utilizan RLS forzada y se registran en `backup.change_journal`. No representan pagos ni sanciones automáticas.

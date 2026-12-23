@@ -20,7 +20,7 @@ Permitir que los participantes gestionen un booking ya creado por MOD-07 desde `
 - No existe finalización automática. `completed` es terminal para el ciclo implementado.
 - `started_at`, `completion_requested_at` y `completed_at` son timestamps del servidor. `scheduled_at` permanece como horario autoritativo de MOD-07 con semántica `America/La_Paz`.
 - Cada transición exitosa agrega exactamente una fila inmutable en `booking_status_history` y una notificación persistente al otro participante.
-- La política de cancelaciones, sus actores, estados origen, motivo, no-show y relación con disputas continúa explícitamente pendiente. MOD-08 reconoce `cancelled`, pero no ofrece una transición hacia ese estado.
+- MOD-08 reconoce `cancelled`, pero no ofrece una transición propia hacia ese estado. La política posterior de cancelación, reprogramación, inasistencia y disputas se define en MOD-17.
 
 ## 3. Requisitos funcionales
 
@@ -100,13 +100,13 @@ Lista paginada determinística, detalle en una RPC con historial ordenado, TypeS
 
 `RF-067..RF-075`, `RNF-044..RNF-048`, `MOD-08`, `TEST-220..TEST-259`, migración e `IMP-010` mantienen referencias; pgTAP cubre seguridad/estado/atomicidad y Jest la lógica móvil; MOD-01 a MOD-07 deben permanecer verdes.
 
-## 5. Conflicto de negocio preservado
+## 5. Extensión posterior
 
-El esquema contiene `cancelled`, `cancelled_at`, `cancelled_by_profile_id` y `cancellation_reason`, pero los documentos congelados no definen actores, estados desde los cuales cancelar, obligatoriedad/formato del motivo, efectos temporales ni coordinación con disputas/no-show. Implementar esa operación inventaría reglas. La cancelación queda fuera de MOD-08 hasta una decisión explícita; no requiere rediseñar entidades.
+MOD-08 mantiene congelado el ciclo principal. MOD-17 agrega, mediante requisitos y contratos separados, la política aprobada de cancelación, reprogramación, inasistencia y disputas sin cambiar las responsabilidades de inicio y finalización de MOD-08.
 
 ## 6. Fuera de alcance
 
-Cancelación; reviews (MOD-09); chat/mensajes; push; favoritos; certificación/pagos; cambios de horario; edición de precio/servicio; disputas/no-show; administración ajena al ciclo.
+Reviews (MOD-09); chat/mensajes; push; favoritos; certificación/pagos y edición de precio/servicio. Las excepciones operativas pertenecen a MOD-17.
 
 ## 7. Trazabilidad
 

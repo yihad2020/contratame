@@ -81,7 +81,7 @@ export const helpTopics: HelpTopic[] = [
       { title: 'Intermediación', body: 'Contrátame! conecta clientes y trabajadores independientes. No presta los servicios publicados ni es empleador de los trabajadores.' },
       { title: 'Derechos de usuarias, usuarios, consumidoras y consumidores', body: 'La Constitución Política del Estado (Art. 75) y la Ley N° 453 reconocen, entre otros, el derecho a información fidedigna y a reclamar. Puedes reclamar primero al proveedor del servicio y también ante las autoridades competentes, como el Viceministerio de Defensa de los Derechos del Usuario y del Consumidor del Ministerio de Justicia y Transparencia Institucional, o la unidad municipal de defensa del consumidor de tu ciudad.' },
       { title: 'No es asesoría legal', body: 'Esta información es general y no reemplaza la orientación de una autoridad o un abogado.' },
-      { title: 'Documentos en borrador', body: 'Los Términos y la Política de privacidad están en revisión legal; verás su versión y fecha de vigencia en cada documento.' },
+      { title: 'Documentos legales', body: 'Los Términos y la Política de privacidad muestran su versión y fecha de vigencia. Si publicamos una versión nueva, te pediremos revisarla y aceptarla.' },
     ],
   },
   {

@@ -402,7 +402,7 @@ Para:
 - Cambios de estado.
 - Recordatorios.
 
-La tecnología específica se definirá antes de implementar el módulo correspondiente.
+La bandeja canónica vive en PostgreSQL. Para Android, Expo Push Service entrega mediante FCM v1; un Database Webhook invoca una Supabase Edge Function que consulta la fila y los tokens vigentes. El payload externo contiene solo el identificador de notificación y nunca concede autorización.
 
 ### Pagos y facturación
 
@@ -736,7 +736,6 @@ La arquitectura todavía deberá formalizar:
 - Arquitectura interna de carpetas móvil.
 - Estrategia de estado local.
 - Estrategia de server state.
-- Estrategia exacta de notificaciones push.
 - Proveedor y conciliación de facturación Premium para la versión 2.
 - Beneficios y ciclo de vida de la suscripción Premium.
 - Estrategia definitiva de geolocalización privada.

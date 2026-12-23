@@ -4,7 +4,7 @@
 
 **Módulo:** `MOD-01`  
 **Estado:** Aprobado para la primera implementación  
-**Implementación:** `IMP-001`, `IMP-023`, `IMP-058`
+**Implementación:** `IMP-001`, `IMP-023`, `IMP-058`, `IMP-065`
 
 ## 1. Reglas aprobadas
 
@@ -202,3 +202,12 @@ La conveniencia local no debilitará la protección de credenciales. **Aceptaci�
 | RF-194 | El enlace `contratame://reset-password` abre la aplicación, establece exclusivamente la sesión temporal de recuperación y permite guardar una contraseña de al menos 8 caracteres con confirmación idéntica. Al terminar se cierra la sesión local temporal y se exige iniciar sesión con la contraseña nueva. | Alta |
 | RF-195 | Una cuenta con sesión activa puede cambiar su contraseña desde Mi perfil; el cambio usa Supabase Auth, no altera el perfil ni persiste la contraseña. | Alta |
 | RNF-113 | La recuperación no enumera cuentas, no registra ni almacena contraseñas, no incorpora credenciales privilegiadas y mantiene la autenticación en Supabase. El URL de retorno debe estar autorizado en la configuración remota. | Alta |
+
+## Ampliación IMP-065 — Endurecimiento de seguridad móvil (2026-12-22)
+
+| ID | Requisito | Prioridad |
+| --- | --- | --- |
+| RNF-125 | Los callbacks de Auth aceptarán exclusivamente el esquema `contratame://` y las rutas registradas `verify-email` y `reset-password`; un origen, ruta o URL con credenciales no autorizado no podrá establecer una sesión. | Alta |
+| RNF-126 | Android impedirá capturas, grabación y vista previa en Recientes mientras se muestren contraseñas, la base privada del trabajador, la creación de una solicitud con ubicación exacta o el detalle privado de una solicitud/contratación. La protección se retirará al abandonar esas pantallas. | Alta |
+
+**Aceptación complementaria:** al volver al primer plano se reconsulta `account_status` incluso sin biometría; una cuenta suspendida o desactivada deja de montar contenido protegido. «Cerrar sesión» usa alcance local explícito, revoca el token push del dispositivo y elimina la sesión local sin prometer cierre multidispositivo. Los permisos de ubicación, fotos y notificaciones continúan solicitándose solo al usar la función correspondiente y una denegación conserva una alternativa funcional.

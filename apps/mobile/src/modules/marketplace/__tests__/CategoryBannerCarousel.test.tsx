@@ -20,7 +20,7 @@ describe('CategoryBannerCarousel', () => {
 
     expect(screen.getByText('Electricidad')).toBeTruthy();
     expect(screen.getByText('Plomería')).toBeTruthy();
-    expect(screen.queryByText('Mecánica')).toBeNull();
+    expect(screen.getByText('Mecánica')).toBeTruthy();
     expect(onSelect).toHaveBeenCalledWith('electricidad');
   }, 15000);
 

@@ -1,9 +1,9 @@
 # MOD-14 — Ayuda, soporte y documentos legales
 
 - **Estado:** Implementado; pgTAP aprobado localmente (34 aserciones) dentro de la suite reproducible de base de datos
-- **Requisitos:** `RF-158..RF-171`, `RNF-093..RNF-096`
-- **Pruebas:** `TEST-620..TEST-660`
-- **Registro:** `IMP-030`
+- **Requisitos:** `RF-158..RF-171`, `RF-184`, `RNF-093..RNF-096`
+- **Pruebas:** `TEST-620..TEST-664`
+- **Registro:** `IMP-030`, `IMP-062`
 
 ## 1. Modelo
 
@@ -34,7 +34,7 @@ notifications ← support_ticket_updated (related support_ticket)
 
 ## 3. Móvil
 
-- `src/modules/legal/`: `legal-config.ts` (valores nulos = bloqueantes), `legal-content.ts` (Términos 8 secciones, Privacidad 11), `help-content.ts` (temas y números verificados), pantallas `HelpCenterScreen`, `HelpTopicScreen`, `LegalDocumentScreen`, componente `LegalLinks`.
+- `src/modules/legal/`: `legal-config.ts` (política vigente para el alcance inicial), `legal-content.ts` (Términos 8 secciones, Privacidad 11), `help-content.ts` (temas y números verificados), pantallas `HelpCenterScreen`, `HelpTopicScreen`, `LegalDocumentScreen`, `LegalAcceptanceGate` y `LegalLinks`.
 - `src/modules/support/`: modelo, servicio y pantallas `SupportTicketFormScreen`, `SupportTicketsScreen`, `SupportTicketDetailScreen`; «Mis consultas» pagina de 20 en 20, fusiona por identificador y conserva lo ya cargado ante errores de páginas posteriores.
 - Rutas: `app/legal/terms.tsx`, `app/legal/privacy.tsx` (públicas), `app/(app)/help/index.tsx`, `app/(app)/help/[topic].tsx`, `app/(app)/support/index.tsx`, `new.tsx`, `[ticketId].tsx`.
 - Mi perfil: grupo «Ayuda y soporte».
@@ -46,8 +46,8 @@ notifications ← support_ticket_updated (related support_ticket)
 
 ## 5. Aceptación
 
-La versión de `legal-config.ts` se registra al crear la cuenta (`legal_acceptances`, IMP-032).
+La versión de `legal-config.ts` se registra al crear la cuenta (`legal_acceptances`, IMP-032). La migración `20261219010000_publish_legal_documents.sql` publica Términos y Privacidad `2026-12-19` como vigentes y `LegalAcceptanceGate` exige su aceptación inmutable antes de mostrar funciones autenticadas (IMP-063).
 
 ## 6. Pendientes
 
-Valores legales (ver `legal-config.ts`), revisión legal de los borradores, adjuntos (no incluidos), número de ambulancias y canal del VDDUC sin verificar.
+Revisión jurídica externa periódica, definición registral de la entidad operadora cuando corresponda, adjuntos (no incluidos), número de ambulancias y canal del VDDUC sin verificar.

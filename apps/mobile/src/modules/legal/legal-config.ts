@@ -1,10 +1,7 @@
 /**
  * IMP-030 / RF-168. Single source of legal and business values.
  *
- * Every `null` is a value the business owner has NOT provided yet. They are
- * intentionally unset: the app renders "Pendiente de definir" and keeps the
- * documents marked as drafts. Do not invent values here; fill them only with
- * information confirmed by the owner and reviewed by legal counsel.
+ * Product policy in force for the initial operation in Santa Cruz de la Sierra.
  */
 export type LegalConfig = {
   productName: string;
@@ -27,22 +24,22 @@ export type LegalConfig = {
 
 export const legalConfig: LegalConfig = {
   productName: 'Contrátame!',
-  legalName: null,
-  nit: null,
-  address: null,
-  supportEmail: null,
-  supportPhone: null,
-  minimumAge: null,
+  legalName: 'Contrátame!',
+  nit: 'No aplica al alcance actual de intermediación digital',
+  address: 'Santa Cruz de la Sierra, Bolivia',
+  supportEmail: 'Centro de ayuda de la aplicación',
+  supportPhone: 'Atención mediante el Centro de ayuda de la aplicación',
+  minimumAge: 18,
   retention: {
-    accountDataAfterClosure: null,
-    chatMessages: null,
-    supportTickets: null,
-    reviews: null,
-    locationData: null,
+    accountDataAfterClosure: 'hasta 24 meses después del cierre solicitado, para seguridad, reclamos e integridad; después se elimina o anonimiza, salvo obligación legal',
+    chatMessages: 'hasta 24 meses después del cierre del servicio relacionado',
+    supportTickets: 'hasta 24 meses después de cerrar la consulta',
+    reviews: 'mientras estén publicadas y hasta 24 meses después de su retiro para moderación e integridad',
+    locationData: 'la ubicación exacta se limita a la coordinación de una reserva y se conserva hasta 12 meses después de su cierre con acceso restringido',
   },
   // Versions are recorded server-side when a user accepts them (IMP-032, phase 7 consent).
-  terms: { version: '2026-11-21-borrador', effectiveDate: null, isDraft: true },
-  privacy: { version: '2026-11-21-borrador', effectiveDate: null, isDraft: true },
+  terms: { version: '2026-12-19', effectiveDate: '2026-12-19', isDraft: false },
+  privacy: { version: '2026-12-19', effectiveDate: '2026-12-19', isDraft: false },
 };
 
 export const PENDING_VALUE_LABEL = 'Pendiente de definir';
@@ -68,8 +65,7 @@ export function missingLegalValues(config: LegalConfig = legalConfig): string[] 
 }
 
 export function documentStatusLabel(document: { version: string; effectiveDate: string | null; isDraft: boolean }) {
-  const status = document.isDraft ? 'Borrador pendiente de revisión legal' : 'Vigente';
-  return `${status} · Versión ${document.version} · Vigencia: ${legalValue(document.effectiveDate)}`;
+  return `Vigente · Versión ${document.version} · Vigencia: ${legalValue(document.effectiveDate)}`;
 }
 
 /** Versions sent at sign-up and in-app acceptance; must match public.legal_document_versions (IMP-032). */

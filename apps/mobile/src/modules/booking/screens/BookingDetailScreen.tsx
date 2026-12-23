@@ -13,6 +13,7 @@ import { colors, radii, spacing, typography } from '@/constants/theme';
 import { UserAvatar } from '@/modules/avatar/components/UserAvatar';
 import { useContextAvatarPaths } from '@/modules/avatar/use-context-avatars';
 import { bookingFailureMessage } from '@/modules/booking/booking-errors';
+import { BookingOperationsPanel } from '@/modules/booking/components/BookingOperationsPanel';
 import {
   availableBookingAction,
   bookingHistoryActorLabels,
@@ -21,8 +22,8 @@ import {
   formatBookingDateTime,
   normalizeBookingId,
 } from '@/modules/booking/booking-model';
-import { getMyBooking, transitionBooking } from '@/modules/booking/booking-service';
-import type { BookingAction, BookingDetail, BookingStatus } from '@/modules/booking/types';
+import { getMyBooking, getMyBookingOperations, transitionBooking } from '@/modules/booking/booking-service';
+import type { BookingAction, BookingDetail, BookingOperations, BookingStatus } from '@/modules/booking/types';
 import { ReviewCard } from '@/modules/review/components/ReviewCard';
 import { canCreateBookingReview } from '@/modules/review/review-model';
 import { getMyBookingReview } from '@/modules/review/review-service';
@@ -32,7 +33,7 @@ type DetailState =
   | { kind: 'loading' }
   | { kind: 'unavailable' }
   | { kind: 'error'; message: string }
-  | { kind: 'ready'; detail: BookingDetail; review: BookingReview | null };
+  | { kind: 'ready'; detail: BookingDetail; review: BookingReview | null; operations: BookingOperations };
 
 export function BookingDetailScreen({ bookingIdParam }: { bookingIdParam: string | string[] | undefined }) {
   const bookingId = normalizeBookingId(bookingIdParam);
@@ -42,9 +43,9 @@ export function BookingDetailScreen({ bookingIdParam }: { bookingIdParam: string
   useEffect(() => {
     if (!bookingId) return;
     let current = true;
-    void Promise.all([getMyBooking(bookingId), getMyBookingReview(bookingId)])
-      .then(([detail, review]) => {
-        if (current) setState(detail ? { kind: 'ready', detail, review } : { kind: 'unavailable' });
+    void Promise.all([getMyBooking(bookingId), getMyBookingReview(bookingId), getMyBookingOperations(bookingId)])
+      .then(([detail, review, operations]) => {
+        if (current) setState(detail && operations ? { kind: 'ready', detail, review, operations } : { kind: 'unavailable' });
       })
       .catch((cause) => {
         if (current) setState({ kind: 'error', message: bookingFailureMessage(cause) });
@@ -72,7 +73,7 @@ export function BookingDetailScreen({ bookingIdParam }: { bookingIdParam: string
         </View>
       ) : null}
       {state.kind === 'ready' ? (
-        <ReadyBooking detail={state.detail} review={state.review} onChanged={() => setAttempt((value) => value + 1)} />
+        <ReadyBooking detail={state.detail} review={state.review} operations={state.operations} onChanged={() => setAttempt((value) => value + 1)} />
       ) : null}
     </Screen>
   );
@@ -88,7 +89,7 @@ function UnavailableBooking() {
   );
 }
 
-function ReadyBooking({ detail, review, onChanged }: { detail: BookingDetail; review: BookingReview | null; onChanged: () => void }) {
+function ReadyBooking({ detail, review, operations, onChanged }: { detail: BookingDetail; review: BookingReview | null; operations: BookingOperations; onChanged: () => void }) {
   const counterpart = detail.perspective === 'customer'
     ? detail.worker_display_name
     : detail.customer_display_name;
@@ -135,6 +136,10 @@ function ReadyBooking({ detail, review, onChanged }: { detail: BookingDetail; re
             </View>
           </View>
         ))}
+      </DetailSection>
+
+      <DetailSection title="Cambios e incidentes">
+        <BookingOperationsPanel bookingId={detail.booking_id} operations={operations} onChanged={onChanged} />
       </DetailSection>
 
       <DetailSection title="Conversación">

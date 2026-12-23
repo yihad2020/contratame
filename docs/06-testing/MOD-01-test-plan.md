@@ -138,6 +138,16 @@ Pruebas manuales pendientes (NO REALIZADAS): teclado y desplazamiento en Android
 | TEST-801 | Se reconoce la ruta nativa de recuperación y no se confunde con la confirmación normal de correo. | Jest | Pasa |
 | TEST-802 | La solicitud normaliza el correo y envía `contratame://reset-password` como retorno. | Jest | Pasa |
 | TEST-803 | La actualización usa únicamente `supabase.auth.updateUser`; errores del proveedor se propagan a la UI. | Jest | Pasa |
-| TEST-804 | Correo real, apertura del enlace en Android, cambio de contraseña y acceso posterior con la nueva clave. | Android/Supabase remoto | Pendiente |
+| TEST-804 | Correo real, apertura del enlace en Android, cambio de contraseña y acceso posterior con la nueva clave. | Android/Supabase remoto | Pendiente manual; URL remota y allow-list ya corregidas |
 
-La validación manual requiere autorizar previamente `contratame://reset-password` en Supabase Auth. La respuesta del formulario no debe diferenciar entre un correo registrado y uno inexistente.
+`contratame://reset-password` ya está autorizado en Supabase Auth y la URL base remota ya no usa localhost. La prueba manual debe confirmar la entrega real, apertura en Android y cambio de clave. La respuesta del formulario no debe diferenciar entre un correo registrado y uno inexistente.
+
+## Ampliación IMP-065 — Endurecimiento de seguridad móvil
+
+| ID | Escenario | Tipo | Estado |
+| --- | --- | --- | --- |
+| TEST-805 | Solo `contratame://verify-email` y `contratame://reset-password` se reconocen como callbacks; HTTPS ajeno, rutas no registradas y URL con credenciales se rechazan antes de tocar Auth. | Jest | Pasa |
+| TEST-806 | Al volver al primer plano sin biometría, una cuenta que pasó a `suspended` pierde perfil local y entra al estado bloqueado. | Jest | Pasa |
+| TEST-807 | «Cerrar sesión» invoca Supabase con alcance local explícito. | Jest | Pasa |
+| TEST-808 | Las rutas de contraseña, ubicación privada, solicitud y contratación se clasifican para impedir captura; rutas públicas o generales no se bloquean. | Jest | Pasa |
+| TEST-809 | En Android real, una captura en cada ruta sensible se bloquea y la vista de Recientes queda vacía; al salir vuelve a permitirse la captura. | Android | Pendiente manual |

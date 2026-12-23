@@ -67,7 +67,7 @@ const styles = StyleSheet.create({
   background: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 },
   flex: { flex: 1 },
   safeArea: { flex: 1, backgroundColor: colors.background },
-  headerSafe: { backgroundColor: colors.background },
+  headerSafe: { backgroundColor: colors.primary },
   clear: { backgroundColor: colors.transparent },
   scroll: { flexGrow: 1 },
   scrollBackground: { backgroundColor: colors.background },

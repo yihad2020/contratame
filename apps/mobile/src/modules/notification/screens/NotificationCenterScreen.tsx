@@ -19,6 +19,7 @@ import { cardSurface } from '@/components/ui/ListCard';
 import { colors, radii, sizing, spacing, typography } from '@/constants/theme';
 import { useAuth } from '@/modules/auth/auth-context';
 import { notificationFailureMessage } from '@/modules/notification/notification-errors';
+import { PushPermissionCard } from '@/modules/notification/components/PushPermissionCard';
 import {
   formatNotificationTimestamp,
   mergeNotifications,
@@ -225,6 +226,7 @@ export function NotificationCenterScreen() {
         subtitle={`${unreadCount} sin leer`}
       />}
     >
+      <PushPermissionCard />
       <ConnectionNotice state={connection} onRetry={() => void reconcile()} />
       {unreadCount > 0 ? (
         <AppButton

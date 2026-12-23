@@ -7,6 +7,7 @@ import { LoadingState } from '@/components/ui/LoadingState';
 import { colors } from '@/constants/theme';
 import { BiometricUnlockScreen } from '@/modules/auth/BiometricUnlockScreen';
 import { AuthProvider, useAuth } from '@/modules/auth/auth-context';
+import { SensitiveScreenGuard } from '@/modules/auth/SensitiveScreenGuard';
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -22,6 +23,7 @@ function Routes() {
 
   return (
     <>
+      <SensitiveScreenGuard />
       <StatusBar style="dark" />
       <Stack screenOptions={{ animation: 'fade', contentStyle: { backgroundColor: colors.background }, headerShown: false }} />
     </>

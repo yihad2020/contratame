@@ -1,0 +1,15 @@
+import Link from 'next/link';
+import { dismissBookingCase, resolveBookingCase, startBookingCaseReview } from '@/app/actions/booking-cases';
+import { getBookingCase } from '@/lib/booking-cases';
+import { bookingCaseStatusLabels, bookingCaseTypeLabels, disputeCategoryLabels } from '@/lib/booking-case-types';
+import { formatDate } from '@/lib/format';
+
+export default async function BookingCaseDetailPage({params,searchParams}:{params:Promise<{caseId:string}>;searchParams:Promise<{error?:string;success?:string}>}){
+ const {caseId}=await params;const q=await searchParams;const item=await getBookingCase(caseId);const actionable=item.case_status==='open'||item.case_status==='under_review';
+ return <div className="page-stack"><Link className="back-link" href="/booking-cases">← Volver a incidentes</Link><header className="page-header split"><div><p className="eyebrow">CASO DE CONTRATACIÓN</p><h1>{bookingCaseTypeLabels[item.case_type]}</h1><p className="muted">Creado {formatDate(item.created_at)}</p></div><span className={`status ${item.case_status}`}>{bookingCaseStatusLabels[item.case_status]}</span></header>
+ {q.error?<p className="alert error">{q.error}</p>:null}{q.success?<p className="alert success">{q.success}</p>:null}
+ <section className="detail-card"><h2>Contratación</h2><dl className="data-grid"><div><dt>Servicio</dt><dd>{item.service_title}</dd></div><div><dt>Estado actual</dt><dd>{item.booking_status}</dd></div><div><dt>Fecha acordada</dt><dd>{item.scheduled_at?formatDate(item.scheduled_at):'—'}</dd></div><div><dt>ID</dt><dd>{item.booking_id}</dd></div></dl></section>
+ <section className="detail-card"><h2>Participantes</h2><dl className="data-grid"><div><dt>Reporta</dt><dd>{item.reporter_display_name}</dd></div><div><dt>Reportado</dt><dd>{item.reported_display_name}</dd></div></dl>{item.case_type==='dispute'?<><h2>{disputeCategoryLabels[item.dispute_category??'other']}</h2><p>{item.description}</p></>:<p className="muted">El reporte fue habilitado 30 minutos después del horario acordado.</p>}</section>
+ {item.resolution_notes?<section className="detail-card"><h2>Resolución</h2><p>{item.resolution_notes}</p></section>:null}
+ {actionable?<section className="detail-card"><h2>Moderación</h2><p className="muted">Confirmar una inasistencia cancela la contratación. Las disputas no aplican sanciones automáticas.</p>{item.case_status==='open'?<form action={startBookingCaseReview}><input type="hidden" name="caseId" value={item.case_id}/><button className="button secondary">Marcar en revisión</button></form>:null}<form className="form-stack"><input type="hidden" name="caseId" value={item.case_id}/><label>Notas de resolución<textarea name="resolutionNotes" required rows={5}/><small className="muted">Entre 10 y 1.000 caracteres.</small></label><div className="button-row"><button className="button danger-outline" formAction={dismissBookingCase}>Desestimar</button><button className="button success" formAction={resolveBookingCase}>{item.case_type==='no_show'?'Confirmar inasistencia':'Resolver'}</button></div></form></section>:<p className="alert neutral">Este caso es terminal.</p>}</div>;
+}
