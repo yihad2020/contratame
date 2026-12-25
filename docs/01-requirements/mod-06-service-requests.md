@@ -21,7 +21,7 @@ El sistema deberá crear una `service_requests` dirigida a un `worker_profiles` 
 - El target debe conservar cuenta `active`, worker `approved`, ubicación profesional y elegibilidad pública vigente.
 - La RPC no acepta `customer_profile_id` ni `status`; ambos se determinan en base de datos.
 - Una solicitud válida comienza en `pending` y `expires_at` queda `NULL`, porque no existe una política de expiración aprobada.
-- No se agrega una prohibición de auto-contratación: el modelo congelado no la define. Cualquier cambio requiere una decisión explícita posterior.
+- Nadie puede solicitarse un servicio a sí mismo. El modelo congelado no lo definía; el responsable lo aprobó el 25 de diciembre de 2026 (`IMP-072`) y PostgreSQL lo impone.
 
 ### RF-050 — Seleccionar un servicio vigente del worker
 
@@ -179,7 +179,7 @@ MOD-06 deberá reconocer exclusivamente `pending`, `quoted`, `accepted`, `reject
 
 ## 4. Fuera de alcance y pendientes preservados
 
-Quedan fuera la expiración automática, cancelación o reprogramación de bookings, no-show, disputas, push, certificación y pagos. La cancelación previa a la contratación se limita a `RF-191`; no define reglas para trabajos ya contratados. Permanecen pendientes retención y proveedor de push. El modelo no contiene una prohibición de auto-contratación; MOD-06 no inventa una. Tampoco existe una operación administrativa aprobada para leer ubicaciones exactas de solicitudes, por lo que no se agrega.
+Quedan fuera la expiración automática, cancelación o reprogramación de bookings, no-show, disputas, push, certificación y pagos. La cancelación previa a la contratación se limita a `RF-191`; no define reglas para trabajos ya contratados. Permanecen pendientes retención y proveedor de push. La autocontratación está prohibida desde `IMP-072`. No existe una operación administrativa aprobada para leer ubicaciones exactas de solicitudes, por lo que no se agrega.
 
 ## Ampliación IMP-028 — Perspectiva cliente / trabajador (2026-11-21)
 

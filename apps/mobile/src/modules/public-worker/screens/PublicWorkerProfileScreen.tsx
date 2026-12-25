@@ -26,6 +26,7 @@ import { loadPublicWorkerProfile } from '@/modules/public-worker/public-worker-s
 import type { PublicWorkerProfileLoad } from '@/modules/public-worker/types';
 import { ReviewCard } from '@/modules/review/components/ReviewCard';
 import { formatAverageRating } from '@/modules/review/review-model';
+import { loadOwnWorkerId } from '@/modules/worker/own-worker';
 import { AvailabilityPill } from '@/modules/worker-summary/components/AvailabilityPill';
 import { TrustBadges } from '@/modules/worker-summary/components/TrustBadges';
 import { useWorkerSummaries } from '@/modules/worker-summary/use-worker-summaries';
@@ -35,7 +36,7 @@ type LoadState =
   | { kind: 'loading' }
   | { kind: 'unavailable' }
   | { kind: 'error'; message: string }
-  | { kind: 'ready'; value: PublicWorkerProfileLoad };
+  | { kind: 'ready'; value: PublicWorkerProfileLoad; isOwnProfile: boolean };
 
 export function PublicWorkerProfileScreen({ workerIdParam }: { workerIdParam: string | string[] | undefined }) {
   const workerId = normalizePublicWorkerId(workerIdParam);
@@ -62,9 +63,9 @@ function ValidPublicWorkerProfile({ workerId }: { workerId: string }) {
 
   useEffect(() => {
     let current = true;
-    void loadPublicWorkerProfile(workerId)
-      .then((value) => {
-        if (current) setState(value ? { kind: 'ready', value } : { kind: 'unavailable' });
+    void Promise.all([loadPublicWorkerProfile(workerId), loadOwnWorkerId()])
+      .then(([value, ownWorkerId]) => {
+        if (current) setState(value ? { kind: 'ready', value, isOwnProfile: value.profile.worker_id === ownWorkerId } : { kind: 'unavailable' });
       })
       .catch((cause) => {
         if (current) setState({ kind: 'error', message: publicWorkerFailureMessage(cause) });
@@ -75,7 +76,7 @@ function ValidPublicWorkerProfile({ workerId }: { workerId: string }) {
   if (state.kind === 'loading') return <LoadingProfile />;
   if (state.kind === 'unavailable') return <UnavailableProfile validId />;
   if (state.kind === 'error') return <ErrorProfile message={state.message} retry={retry} />;
-  return <ReadyProfile value={state.value} />;
+  return <ReadyProfile isOwnProfile={state.isOwnProfile} value={state.value} />;
 }
 
 function LoadingProfile() {
@@ -111,7 +112,7 @@ function ErrorProfile({ message, retry }: { message: string; retry: () => void }
   );
 }
 
-function ReadyProfile({ value }: { value: PublicWorkerProfileLoad }) {
+function ReadyProfile({ isOwnProfile, value }: { isOwnProfile: boolean; value: PublicWorkerProfileLoad }) {
   const { profile } = value;
   const avatarPaths = useWorkerAvatarPaths([profile.worker_id]);
   const summary = useWorkerSummaries([profile.worker_id]).get(profile.worker_id);
@@ -119,6 +120,9 @@ function ReadyProfile({ value }: { value: PublicWorkerProfileLoad }) {
   const schedule = formatWeeklySchedule(profile.availability);
   return (
     <>
+      {isOwnProfile ? (
+        <FeedbackMessage tone="info">Este es tu perfil público, tal como lo ven los clientes. No puedes solicitarte un servicio a ti mismo.</FeedbackMessage>
+      ) : null}
       <View style={styles.hero}>
         <View style={styles.heroTop}>
           <UserAvatar name={profile.display_name} path={avatarPaths[profile.worker_id]} size={72} testID="public-worker-avatar" />
@@ -142,14 +146,16 @@ function ReadyProfile({ value }: { value: PublicWorkerProfileLoad }) {
           <View style={styles.metaPill}><AppIcon name="location" color={colors.success} size={sizing.iconSm} /><Text style={styles.metaPillText}>{formatServiceRadius(profile.service_radius_m)}</Text></View>
         </View>
         {profile.professional_bio ? <Text style={styles.bio}>{profile.professional_bio}</Text> : null}
-        <View style={styles.contextActions}>
-          <FavoriteButton
-            isFavorite={favorites.states.get(profile.worker_id)}
-            onToggle={(wasFavorite) => void favorites.toggle(profile.worker_id, wasFavorite)}
-            workerName={profile.display_name}
-          />
-          <IconButton accessibilityLabel="Reportar perfil" icon="report" tone="neutral" onPress={() => router.push({ pathname: '/(app)/worker/[workerId]/report', params: { workerId: profile.worker_id } } as never)} />
-        </View>
+        {isOwnProfile ? null : (
+          <View style={styles.contextActions}>
+            <FavoriteButton
+              isFavorite={favorites.states.get(profile.worker_id)}
+              onToggle={(wasFavorite) => void favorites.toggle(profile.worker_id, wasFavorite)}
+              workerName={profile.display_name}
+            />
+            <IconButton accessibilityLabel="Reportar perfil" icon="report" tone="neutral" onPress={() => router.push({ pathname: '/(app)/worker/[workerId]/report', params: { workerId: profile.worker_id } } as never)} />
+          </View>
+        )}
       </View>
 
       {profile.portfolio.length ? (
@@ -193,14 +199,16 @@ function ReadyProfile({ value }: { value: PublicWorkerProfileLoad }) {
           <Text style={styles.muted}>Se muestran las {value.reputation.reviews.length} reseñas más recientes.</Text>
         ) : null}
       </Section>
-      <View style={styles.contactActions}>
-        <AppButton
-          icon="calendar"
-          label="Solicitar servicio"
-          onPress={() => router.push({ pathname: '/(app)/worker/[workerId]/request', params: { workerId: profile.worker_id } } as never)}
-        />
-        <WhatsappContactButton phone={value.whatsappPhone} workerName={profile.display_name} />
-      </View>
+      {isOwnProfile ? null : (
+        <View style={styles.contactActions}>
+          <AppButton
+            icon="calendar"
+            label="Solicitar servicio"
+            onPress={() => router.push({ pathname: '/(app)/worker/[workerId]/request', params: { workerId: profile.worker_id } } as never)}
+          />
+          <WhatsappContactButton phone={value.whatsappPhone} workerName={profile.display_name} />
+        </View>
+      )}
     </>
   );
 }

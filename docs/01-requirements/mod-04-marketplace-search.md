@@ -41,7 +41,7 @@ El usuario podrá combinar categoría, ciudad, departamento, tipo de precio, ran
 
 El usuario podrá solicitar permiso de ubicación en primer plano para buscar workers que atienden su posición.
 
-**Aceptación:** denegar o fallar el permiso no bloquea la navegación general; no se inicia seguimiento continuo; PostGIS calcula internamente la distancia desde `private_location`; solo se devuelve `distance_m`; se respeta el radio del worker y un radio adicional opcional de 1–50 km cuando el usuario lo selecciona.
+**Aceptación:** denegar o fallar el permiso no bloquea la navegación general; no se inicia seguimiento continuo; PostGIS calcula la distancia desde el punto público aproximado (`public_location`), nunca desde `private_location`; solo se devuelve `distance_m`; se respeta el radio del worker y un radio adicional opcional de 1–50 km cuando el usuario lo selecciona.
 
 ### RF-035 — Paginar y actualizar resultados
 

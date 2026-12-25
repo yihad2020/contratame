@@ -26,12 +26,14 @@ import { serviceRequestFailureMessage } from '@/modules/service-request/service-
 import { formatRequestDate, validateServiceRequest } from '@/modules/service-request/service-request-model';
 import { createServiceRequest } from '@/modules/service-request/service-request-service';
 import type { RequestCoordinate, ValidatedServiceRequest } from '@/modules/service-request/types';
+import { loadOwnWorkerId } from '@/modules/worker/own-worker';
 
 const SANTA_CRUZ = { latitude: -17.7833, longitude: -63.1821 };
 
 type ContextState =
   | { kind: 'loading' }
   | { kind: 'unavailable' }
+  | { kind: 'own' }
   | { kind: 'error'; message: string }
   | { kind: 'ready'; profile: PublicWorkerProfile };
 
@@ -49,9 +51,11 @@ export function RequestServiceScreen({ workerIdParam, serviceIdParam, rebook = f
   useEffect(() => {
     if (!workerId) return;
     let current = true;
-    void loadPublicWorkerRequestContext(workerId)
-      .then((profile) => {
-        if (current) setContext(profile ? { kind: 'ready', profile } : { kind: 'unavailable' });
+    void Promise.all([loadPublicWorkerRequestContext(workerId), loadOwnWorkerId()])
+      .then(([profile, ownWorkerId]) => {
+        if (!current) return;
+        if (workerId === ownWorkerId) setContext({ kind: 'own' });
+        else setContext(profile ? { kind: 'ready', profile } : { kind: 'unavailable' });
       })
       .catch((cause) => {
         if (current) setContext({ kind: 'error', message: publicWorkerFailureMessage(cause) });
@@ -67,6 +71,7 @@ export function RequestServiceScreen({ workerIdParam, serviceIdParam, rebook = f
     >
       {context.kind === 'loading' ? <LoadingContext /> : null}
       {context.kind === 'unavailable' ? <UnavailableContext /> : null}
+      {context.kind === 'own' ? <OwnProfileContext /> : null}
       {context.kind === 'error' ? <View style={styles.stateCard}><ErrorMessage>{context.message}</ErrorMessage><AppButton label="Reintentar" onPress={() => { setContext({ kind: 'loading' }); setRetry((value) => value + 1); }} /></View> : null}
       {context.kind === 'ready' ? <RequestForm key={context.profile.worker_id} initialServiceId={serviceIdParam} profile={context.profile} rebook={rebook} /> : null}
     </Screen>
@@ -83,6 +88,16 @@ function UnavailableContext() {
       <Text style={styles.stateTitle}>No se puede crear la solicitud</Text>
       <Text style={styles.muted}>El trabajador ya no está disponible o el enlace no es válido.</Text>
       <AppButton label="Volver a Explorar" variant="secondary" onPress={() => router.replace('/(app)/explore' as never)} />
+    </View>
+  );
+}
+
+function OwnProfileContext() {
+  return (
+    <View style={styles.stateCard}>
+      <Text style={styles.stateTitle}>Este es tu propio perfil</Text>
+      <Text style={styles.muted}>No puedes solicitarte un servicio a ti mismo. Elige a otro trabajador en Explorar.</Text>
+      <AppButton label="Ir a Explorar" variant="secondary" onPress={() => router.replace('/(app)/explore' as never)} />
     </View>
   );
 }

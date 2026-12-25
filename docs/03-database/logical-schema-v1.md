@@ -1249,7 +1249,7 @@ Internamente:
 
 - filtra `worker_profiles.approval_status = 'approved'`;
 - filtra servicios activos;
-- usa PostGIS sobre `worker_locations.private_location`;
+- usa PostGIS sobre `worker_locations.public_location` (desde `IMP-072`);
 - calcula distancia;
 - aplica radio;
 - devuelve únicamente información pública segura.

@@ -4,7 +4,7 @@
 
 - Módulos: `MOD-02`, `MOD-04`, `MOD-05`, `MOD-06`, `MOD-09`, `MOD-11` y `MOD-12`.
 - Migración: `20261225010000_worker_showcase_availability_rebooking.sql`. Solo agrega o reemplaza funciones; no edita migraciones anteriores.
-- Estado: aplicada en Supabase local. **Pendiente en `contratame-dev`**, igual que la APK y la prueba en teléfono.
+- Estado: aplicada en Supabase local y en `contratame-dev` (25 de diciembre de 2026). Incluida en la APK `1.2.0` (build 3).
 
 ## Qué cambia
 

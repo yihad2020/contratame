@@ -57,6 +57,7 @@ import {
 import { useMarketplaceMapPoints } from '@/modules/marketplace/use-marketplace-map-points';
 import { useWorkerRatings } from '@/modules/marketplace/worker-ratings';
 import { useWorkerSummaries } from '@/modules/worker-summary/use-worker-summaries';
+import { useOwnWorkerId } from '@/modules/worker/own-worker';
 
 const initialFilterCheck = validateMarketplaceFilters(emptyMarketplaceDraft);
 if (!initialFilterCheck.ok) throw new Error('Invalid default marketplace filters');
@@ -86,6 +87,7 @@ export function ExploreScreen() {
   const ratings = useWorkerRatings(workerIds);
   const summaries = useWorkerSummaries(workerIds);
   const favorites = useWorkerFavorites(workerIds);
+  const ownWorkerId = useOwnWorkerId();
   const [totalCount, setTotalCount] = useState(0);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [failure, setFailure] = useState<string | null>(null);
@@ -428,7 +430,7 @@ export function ExploreScreen() {
         {results.map((result) => (
           <MarketplaceResultCard
             avatarPath={avatarPaths[result.worker_id]}
-            isFavorite={favorites.states.get(result.worker_id)}
+            isFavorite={result.worker_id === ownWorkerId ? undefined : favorites.states.get(result.worker_id)}
             key={result.worker_id}
             onOpen={() => openWorker(result.worker_id)}
             onToggleFavorite={(wasFavorite) => void favorites.toggle(result.worker_id, wasFavorite)}

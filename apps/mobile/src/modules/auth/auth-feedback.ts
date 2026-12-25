@@ -15,6 +15,37 @@ export type AuthFailureFeedback = {
   detail?: string;
 };
 
+/** An error whose message is already written for the user. */
+export class AuthUserError extends Error {}
+
+/** IMP-072: Spanish explanation for a failed sign-in; the raw server text is never shown. */
+export function signInFailureMessage(error: unknown): string {
+  if (error instanceof AuthUserError) return error.message;
+  const detail = error && typeof error === 'object' ? error as { name?: unknown; code?: unknown; message?: unknown; status?: unknown } : {};
+  const code = typeof detail.code === 'string' ? detail.code : '';
+  const message = typeof detail.message === 'string' ? detail.message : '';
+  const status = typeof detail.status === 'number' ? detail.status : null;
+
+  if (code === 'invalid_credentials' || /invalid login credentials/i.test(message)) {
+    return 'El correo o la contraseña no son correctos. Revísalos e inténtalo de nuevo.';
+  }
+  if (code === 'email_not_confirmed' || /email not confirmed/i.test(message)) {
+    return 'Tu correo todavía no está confirmado. Abre el enlace que te enviamos y vuelve a ingresar.';
+  }
+  if (code === 'over_request_rate_limit' || status === 429 || /rate limit|too many/i.test(message)) {
+    return 'Hiciste demasiados intentos. Espera unos minutos antes de volver a ingresar.';
+  }
+  if (code === 'user_banned') return 'Esta cuenta no puede ingresar en este momento. Contacta a soporte.';
+  if (code === 'validation_failed') return 'Revisa que el correo esté bien escrito y que hayas ingresado tu contraseña.';
+  if (status !== null && status >= 500) {
+    return 'El servicio no está disponible en este momento. Inténtalo de nuevo en unos minutos.';
+  }
+  if (detail.name === 'AuthRetryableFetchError' || /network|fetch|timeout|timed out/i.test(message)) {
+    return 'No pudimos conectar. Revisa tu conexión a internet e inténtalo de nuevo.';
+  }
+  return 'No pudimos iniciar sesión. Inténtalo de nuevo.';
+}
+
 export function classifyAuthFailure(error: unknown): AuthFailureFeedback {
   const detail = error && typeof error === 'object' ? error as { code?: unknown; message?: unknown; status?: unknown } : {};
   const code = typeof detail.code === 'string' ? detail.code : '';

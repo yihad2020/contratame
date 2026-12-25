@@ -69,3 +69,4 @@
 - `IMP-067-booking-exceptions.md` — Cancelación, reprogramación, inasistencia y disputas de booking.
 - `IMP-069-signup-search-map-upgrade.md` — Registro sin encabezado, búsqueda por intención y mapa a pantalla completa con radio ajustable.
 - `IMP-071-portfolio-availability-favorites-trust.md` — Fotos de trabajos, disponibilidad de hoy, favoritos con recontratación e insignias con aviso de reseña.
+- `IMP-072-sign-in-session-search-privacy-self-hire.md` — Errores de inicio de sesión, sesión sin recargas, distancia desde el punto aproximado y bloqueo de la autocontratación.

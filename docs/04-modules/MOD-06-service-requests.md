@@ -27,7 +27,7 @@ La migración materializa exactamente `service_requests`, `service_request_locat
 
 ### `create_service_request(...)`
 
-Recibe worker, servicio, descripción, zona, latitud/longitud y los campos congelados opcionales de fecha, hora, presupuesto y dirección. No recibe cliente ni estado. Verifica caller activo/confirmado, worker públicamente elegible, servicio/categoría activos y pertenencia; luego crea solicitud `pending`, ubicación, conversación `active` y notificación dentro de una transacción. Retorna solo `request_id` y `request_status`.
+Recibe worker, servicio, descripción, zona, latitud/longitud y los campos congelados opcionales de fecha, hora, presupuesto y dirección. No recibe cliente ni estado. Verifica caller activo/confirmado, worker públicamente elegible, servicio/categoría activos y pertenencia; rechaza la solicitud a uno mismo con `42501` (`IMP-072`); luego crea solicitud `pending`, ubicación, conversación `active` y notificación dentro de una transacción. Retorna solo `request_id` y `request_status`.
 
 ### `list_my_service_requests(p_perspective, p_offset, p_limit)`
 
@@ -72,7 +72,7 @@ La conversación y notificación se crean porque la operación transaccional con
 
 ## 8. Fuera de alcance
 
-Expiración automática, cancelación o reprogramación de bookings, no-show, disputas, reseñas, push, certificación y pagos. Tampoco se define auto-contratación: no existe una prohibición aprobada en la documentación congelada.
+Expiración automática, cancelación o reprogramación de bookings, no-show, disputas, reseñas, push, certificación y pagos.
 
 ## 9. Validación actual
 

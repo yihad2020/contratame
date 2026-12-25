@@ -10,6 +10,7 @@ import {
   shouldRelockOnForeground,
   type BiometricOutcome,
 } from '@/modules/auth/access-lock';
+import { AuthUserError } from '@/modules/auth/auth-feedback';
 import { deriveAccessState, type AccessState } from '@/modules/auth/access-state';
 import { EMAIL_REDIRECT_URL, establishSessionFromUrl, isPasswordRecoveryUrl, isSupportedAuthCallbackUrl } from '@/modules/auth/deep-link';
 import {
@@ -81,6 +82,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
     biometricLockedRef.current = biometricLocked;
   }, [biometricEnabled, biometricLocked, state]);
   const activeProfileOwner = useRef<string | null>(null);
+  const signInInProgress = useRef(false);
 
   const beginAuthOperation = useCallback(() => {
     authOperation.current += 1;
@@ -102,11 +104,16 @@ export function AuthProvider({ children }: PropsWithChildren) {
       clearLocalAccount('signedOut');
       return true;
     }
-    activeProfileOwner.current = null;
-    setUser(null);
-    setProfile(null);
-    setErrorMessage(null);
-    setState('loading');
+    // IMP-072: the account already on screen is refreshed in place. Going through
+    // 'loading' would unmount the app and discard open forms and navigation.
+    const refreshingInPlace = stateRef.current === 'active' && activeProfileOwner.current === session.user.id;
+    if (!refreshingInPlace) {
+      activeProfileOwner.current = null;
+      setUser(null);
+      setProfile(null);
+      setErrorMessage(null);
+      setState('loading');
+    }
     try {
       let currentUser = verifiedUser;
       if (!currentUser) {
@@ -117,11 +124,15 @@ export function AuthProvider({ children }: PropsWithChildren) {
       if (operation !== authOperation.current) return false;
       setUser(currentUser);
       if (!currentUser.email_confirmed_at) {
+        activeProfileOwner.current = null;
+        setProfile(null);
         setPendingEmail(currentUser.email ?? null); setState('verificationRequired'); return true;
       }
       const accountStatus = await getOwnAccountStatus();
       if (operation !== authOperation.current) return false;
       if (accountStatus !== 'active') {
+        activeProfileOwner.current = null;
+        setProfile(null);
         setPendingEmail(null); setState(accountStatus); return true;
       }
       const ownProfile = await getOwnProfile(currentUser.id);
@@ -141,6 +152,9 @@ export function AuthProvider({ children }: PropsWithChildren) {
         void supabase.auth.signOut({ scope: 'local' }).catch(() => undefined);
         return true;
       }
+      // A failed background refresh keeps the valid session and the current screen;
+      // the backend still enforces every protected operation.
+      if (refreshingInPlace) return false;
       setProfile(null);
       setErrorMessage(messageFrom(error));
       setState('error');
@@ -153,6 +167,8 @@ export function AuthProvider({ children }: PropsWithChildren) {
     void supabase.auth.getSession().then(({ data }) => hydrate(data.session, undefined, startupOperation));
     const auth = supabase.auth.onAuthStateChange((event, session) => {
       if (event === 'PASSWORD_RECOVERY') setPasswordRecovery(true);
+      // signIn() hydrates its own session once the device preferences are saved.
+      if (event === 'SIGNED_IN' && signInInProgress.current) return;
       void hydrate(session);
     });
     const acceptUrl = ({ url }: { url: string }) => {
@@ -264,45 +280,49 @@ export function AuthProvider({ children }: PropsWithChildren) {
     clearSessionNotice() { setSessionNotice(null); },
     async signIn(email, password, options = { rememberAccess: false, enableBiometrics: false }) {
       setPasswordRecovery(false);
-      const operation = beginAuthOperation();
-      clearLocalAccount('loading');
-      setErrorMessage(null);
+      let operation = beginAuthOperation();
+      // IMP-072: stay on the sign-in screen while the credentials are checked, so a
+      // failed attempt keeps the typed email and can show its error.
+      clearLocalAccount('signedOut');
       setSessionNotice(null);
-      const normalizedEmail = email.trim();
-      // IMP-031 / RF-171: decide where the new session is written before it exists.
-      await authStorage.setPersistence(options.rememberAccess);
-      const { data, error } = await supabase.auth.signInWithPassword({ email: normalizedEmail, password });
-      if (error) {
-        if (operation !== authOperation.current) return;
-        if (error.code === 'email_not_confirmed') { setPendingEmail(normalizedEmail); setState('verificationRequired'); return; }
-        clearLocalAccount('signedOut');
-        throw error;
-      }
+      signInInProgress.current = true;
       try {
-        // Supabase can emit SIGNED_IN before signInWithPassword resolves. That
-        // event starts its own hydration operation, but it must not prevent us
-        // from committing the remember-access and biometric preferences for
-        // the session that was just created.
-        await saveDeviceSecurityPreferences({
-          email: normalizedEmail,
-          rememberAccess: options.rememberAccess,
-          biometricEnabled: options.rememberAccess && options.enableBiometrics,
-        });
-      } catch {
-        // Do not leave an untracked persistent session when the device could
-        // not store its local security preferences.
-        beginAuthOperation();
-        await authStorage.setPersistence(false).catch(() => undefined);
-        await supabase.auth.signOut({ scope: 'local' }).catch(() => undefined);
-        clearLocalAccount('signedOut');
-        throw new Error('No se pudo guardar el acceso seguro en este dispositivo. Inténtalo de nuevo.');
+        const normalizedEmail = email.trim();
+        // IMP-031 / RF-171: decide where the new session is written before it exists.
+        await authStorage.setPersistence(options.rememberAccess);
+        const { data, error } = await supabase.auth.signInWithPassword({ email: normalizedEmail, password });
+        if (error) {
+          if (operation !== authOperation.current) throw error;
+          if (error.code === 'email_not_confirmed') { setPendingEmail(normalizedEmail); setState('verificationRequired'); return; }
+          clearLocalAccount('signedOut');
+          throw error;
+        }
+        // The accepted credentials supersede any session event that arrived meanwhile.
+        operation = beginAuthOperation();
+        try {
+          await saveDeviceSecurityPreferences({
+            email: normalizedEmail,
+            rememberAccess: options.rememberAccess,
+            biometricEnabled: options.rememberAccess && options.enableBiometrics,
+          });
+        } catch {
+          // Do not leave an untracked persistent session when the device could
+          // not store its local security preferences.
+          beginAuthOperation();
+          await authStorage.setPersistence(false).catch(() => undefined);
+          await supabase.auth.signOut({ scope: 'local' }).catch(() => undefined);
+          clearLocalAccount('signedOut');
+          throw new AuthUserError('No se pudo guardar el acceso seguro en este dispositivo. Inténtalo de nuevo.');
+        }
+        if (operation !== authOperation.current) return;
+        setRememberAccess(options.rememberAccess);
+        setRememberedEmail(options.rememberAccess ? normalizedEmail : null);
+        setBiometricEnabled(options.rememberAccess && options.enableBiometrics && biometricAvailable);
+        setBiometricLocked(false);
+        await hydrate(data.session, undefined, operation);
+      } finally {
+        signInInProgress.current = false;
       }
-      if (operation !== authOperation.current) return;
-      setRememberAccess(options.rememberAccess);
-      setRememberedEmail(options.rememberAccess ? normalizedEmail : null);
-      setBiometricEnabled(options.rememberAccess && options.enableBiometrics && biometricAvailable);
-      setBiometricLocked(false);
-      await hydrate(data.session, undefined, operation);
     },
     async confirmBiometricSetup() {
       if (!biometricAvailable) return false;

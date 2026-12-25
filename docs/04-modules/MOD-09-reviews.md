@@ -11,7 +11,7 @@ Agregar el cierre reputacional del flujo ya completado: el cliente califica una 
 
 ## 2. Modelo y contratos
 
-`reviews` materializa exactamente la entidad congelada y mantiene `bookings 1 : 0..1 reviews`. `create_booking_review(uuid,smallint,text)` bloquea y valida el booking, deriva participantes, inserta review y notifica atómicamente. `get_my_booking_review(uuid)` devuelve la allowlist a participantes. `get_public_worker_reputation(uuid,offset,limit)` repite elegibilidad MOD-05 y devuelve promedio, conteo y una página ordenada de reseñas.
+`reviews` materializa exactamente la entidad congelada y mantiene `bookings 1 : 0..1 reviews`. `create_booking_review(uuid,smallint,text)` bloquea y valida el booking, deriva participantes, inserta review y notifica atómicamente. `get_my_booking_review(uuid)` devuelve la allowlist a participantes. `get_public_worker_reputation(uuid,offset,limit)` repite elegibilidad MOD-05 y devuelve promedio, conteo y una página ordenada de reseñas. Desde `IMP-072`, un disparador rechaza con `42501` la reseña de un trabajador sobre un trabajo contratado por él mismo.
 
 ## 3. Contenido e inmutabilidad
 

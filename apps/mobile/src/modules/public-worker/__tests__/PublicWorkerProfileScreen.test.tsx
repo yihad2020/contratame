@@ -14,7 +14,10 @@ jest.mock('@/components/ui/Screen', () => {
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }) }));
 jest.mock('@/modules/avatar/use-worker-avatars', () => ({ useWorkerAvatarPaths: () => ({}) }));
 jest.mock('@/modules/avatar/avatar-service', () => ({ getAvatarSignedUrl: jest.fn().mockResolvedValue(null) }));
-jest.mock('@/modules/favorite/use-worker-favorites', () => ({ useWorkerFavorites: () => ({ states: new Map(), toggle: jest.fn() }) }));
+const mockFavoriteStates = new Map<string, boolean>();
+jest.mock('@/modules/favorite/use-worker-favorites', () => ({ useWorkerFavorites: () => ({ states: mockFavoriteStates, toggle: jest.fn() }) }));
+const mockOwnWorkerId = jest.fn();
+jest.mock('@/modules/worker/own-worker', () => ({ loadOwnWorkerId: () => mockOwnWorkerId() }));
 jest.mock('@/modules/worker-summary/use-worker-summaries', () => ({ useWorkerSummaries: () => new Map() }));
 const mockLoad = jest.fn();
 jest.mock('@/modules/public-worker/public-worker-service', () => ({ loadPublicWorkerProfile: (...args: unknown[]) => mockLoad(...args) }));
@@ -34,7 +37,11 @@ const load = (portfolio: unknown[]) => ({
 });
 
 jest.setTimeout(30000);
-beforeEach(() => jest.clearAllMocks());
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockFavoriteStates.clear();
+  mockOwnWorkerId.mockResolvedValue(null);
+});
 
 describe('IMP-071 public profile', () => {
   test('hides the gallery without photos and summarizes the week', async () => {
@@ -56,5 +63,33 @@ describe('IMP-071 public profile', () => {
     expect(screen.getByText('2 / 2')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Cerrar foto' }));
     expect(screen.queryByTestId('portfolio-viewer')).toBeNull();
+  });
+});
+
+describe('IMP-072 own public profile', () => {
+  beforeEach(() => {
+    mockFavoriteStates.set(workerId, false);
+    mockLoad.mockResolvedValue({ ...load([]), whatsappPhone: '+59170000000' });
+  });
+
+  test('explains it is your profile and hides hiring, favorite, report and WhatsApp', async () => {
+    mockOwnWorkerId.mockResolvedValue(workerId);
+    const screen = await render(<PublicWorkerProfileScreen workerIdParam={workerId} />);
+    await waitFor(() => expect(screen.getByText(/Este es tu perfil público/)).toBeTruthy());
+    expect(screen.getByText('Ana P.')).toBeTruthy();
+    expect(screen.queryByText('Solicitar servicio')).toBeNull();
+    expect(screen.queryByLabelText('Guardar a Ana P. en favoritos')).toBeNull();
+    expect(screen.queryByLabelText('Reportar perfil')).toBeNull();
+    expect(screen.queryByLabelText(/WhatsApp/)).toBeNull();
+  });
+
+  test.each([null, '41000000-0000-4000-8000-000000000099'])('keeps every action on somebody else’s profile (own worker %s)', async (own) => {
+    mockOwnWorkerId.mockResolvedValue(own);
+    const screen = await render(<PublicWorkerProfileScreen workerIdParam={workerId} />);
+    await waitFor(() => expect(screen.getByText('Solicitar servicio')).toBeTruthy());
+    expect(screen.queryByText(/Este es tu perfil público/)).toBeNull();
+    expect(screen.getByLabelText('Guardar a Ana P. en favoritos')).toBeTruthy();
+    expect(screen.getByLabelText('Reportar perfil')).toBeTruthy();
+    expect(screen.getByLabelText(/WhatsApp/)).toBeTruthy();
   });
 });

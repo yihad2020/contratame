@@ -9,6 +9,7 @@ import { FormField } from '@/components/ui/FormField';
 import { Body, ErrorMessage, FeedbackMessage } from '@/components/ui/Typography';
 import { colors, radii, sizing, spacing, typography } from '@/constants/theme';
 import { useAuth } from '@/modules/auth/auth-context';
+import { signInFailureMessage } from '@/modules/auth/auth-feedback';
 import { LegalLinks } from '@/modules/legal/components/LegalLinks';
 
 export default function SignInScreen() {
@@ -37,7 +38,7 @@ export default function SignInScreen() {
       }
       await signIn(email, password, { rememberAccess, enableBiometrics });
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'No se pudo iniciar sesión.');
+      setError(signInFailureMessage(cause));
     } finally {
       setBusy(false);
     }

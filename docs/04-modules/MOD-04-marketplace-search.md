@@ -22,7 +22,7 @@ search_marketplace_workers(...)
         ├── service_categories active
         ├── worker_services active
         ├── worker_availability active (filtro opcional)
-        └── worker_locations.private_location (uso interno PostGIS)
+        └── worker_locations.public_location (punto aproximado, PostGIS)
                     │
                     ▼
      salida explícita sin geometrías ni datos de revisión
@@ -69,14 +69,14 @@ No existe ranking por reputación, popularidad o recomendación en la RPC. Desde
 - Ejecución revocada a `public`/`anon` y concedida solo a `authenticated`.
 - La RPC vuelve a exigir correo confirmado y cuenta activa mediante la frontera MOD-01.
 - No se cambian las políticas owner/admin ni se concede SELECT marketplace a tablas privadas.
-- PostGIS usa `private_location` solo internamente y retorna distancia redondeada.
+- Desde `IMP-072`, PostGIS mide distancia, cobertura y radio desde `public_location` y retorna la distancia redondeada; la búsqueda no lee `private_location`, por lo que consultar desde varios puntos no permite deducirla.
 - `private.approximate_worker_location` deriva `public_location` al centro de una celda cercana a 2 km; el cliente no puede escribir ni reconstruir la base privada.
 - `get_marketplace_worker_map_points(uuid[])` exige cuenta activa, limita 20 ids y devuelve puntos solo para trabajadores públicamente elegibles.
 - La app usa únicamente la clave publicable; no hay secretos ni `service_role`.
 
 ## 7. Rendimiento
 
-La migración agrega índices enfocados para elegibilidad aprobada, servicios/categorías activos, disponibilidad y texto con `pg_trgm`; reutiliza el GIST existente de `private_location`. Cada página se resuelve con una RPC y evita consultas por tarjeta.
+La migración agrega índices enfocados para elegibilidad aprobada, servicios/categorías activos, disponibilidad y texto con `pg_trgm`; reutiliza el GIST existente de `public_location`. Cada página se resuelve con una RPC y evita consultas por tarjeta.
 
 ## 8. Fuera de alcance
 

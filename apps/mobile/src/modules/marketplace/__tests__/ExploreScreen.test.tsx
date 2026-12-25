@@ -16,7 +16,9 @@ jest.mock('@/modules/avatar/avatar-service', () => ({ getAvatarSignedUrl: jest.f
 jest.mock('@/modules/marketplace/use-marketplace-map-points', () => ({ useMarketplaceMapPoints: () => [] }));
 jest.mock('@/modules/marketplace/worker-ratings', () => ({ useWorkerRatings: () => new Map() }));
 jest.mock('@/modules/worker-summary/use-worker-summaries', () => ({ useWorkerSummaries: () => new Map() }));
-jest.mock('@/modules/favorite/use-worker-favorites', () => ({ useWorkerFavorites: () => ({ states: new Map(), toggle: jest.fn() }) }));
+jest.mock('@/modules/favorite/use-worker-favorites', () => ({ useWorkerFavorites: () => ({ states: new Map([['ana', false]]), toggle: jest.fn() }) }));
+let mockOwnWorkerId: string | null = null;
+jest.mock('@/modules/worker/own-worker', () => ({ useOwnWorkerId: () => mockOwnWorkerId }));
 jest.mock('@/modules/marketplace/components/MarketplaceWorkerMap', () => ({ MarketplaceWorkerMap: () => null }));
 const mockGranted = jest.fn();
 const mockRequest = jest.fn();
@@ -47,6 +49,7 @@ jest.setTimeout(30000);
 beforeEach(() => {
   jest.clearAllMocks();
   mockParams = {};
+  mockOwnWorkerId = null;
   mockGranted.mockResolvedValue(null);
   mockSearch.mockResolvedValue([ana]);
   mockSmart.mockImplementation(async (filters: MarketplaceFilters) => {
@@ -56,6 +59,18 @@ beforeEach(() => {
 });
 
 const lastFilters = () => mockSearch.mock.calls.at(-1)?.[0] as MarketplaceFilters;
+
+describe('IMP-072 own card', () => {
+  test('hides the heart only on your own card', async () => {
+    const other = await render(<ExploreScreen />);
+    await waitFor(() => expect(other.getByLabelText('Guardar a Ana P. en favoritos')).toBeTruthy());
+    await other.unmount();
+    mockOwnWorkerId = 'ana';
+    const own = await render(<ExploreScreen />);
+    await waitFor(() => expect(own.getByText('Ana P.')).toBeTruthy());
+    expect(own.queryByLabelText('Guardar a Ana P. en favoritos')).toBeNull();
+  });
+});
 
 describe('IMP-069 ExploreScreen', () => {
   test('text search explains the match and can be cleared', async () => {

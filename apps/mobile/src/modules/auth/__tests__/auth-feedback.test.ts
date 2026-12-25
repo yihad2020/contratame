@@ -1,4 +1,4 @@
-import { classifyAuthFailure } from '@/modules/auth/auth-feedback';
+import { AuthUserError, classifyAuthFailure, signInFailureMessage } from '@/modules/auth/auth-feedback';
 
 describe('IMP-046 classifyAuthFailure', () => {
   test('rate limit by code or status', () => {
@@ -20,5 +20,26 @@ describe('IMP-046 classifyAuthFailure', () => {
     const result = classifyAuthFailure(new Error('Database error saving new user'));
     expect(result.kind).toBe('unknown');
     expect(result.detail).toBe('Database error saving new user');
+  });
+});
+
+describe('IMP-072 signInFailureMessage', () => {
+  test.each([
+    [{ code: 'invalid_credentials', status: 400, message: 'Invalid login credentials' }, /no son correctos/],
+    [{ message: 'Invalid login credentials' }, /no son correctos/],
+    [{ code: 'email_not_confirmed', message: 'Email not confirmed' }, /todavía no está confirmado/],
+    [{ code: 'over_request_rate_limit', status: 429, message: 'Request rate limit reached' }, /demasiados intentos/],
+    [{ code: 'user_banned', status: 403, message: 'User is banned' }, /Contacta a soporte/],
+    [{ code: 'validation_failed', status: 400, message: 'missing email or phone' }, /correo esté bien escrito/],
+    [{ name: 'AuthRetryableFetchError', status: 0, message: 'Network request failed' }, /No pudimos conectar/],
+    [{ name: 'AuthRetryableFetchError', status: 503, message: '{}' }, /no está disponible/],
+    [new Error('Something unexpected'), /^No pudimos iniciar sesión/],
+    [undefined, /^No pudimos iniciar sesión/],
+  ])('%j is explained in Spanish', (error, expected) => {
+    expect(signInFailureMessage(error)).toMatch(expected);
+  });
+
+  test('keeps messages already written for the user', () => {
+    expect(signInFailureMessage(new AuthUserError('Inténtalo aquí.'))).toBe('Inténtalo aquí.');
   });
 });

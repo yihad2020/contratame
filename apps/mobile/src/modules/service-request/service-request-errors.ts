@@ -4,6 +4,9 @@ export function serviceRequestFailureMessage(cause: unknown) {
   const message = typeof detail?.message === 'string' ? detail.message : '';
   if (__DEV__) console.warn('[MOD-06] service request', { code, message });
 
+  if (/self service request is not allowed/i.test(message)) {
+    return 'No puedes solicitarte un servicio a ti mismo. Elige a otro trabajador.';
+  }
   if (code === '42501') return 'Tu cuenta no puede realizar esta operación. Vuelve a iniciar sesión si el problema continúa.';
   if (code === '55000' && /not cancellable/i.test(message)) {
     return 'Esta solicitud ya no puede cancelarse porque cambió de estado o ya existe una contratación.';
