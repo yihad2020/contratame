@@ -96,6 +96,8 @@ export type BookingCaseSummary = {
   category: BookingDisputeCategory | null;
   status: BookingCaseStatus;
   created_at: string;
+  /** False when the counterpart filed it, or when the server does not say. */
+  reported_by_me: boolean;
 };
 
 export type BookingScheduleHistoryItem = {

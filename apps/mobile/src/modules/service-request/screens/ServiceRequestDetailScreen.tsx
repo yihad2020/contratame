@@ -1,6 +1,6 @@
-import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useRef, useState } from 'react';
+import { ActivityIndicator, AppState, StyleSheet, Text, View } from 'react-native';
 
 import { AppButton } from '@/components/ui/AppButton';
 import { ConfirmationDialog } from '@/components/ui/ConfirmationDialog';
@@ -10,6 +10,7 @@ import { Screen } from '@/components/ui/Screen';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { ErrorMessage, FeedbackMessage } from '@/components/ui/Typography';
 import { colors, radii, sizing, spacing, typography } from '@/constants/theme';
+import { useAuth } from '@/modules/auth/auth-context';
 import { UserAvatar } from '@/modules/avatar/components/UserAvatar';
 import { useContextAvatarPaths } from '@/modules/avatar/use-context-avatars';
 import { QuotePanel } from '@/modules/quote/components/QuotePanel';
@@ -21,6 +22,7 @@ import {
   normalizeServiceRequestId,
   serviceRequestStatusLabels,
 } from '@/modules/service-request/service-request-model';
+import { subscribeToRequestChanges } from '@/modules/service-request/service-request-realtime';
 import { cancelMyServiceRequest, getMyServiceRequest } from '@/modules/service-request/service-request-service';
 import type { ServiceRequestDetail, ServiceRequestStatus } from '@/modules/service-request/types';
 
@@ -33,20 +35,36 @@ type DetailState =
 export function ServiceRequestDetailScreen({ requestIdParam }: { requestIdParam: string | string[] | undefined }) {
   const requestId = normalizeServiceRequestId(requestIdParam);
   const [state, setState] = useState<DetailState>(requestId ? { kind: 'loading' } : { kind: 'unavailable' });
-  const [attempt, setAttempt] = useState(0);
+  const [quotesRevision, setQuotesRevision] = useState(0);
+  const loadRef = useRef(0);
+  const profileId = useAuth().user?.id ?? null;
 
-  useEffect(() => {
+  const refresh = useCallback(() => {
     if (!requestId) return;
-    let current = true;
+    const load = ++loadRef.current;
+    setQuotesRevision((value) => value + 1);
     void getMyServiceRequest(requestId)
       .then((detail) => {
-        if (current) setState(detail ? { kind: 'ready', detail } : { kind: 'unavailable' });
+        if (load === loadRef.current) setState(detail ? { kind: 'ready', detail } : { kind: 'unavailable' });
       })
       .catch((cause) => {
-        if (current) setState({ kind: 'error', message: serviceRequestFailureMessage(cause) });
+        if (load !== loadRef.current) return;
+        // A failed background refresh keeps the request already on screen.
+        setState((current) => current.kind === 'ready' ? current : { kind: 'error', message: serviceRequestFailureMessage(cause) });
       });
-    return () => { current = false; };
-  }, [attempt, requestId]);
+  }, [requestId]);
+
+  // IMP-073: reload on focus and stay live only while the screen is focused.
+  useFocusEffect(useCallback(() => {
+    refresh();
+    const unsubscribe = requestId && profileId ? subscribeToRequestChanges(profileId, requestId, refresh) : null;
+    const appState = AppState.addEventListener('change', (next) => { if (next === 'active') refresh(); });
+    return () => {
+      loadRef.current += 1;
+      unsubscribe?.();
+      appState.remove();
+    };
+  }, [profileId, refresh, requestId]));
 
   return (
     <Screen
@@ -56,9 +74,9 @@ export function ServiceRequestDetailScreen({ requestIdParam }: { requestIdParam:
     >
       {state.kind === 'loading' ? <View accessibilityRole="progressbar" style={styles.state}><ActivityIndicator color={colors.primary} /><Text style={styles.muted}>Cargando solicitud…</Text></View> : null}
       {state.kind === 'unavailable' ? <UnavailableDetail /> : null}
-      {state.kind === 'error' ? <View style={styles.state}><ErrorMessage>{state.message}</ErrorMessage><AppButton label="Reintentar" onPress={() => { setState({ kind: 'loading' }); setAttempt((value) => value + 1); }} /></View> : null}
+      {state.kind === 'error' ? <View style={styles.state}><ErrorMessage>{state.message}</ErrorMessage><AppButton label="Reintentar" onPress={() => { setState({ kind: 'loading' }); refresh(); }} /></View> : null}
       {state.kind === 'ready' ? (
-        <ReadyDetail detail={state.detail} onRequestChanged={() => setAttempt((value) => value + 1)} />
+        <ReadyDetail key={state.detail.request_id} detail={state.detail} onRequestChanged={refresh} quotesRevision={quotesRevision} />
       ) : null}
     </Screen>
   );
@@ -74,7 +92,7 @@ function UnavailableDetail() {
   );
 }
 
-function ReadyDetail({ detail, onRequestChanged }: { detail: ServiceRequestDetail; onRequestChanged: () => void }) {
+function ReadyDetail({ detail, onRequestChanged, quotesRevision }: { detail: ServiceRequestDetail; onRequestChanged: () => void; quotesRevision: number }) {
   const counterpart = detail.perspective === 'customer' ? detail.worker_display_name : detail.customer_display_name;
   const avatarPaths = useContextAvatarPaths('request', [detail.request_id]);
   const [confirmCancellation, setConfirmCancellation] = useState(false);
@@ -148,7 +166,7 @@ function ReadyDetail({ detail, onRequestChanged }: { detail: ServiceRequestDetai
       ) : null}
 
       <DetailSection title="Propuesta y contratación">
-        <QuotePanel detail={detail} onRequestChanged={onRequestChanged} />
+        <QuotePanel detail={detail} onRequestChanged={onRequestChanged} revision={quotesRevision} />
       </DetailSection>
 
       {cancellable ? (

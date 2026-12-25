@@ -12,6 +12,7 @@ import { ErrorMessage, FeedbackMessage } from '@/components/ui/Typography';
 import { colors, radii, spacing, typography } from '@/constants/theme';
 import { UserAvatar } from '@/modules/avatar/components/UserAvatar';
 import { useContextAvatarPaths } from '@/modules/avatar/use-context-avatars';
+import { bookingDirections, DIRECTIONS_FAILED_MESSAGE, openDirections, type JobCoordinate } from '@/modules/booking/booking-directions';
 import { bookingFailureMessage } from '@/modules/booking/booking-errors';
 import { BookingOperationsPanel } from '@/modules/booking/components/BookingOperationsPanel';
 import {
@@ -102,6 +103,7 @@ function ReadyBooking({ detail, review, operations, onChanged }: { detail: Booki
     : detail.customer_display_name;
   const avatarPaths = useContextAvatarPaths('booking', [detail.booking_id]);
   const canRebook = detail.perspective === 'customer' && detail.booking_status === 'completed';
+  const directions = bookingDirections(detail);
   const rebook = useRebookOptions('booking', canRebook ? [detail.booking_id] : []).get(detail.booking_id);
   return (
     <>
@@ -130,6 +132,7 @@ function ReadyBooking({ detail, review, operations, onChanged }: { detail: Booki
         <DetailRow label="Zona" value={detail.job_area_label} />
         <DetailRow label="Dirección exacta privada" value={detail.address_text ?? 'No indicada'} />
         <DetailRow label="Ubicación exacta" value="Compartida de forma privada entre los participantes" />
+        {directions ? <DirectionsAction coordinate={directions} /> : null}
       </DetailSection>
 
       <DetailSection title="Estado del servicio">
@@ -245,6 +248,21 @@ function LifecycleAction({ detail, onChanged }: { detail: BookingDetail; onChang
       <FeedbackMessage tone="info">{actionHelp(action)}</FeedbackMessage>
       {failure ? <ErrorMessage>{failure}</ErrorMessage> : null}
       <AppButton label={actionLabel(action)} icon="check" loading={submitting} onPress={() => void submit(action)} />
+    </View>
+  );
+}
+
+function DirectionsAction({ coordinate }: { coordinate: JobCoordinate }) {
+  const [failed, setFailed] = useState(false);
+  return (
+    <View style={styles.action}>
+      <AppButton
+        icon="location"
+        label="Cómo llegar"
+        onPress={() => { setFailed(false); void openDirections(coordinate).then((opened) => setFailed(!opened)); }}
+        variant="secondary"
+      />
+      {failed ? <ErrorMessage>{DIRECTIONS_FAILED_MESSAGE}</ErrorMessage> : null}
     </View>
   );
 }

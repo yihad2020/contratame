@@ -10,6 +10,13 @@ export function RequestLocationPicker({ coordinate, selected, onChange }: Reques
   const [latitude, setLatitude] = useState(String(coordinate.latitude));
   const [longitude, setLongitude] = useState(String(coordinate.longitude));
   const [error, setError] = useState<string | undefined>();
+  const [shown, setShown] = useState(coordinate);
+  // Reflects a location chosen outside this form, such as "Mi ubicación actual".
+  if (shown !== coordinate) {
+    setShown(coordinate);
+    setLatitude(String(coordinate.latitude));
+    setLongitude(String(coordinate.longitude));
+  }
 
   function choose() {
     const next = { latitude: Number(latitude), longitude: Number(longitude) };

@@ -31,6 +31,13 @@ describe('help and legal copy (RNF-095)', () => {
     expect(allText).not.toMatch(/\b(profesional|empleado)(es|s)?\b/i);
   });
 
+  test('IMP-073: retention never promises automatic deletion or fixed terms', () => {
+    const retention = privacySections.find((section) => section.key === 'retention')?.paragraphs.join(' ') ?? '';
+    expect(retention).not.toMatch(/\d+ meses/);
+    expect(retention).toMatch(/no elimina datos automáticamente/);
+    expect(retention).toMatch(/Hablar con soporte/);
+  });
+
   test('covers the required privacy topics', () => {
     const keys = privacySections.map((section) => section.key);
     expect(keys.length).toBeGreaterThanOrEqual(8);

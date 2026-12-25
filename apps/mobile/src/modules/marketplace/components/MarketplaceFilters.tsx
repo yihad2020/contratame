@@ -2,7 +2,6 @@ import type { ReactNode } from 'react';
 import {
   KeyboardAvoidingView,
   Modal,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -47,7 +46,7 @@ export function MarketplaceFilters({ draft, errors, busy, visible, onChange, onA
   ];
   return (
     <Modal animationType="fade" onRequestClose={onClose} statusBarTranslucent transparent visible={visible}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[styles.overlay, centered && styles.overlayCentered]}>
+      <KeyboardAvoidingView behavior="padding" style={[styles.overlay, centered && styles.overlayCentered]}>
         <Pressable accessibilityLabel="Cerrar filtros" accessibilityRole="button" onPress={onClose} style={styles.backdrop} />
         <View
           accessibilityViewIsModal
@@ -69,7 +68,7 @@ export function MarketplaceFilters({ draft, errors, busy, visible, onChange, onA
             </Pressable>
           </View>
 
-          <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+          <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} testID="marketplace-filters-scroll">
             <FilterSection icon="location" label="Zona">
               <View style={[styles.fieldsRow, compact && styles.fieldsColumn]}>
                 <View style={styles.field}><FormField label="Ciudad" value={draft.city} onChangeText={(value) => set('city', value)} error={errors.city} placeholder="Santa Cruz de la Sierra" /></View>
@@ -161,6 +160,8 @@ const styles = StyleSheet.create({
   overlayCentered: { justifyContent: 'center', alignItems: 'center', padding: spacing.xl },
   sheet: {
     width: '100%',
+    // Lets the sheet give way to the keyboard so its actions stay visible.
+    flexShrink: 1,
     borderTopLeftRadius: radii.xl,
     borderTopRightRadius: radii.xl,
     backgroundColor: colors.background,

@@ -20,6 +20,8 @@ const mockForget = jest.fn();
 const mockAuthDetailed = jest.fn();
 const mockSetPersistence = jest.fn();
 const mockAuthStateChange = jest.fn();
+const mockEstablish = jest.fn();
+const mockLinking = jest.fn();
 const mockCallOrder: string[] = [];
 
 jest.mock('@/lib/supabase', () => ({
@@ -55,11 +57,11 @@ jest.mock('@/modules/profile/profile-service', () => ({
 }));
 jest.mock('@/modules/auth/deep-link', () => ({
   EMAIL_REDIRECT_URL: 'contratame://verify-email',
-  establishSessionFromUrl: jest.fn(),
-  isPasswordRecoveryUrl: jest.fn(() => false),
+  establishSessionFromUrl: (url: string) => mockEstablish(url),
+  isPasswordRecoveryUrl: (url: string) => url.includes('reset-password'),
   isSupportedAuthCallbackUrl: jest.fn(() => true),
 }));
-jest.mock('expo-linking', () => ({ addEventListener: jest.fn(() => ({ remove: jest.fn() })), getInitialURL: jest.fn(async () => null) }));
+jest.mock('expo-linking', () => ({ addEventListener: (_type: string, handler: unknown) => { mockLinking(handler); return { remove: jest.fn() }; }, getInitialURL: jest.fn(async () => null) }));
 jest.mock('@/modules/notification/push-notification-service', () => ({
   revokeSavedPushToken: jest.fn(async () => undefined),
 }));
@@ -277,5 +279,71 @@ describe('IMP-031 remembered access lifecycle', () => {
     await act(async () => { await observed?.signUp(registration).catch((error: unknown) => { caught = error; }); });
     expect(caught).toMatchObject({ code: 'user_already_exists' });
     expect(observed?.state).toBe('signedOut');
+  });
+});
+
+describe('IMP-073 email links', () => {
+  const openLink = (url: string) => act(async () => { (mockLinking.mock.calls[0][0] as (event: { url: string }) => void)({ url }); });
+
+  test('a valid recovery link opens the account ready for a new password', async () => {
+    mockGetSession.mockResolvedValue({ data: { session: null } });
+    mockPrefs.mockResolvedValue(prefs({ rememberAccess: false, biometricEnabled: false }));
+    mockEstablish.mockResolvedValue(session);
+    await render(<AuthProvider><Probe /></AuthProvider>);
+    await waitFor(() => expect(observed?.state).toBe('signedOut'));
+    await openLink('contratame://reset-password?code=abc');
+    await waitFor(() => expect(observed?.state).toBe('active'));
+    expect(observed?.passwordRecovery).toBe(true);
+  });
+
+  test('a rejected link explains itself on the sign-in screen', async () => {
+    mockGetSession.mockResolvedValue({ data: { session: null } });
+    mockEstablish.mockRejectedValue(new Error('bad code'));
+    await render(<AuthProvider><Probe /></AuthProvider>);
+    await waitFor(() => expect(observed?.state).toBe('signedOut'));
+    await openLink('contratame://verify-email#access_token=a&refresh_token=b');
+    await waitFor(() => expect(observed?.sessionNotice).toMatch(/inicia sesión con tu contraseña/));
+    expect(observed?.state).toBe('signedOut');
+  });
+
+  test('a rejected link never closes or replaces the account already open', async () => {
+    mockEstablish.mockRejectedValue(new Error('bad code'));
+    await render(<AuthProvider><Probe /></AuthProvider>);
+    await waitFor(() => expect(observed?.state).toBe('active'));
+    await openLink('contratame://reset-password?code=forged');
+    await waitFor(() => expect(mockGetSession).toHaveBeenCalledTimes(2));
+    expect(observed?.state).toBe('active');
+    expect(observed?.user?.id).toBe(user.id);
+    expect(observed?.passwordRecovery).toBe(false);
+    expect(observed?.sessionNotice).toBeNull();
+  });
+});
+
+describe('IMP-073 remembered access right after signing in', () => {
+  test('applies even when a newer session event finishes loading the account', async () => {
+    mockPrefs.mockResolvedValue(prefs({ rememberAccess: false, biometricEnabled: false, rememberedEmail: null }));
+    mockGetSession.mockResolvedValue({ data: { session: null } });
+    mockSignIn.mockResolvedValue({ data: { session }, error: null });
+    mockSavePrefs.mockImplementation(async () => {
+      (mockAuthStateChange.mock.calls[0][0] as (event: string, next: Session) => void)('TOKEN_REFRESHED', session);
+    });
+    await render(<AuthProvider><Probe /></AuthProvider>);
+    await waitFor(() => expect(observed?.state).toBe('signedOut'));
+    await act(async () => { await observed?.signIn('a@example.invalid', 'secret123', { rememberAccess: true, enableBiometrics: true }); });
+    await waitFor(() => expect(observed?.state).toBe('active'));
+    expect(observed?.rememberAccess).toBe(true);
+    expect(observed?.biometricEnabled).toBe(true);
+
+    mockPrefs.mockResolvedValue(prefs());
+    await act(async () => { appStateHandler?.('background'); now += RELOCK_AFTER_MS; appStateHandler?.('active'); });
+    expect(observed?.biometricLocked).toBe(true);
+  });
+
+  test('a failure while forgetting the device is reported', async () => {
+    await mountUnlocked();
+    mockForget.mockRejectedValueOnce(new Error('secure store'));
+    await act(async () => { await expect(observed?.forgetThisDevice()).rejects.toThrow('No pudimos borrar'); });
+    expect(mockSetPersistence).toHaveBeenLastCalledWith(false);
+    expect(observed?.rememberAccess).toBe(true);
   });
 });

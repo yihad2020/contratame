@@ -1,6 +1,6 @@
 import DateTimePicker, { type DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import { useMemo, useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { AppButton } from '@/components/ui/AppButton';
 import { ErrorMessage, FeedbackMessage } from '@/components/ui/Typography';
@@ -30,7 +30,9 @@ export function BookingOperationsPanel({ bookingId, operations, onChanged }: { b
   const [pickerMode, setPickerMode] = useState<'date' | 'time' | null>(null);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
-  const hasOpenDispute = operations.my_cases.some((item) => item.type === 'dispute' && ['open', 'under_review'].includes(item.status));
+  // Only the caller's own cases block a new report; the counterpart's never do.
+  const ownCases = operations.my_cases.filter((item) => item.reported_by_me);
+  const hasOpenDispute = ownCases.some((item) => item.type === 'dispute' && ['open', 'under_review'].includes(item.status));
   const title = dialog === 'cancel' ? 'Cancelar contratación' : dialog === 'reschedule' ? 'Proponer nueva fecha' : dialog === 'no_show' ? 'Reportar inasistencia' : 'Abrir disputa';
   const valid = dialog === 'cancel' ? reason.trim().length >= 10 && reason.trim().length <= 500
     : dialog === 'reschedule' ? scheduledAt.getTime() > minimumDate.getTime()
@@ -60,15 +62,15 @@ export function BookingOperationsPanel({ bookingId, operations, onChanged }: { b
         </View>
       ) : null}
       {operations.schedule_history.map((item) => <Text key={item.created_at} style={styles.copy}>Reprogramado: {formatBookingDateTime(item.previous_scheduled_at)} → {formatBookingDateTime(item.new_scheduled_at)}</Text>)}
-      {operations.my_cases.map((item) => <View key={item.id} style={styles.caseRow}><Text style={styles.itemTitle}>{item.type === 'no_show' ? 'Inasistencia' : 'Disputa'}</Text><Text style={styles.status}>{bookingCaseStatusLabels[item.status]}</Text></View>)}
+      {operations.my_cases.map((item) => <View key={item.id} style={styles.caseRow}><Text style={[styles.itemTitle, styles.flex]}>{item.type === 'no_show' ? 'Inasistencia' : 'Disputa'} · {item.reported_by_me ? 'reportada por ti' : 'reportada por la contraparte'}</Text><Text style={styles.status}>{bookingCaseStatusLabels[item.status]}</Text></View>)}
       <View style={styles.buttonList}>
         {operations.can_reschedule && !operations.pending_proposal ? <AppButton label="Proponer otra fecha" variant="secondary" onPress={() => setDialog('reschedule')} /> : null}
-        {operations.can_report_no_show && !operations.my_cases.some((item) => item.type === 'no_show') ? <AppButton label="Reportar inasistencia" variant="secondary" onPress={() => setDialog('no_show')} /> : null}
+        {operations.can_report_no_show && !ownCases.some((item) => item.type === 'no_show') ? <AppButton label="Reportar inasistencia" variant="secondary" onPress={() => setDialog('no_show')} /> : null}
         {operations.can_dispute && !hasOpenDispute ? <AppButton label="Abrir disputa" variant="secondary" onPress={() => setDialog('dispute')} /> : null}
         {operations.can_cancel ? <AppButton label="Cancelar contratación" variant="danger" onPress={() => setDialog('cancel')} /> : null}
       </View>
       <Modal animationType="fade" transparent visible={dialog !== null} onRequestClose={() => !busy && setDialog(null)}>
-        <View style={styles.backdrop}><View accessibilityViewIsModal style={styles.modal}>
+        <KeyboardAvoidingView behavior="padding" style={styles.backdrop}><View accessibilityViewIsModal style={styles.modal}><ScrollView contentContainerStyle={styles.modalContent} keyboardShouldPersistTaps="handled" testID="booking-operation-scroll">
           <Text style={styles.title}>{title}</Text>
           {dialog === 'cancel' ? <><Text style={styles.copy}>Explica el motivo a la contraparte. Esta acción es definitiva.</Text><TextInput multiline maxLength={500} placeholder="Motivo de cancelación" value={reason} onChangeText={setReason} style={styles.input} /><Text style={styles.counter}>{reason.trim().length}/500</Text></> : null}
           {dialog === 'reschedule' ? <><Text style={styles.copy}>La fecha actual se mantiene hasta que la contraparte acepte.</Text><View style={styles.actions}><View style={styles.flex}><AppButton label="Elegir fecha" variant="secondary" onPress={() => setPickerMode('date')} /></View><View style={styles.flex}><AppButton label="Elegir hora" variant="secondary" onPress={() => setPickerMode('time')} /></View></View><FeedbackMessage tone="info">Nueva propuesta: {formatBookingDateTime(scheduledAt.toISOString())}</FeedbackMessage></> : null}
@@ -76,7 +78,7 @@ export function BookingOperationsPanel({ bookingId, operations, onChanged }: { b
           {dialog === 'dispute' ? <><Text style={styles.copy}>Selecciona el motivo principal.</Text><View style={styles.chips}>{categories.map((item) => <Pressable key={item} onPress={() => setCategory(item)} style={[styles.chip, category === item && styles.chipActive]}><Text style={[styles.chipText, category === item && styles.chipTextActive]}>{bookingDisputeCategoryLabels[item]}</Text></Pressable>)}</View><TextInput multiline maxLength={2000} placeholder="Describe qué ocurrió" value={description} onChangeText={setDescription} style={[styles.input, styles.largeInput]} /><Text style={styles.counter}>{description.trim().length}/2000</Text></> : null}
           {failure ? <ErrorMessage>{failure}</ErrorMessage> : null}
           <View style={styles.actions}><View style={styles.flex}><AppButton label="Volver" variant="secondary" disabled={busy} onPress={() => setDialog(null)} /></View><View style={styles.flex}><AppButton label="Confirmar" loading={busy} disabled={!valid} onPress={() => void run(() => dialog === 'cancel' ? cancelBooking(bookingId, reason) : dialog === 'reschedule' ? proposeBookingReschedule(bookingId, scheduledAt) : dialog === 'no_show' ? reportBookingNoShow(bookingId) : createBookingDispute(bookingId, category, description))} /></View></View>
-        </View></View>
+        </ScrollView></View></KeyboardAvoidingView>
       </Modal>
       {pickerMode ? <DateTimePicker value={scheduledAt} mode={pickerMode} minimumDate={minimumDate} onChange={(event: DateTimePickerEvent, value?: Date) => { setPickerMode(null); if (event.type === 'set' && value) setScheduledAt(value); }} /> : null}
     </View>
@@ -86,8 +88,8 @@ export function BookingOperationsPanel({ bookingId, operations, onChanged }: { b
 const styles = StyleSheet.create({
   container: { gap: spacing.md }, proposal: { gap: spacing.sm, padding: spacing.md, borderWidth: 1, borderColor: colors.border, borderRadius: radii.md, backgroundColor: colors.surfaceMuted },
   itemTitle: { color: colors.navy, ...typography.bodyStrong }, copy: { color: colors.textSecondary, ...typography.body }, status: { color: colors.primary, ...typography.label },
-  caseRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: spacing.sm, borderBottomWidth: 1, borderBottomColor: colors.border }, buttonList: { gap: spacing.sm }, actions: { flexDirection: 'row', gap: spacing.sm }, flex: { flex: 1 },
-  backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(7, 22, 40, 0.45)' }, modal: { gap: spacing.md, padding: spacing.xl, paddingBottom: spacing.xl, borderTopLeftRadius: radii.xl, borderTopRightRadius: radii.xl, backgroundColor: colors.surface }, title: { color: colors.navy, ...typography.title },
+  caseRow: { flexDirection: 'row', gap: spacing.sm, justifyContent: 'space-between', paddingVertical: spacing.sm, borderBottomWidth: 1, borderBottomColor: colors.border }, buttonList: { gap: spacing.sm }, actions: { flexDirection: 'row', gap: spacing.sm }, flex: { flex: 1 },
+  backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(7, 22, 40, 0.45)' }, modal: { flexShrink: 1, maxHeight: '90%', overflow: 'hidden', borderTopLeftRadius: radii.xl, borderTopRightRadius: radii.xl, backgroundColor: colors.surface }, modalContent: { gap: spacing.md, padding: spacing.xl }, title: { color: colors.navy, ...typography.title },
   input: { minHeight: 104, padding: spacing.md, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radii.md, color: colors.text, backgroundColor: colors.white, textAlignVertical: 'top', ...typography.body }, largeInput: { minHeight: 130 }, counter: { color: colors.textSecondary, textAlign: 'right', ...typography.caption },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }, chip: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radii.pill, backgroundColor: colors.surface }, chipActive: { borderColor: colors.primary, backgroundColor: colors.primarySoft }, chipText: { color: colors.text, ...typography.caption }, chipTextActive: { color: colors.primary, fontWeight: '700' },
 });

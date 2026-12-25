@@ -10,7 +10,7 @@ import {
   shouldRelockOnForeground,
   type BiometricOutcome,
 } from '@/modules/auth/access-lock';
-import { AuthUserError } from '@/modules/auth/auth-feedback';
+import { AuthUserError, authLinkFailureMessage } from '@/modules/auth/auth-feedback';
 import { deriveAccessState, type AccessState } from '@/modules/auth/access-state';
 import { EMAIL_REDIRECT_URL, establishSessionFromUrl, isPasswordRecoveryUrl, isSupportedAuthCallbackUrl } from '@/modules/auth/deep-link';
 import {
@@ -140,6 +140,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
       activeProfileOwner.current = ownProfile?.id ?? null;
       setProfile(ownProfile);
       setPendingEmail(null);
+      if (!refreshingInPlace) setSessionNotice(null);
       setState(deriveAccessState({ hasSession: true, emailConfirmed: true, profile: ownProfile }));
       return true;
     } catch (error) {
@@ -171,20 +172,26 @@ export function AuthProvider({ children }: PropsWithChildren) {
       if (event === 'SIGNED_IN' && signInInProgress.current) return;
       void hydrate(session);
     });
-    const acceptUrl = ({ url }: { url: string }) => {
+    const acceptUrl = async (url: string) => {
       if (!isSupportedAuthCallbackUrl(url)) return;
-      if (isPasswordRecoveryUrl(url)) setPasswordRecovery(true);
+      const recovery = isPasswordRecoveryUrl(url);
       const operation = beginAuthOperation();
-      void establishSessionFromUrl(url)
-        .then((session) => hydrate(session, undefined, operation))
-        .catch((error) => {
-          if (operation !== authOperation.current) return;
-          setErrorMessage(messageFrom(error));
-          setState('error');
-        });
+      try {
+        const session = await establishSessionFromUrl(url);
+        // Only a link that opened a session may skip the current password.
+        if (recovery) setPasswordRecovery(true);
+        await hydrate(session, undefined, operation);
+      } catch (error) {
+        // IMP-073: a rejected link never replaces the account already open.
+        if (operation === authOperation.current) {
+          const { data } = await supabase.auth.getSession();
+          await hydrate(data.session, undefined, operation);
+        }
+        if (!activeProfileOwner.current) setSessionNotice(authLinkFailureMessage(error, recovery));
+      }
     };
-    const linking = Linking.addEventListener('url', acceptUrl);
-    void Linking.getInitialURL().then((url) => { if (url) acceptUrl({ url }); });
+    const linking = Linking.addEventListener('url', ({ url }) => { void acceptUrl(url); });
+    void Linking.getInitialURL().then((url) => { if (url) void acceptUrl(url); });
     return () => { auth.data.subscription.unsubscribe(); linking.remove(); };
   }, [beginAuthOperation, hydrate]);
 
@@ -314,11 +321,13 @@ export function AuthProvider({ children }: PropsWithChildren) {
           clearLocalAccount('signedOut');
           throw new AuthUserError('No se pudo guardar el acceso seguro en este dispositivo. Inténtalo de nuevo.');
         }
-        if (operation !== authOperation.current) return;
+        // IMP-073: the device already stores these values, so they apply now even
+        // when a newer session event finishes loading the account.
         setRememberAccess(options.rememberAccess);
         setRememberedEmail(options.rememberAccess ? normalizedEmail : null);
         setBiometricEnabled(options.rememberAccess && options.enableBiometrics && biometricAvailable);
         setBiometricLocked(false);
+        if (operation !== authOperation.current) return;
         await hydrate(data.session, undefined, operation);
       } finally {
         signInInProgress.current = false;
@@ -350,12 +359,16 @@ export function AuthProvider({ children }: PropsWithChildren) {
     },
     async forgetThisDevice() {
       // IMP-031 / RF-171: stop remembering this device without ending the current session.
-      await forgetDeviceAccess();
-      await authStorage.setPersistence(false);
-      setRememberAccess(false);
-      setRememberedEmail(null);
-      setBiometricEnabled(false);
-      setBiometricLocked(false);
+      const [preferences, storage] = await Promise.allSettled([forgetDeviceAccess(), authStorage.setPersistence(false)]);
+      if (preferences.status === 'fulfilled') {
+        setRememberAccess(false);
+        setRememberedEmail(null);
+        setBiometricEnabled(false);
+        setBiometricLocked(false);
+      }
+      if (preferences.status === 'rejected' || storage.status === 'rejected') {
+        throw new AuthUserError('No pudimos borrar todo el acceso recordado. Inténtalo de nuevo.');
+      }
     },
     async signUp(input, options = {}) {
       const operation = beginAuthOperation();

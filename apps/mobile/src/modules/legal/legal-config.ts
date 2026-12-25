@@ -31,11 +31,11 @@ export const legalConfig: LegalConfig = {
   supportPhone: 'Atención mediante el Centro de ayuda de la aplicación',
   minimumAge: 18,
   retention: {
-    accountDataAfterClosure: 'hasta 24 meses después del cierre solicitado, para seguridad, reclamos e integridad; después se elimina o anonimiza, salvo obligación legal',
-    chatMessages: 'hasta 24 meses después del cierre del servicio relacionado',
-    supportTickets: 'hasta 24 meses después de cerrar la consulta',
-    reviews: 'mientras estén publicadas y hasta 24 meses después de su retiro para moderación e integridad',
-    locationData: 'la ubicación exacta se limita a la coordinación de una reserva y se conserva hasta 12 meses después de su cierre con acceso restringido',
+    accountDataAfterClosure: 'se conservan con acceso restringido, para seguridad, reclamos e integridad, hasta que pidas su eliminación o anonimización, salvo obligación legal',
+    chatMessages: 'se conservan con acceso restringido después de cerrar el servicio relacionado',
+    supportTickets: 'se conservan con acceso restringido después de cerrar la consulta',
+    reviews: 'visibles mientras estén publicadas; si se retiran, se conservan con acceso restringido para moderación e integridad',
+    locationData: 'la ubicación exacta se usa solo para coordinar una reserva y se conserva con acceso restringido después de su cierre',
   },
   // Versions are recorded server-side when a user accepts them (IMP-032, phase 7 consent).
   terms: { version: '2026-12-19', effectiveDate: '2026-12-19', isDraft: false },

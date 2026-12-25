@@ -77,6 +77,20 @@ describe('IMP-031 sesión según «Recordar acceso»', () => {
     await expect(storage.getItem('sb-auth-token')).resolves.toBe('sesion-nueva');
   });
 
+  it('IMP-073: el verificador del enlace de correo sobrevive al cierre de la app sin recordar acceso', async () => {
+    const storage = new RememberAwareAuthStorage();
+    await storage.setItem('sb-auth-token', 'sesion');
+    await storage.setItem('sb-auth-token-code-verifier', 'verificador');
+    await storage.setPersistence(false);
+    expect(mockEncryptedValues.get('sb-auth-token-code-verifier')).not.toBe('verificador');
+
+    const reopened = new RememberAwareAuthStorage();
+    await expect(reopened.getItem('sb-auth-token')).resolves.toBeNull();
+    await expect(reopened.getItem('sb-auth-token-code-verifier')).resolves.toBe('verificador');
+    await reopened.removeItem('sb-auth-token-code-verifier');
+    expect(mockEncryptedValues.has('sb-auth-token-code-verifier')).toBe(false);
+  });
+
   it('con recordar acceso, persiste cifrada', async () => {
     mockSecureKeys.set('contratame.auth.remember-access', 'true');
     const storage = new RememberAwareAuthStorage();

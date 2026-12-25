@@ -1,0 +1,27 @@
+/** public.notifications.type values that are also delivered as push notifications. */
+export const PUSH_NOTIFICATION_TYPES = [
+  'service_request_created',
+  'service_request_cancelled',
+  'quote_sent',
+  'quote_accepted',
+  'booking_created',
+  'booking_started',
+  'booking_completion_requested',
+  'booking_completed',
+  // MOD-17 booking exceptions.
+  'booking_cancelled',
+  'booking_reschedule_proposed',
+  'booking_reschedule_accepted',
+  'booking_reschedule_rejected',
+  'booking_reschedule_withdrawn',
+  'booking_no_show_reported',
+  'booking_dispute_opened',
+  'booking_case_under_review',
+  'booking_case_resolved',
+  'booking_case_dismissed',
+  'review_received',
+  'message_received',
+  'worker_profile_approved',
+  'worker_profile_rejected',
+  'support_ticket_updated',
+] as const;

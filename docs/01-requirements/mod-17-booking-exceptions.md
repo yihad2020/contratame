@@ -17,7 +17,7 @@ Completar el ciclo operativo de una contratación con cancelación, reprogramaci
 - **RF-211 — Retirar una propuesta.** Quien propuso puede retirar su propuesta pendiente. Las propuestas no vencen automáticamente.
 - **RF-212 — Registrar historial de horario.** La aceptación conserva horario anterior, nuevo horario, proponente, respondiente y timestamps, además de auditoría y notificaciones.
 - **RF-213 — Reportar inasistencia.** Un participante puede reportar a la contraparte desde 30 minutos después de `scheduled_at`, solo si el booking continúa `scheduled`, una vez por participante y booking.
-- **RF-214 — Moderar inasistencia.** El administrador puede poner el caso en revisión, confirmarlo o desestimarlo. Confirmar cancela el booking con un motivo estructurado; desestimar no modifica el booking.
+- **RF-214 — Moderar inasistencia.** El administrador puede poner el caso en revisión, confirmarlo o desestimarlo. Confirmar cancela el booking con un motivo estructurado si sigue programado; si ya estaba cancelado, solo registra la decisión y conserva la cancelación original. Un booking iniciado o completado no admite la confirmación. Desestimar no modifica el booking.
 - **RF-215 — Abrir disputa.** Un participante puede abrir una disputa en `in_progress`, `completion_pending`, `completed` o `cancelled`, con categoría permitida y descripción de 20 a 2000 caracteres.
 - **RF-216 — Evitar casos paralelos duplicados.** Solo puede existir una disputa abierta o en revisión por participante y booking.
 - **RF-217 — Moderar disputa.** El administrador puede pasarla a revisión, resolverla o desestimarla con notas de resolución. La decisión no altera pagos, reseñas ni cuentas.

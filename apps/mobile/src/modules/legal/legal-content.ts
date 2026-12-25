@@ -130,6 +130,7 @@ export const privacySections: LegalSection[] = [
     paragraphs: [
       `Datos de cuenta después de cerrarla: ${legalValue(c.retention.accountDataAfterClosure)}.`,
       `Mensajes del chat: ${legalValue(c.retention.chatMessages)}. Consultas de soporte: ${legalValue(c.retention.supportTickets)}. Reseñas: ${legalValue(c.retention.reviews)}. Ubicación: ${legalValue(c.retention.locationData)}.`,
+      'La app no elimina datos automáticamente al cumplirse un plazo. Puedes pedir la eliminación o anonimización de tus datos desde Ayuda › Hablar con soporte eligiendo «Privacidad»; el equipo revisa cada pedido y te responde por ese medio.',
     ],
   },
   {

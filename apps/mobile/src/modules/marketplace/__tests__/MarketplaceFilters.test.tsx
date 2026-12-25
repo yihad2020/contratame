@@ -37,4 +37,9 @@ describe('MarketplaceFilters', () => {
     expect(baseProps.onClear).toHaveBeenCalledTimes(1);
     expect(baseProps.onApply).toHaveBeenCalledTimes(1);
   });
+
+  test('IMP-073: the first tap on an option works while the keyboard is open', async () => {
+    const screen = await render(<MarketplaceFilters {...baseProps} visible />);
+    expect(screen.getByTestId('marketplace-filters-scroll').props.keyboardShouldPersistTaps).toBe('handled');
+  });
 });

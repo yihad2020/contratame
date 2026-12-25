@@ -27,26 +27,35 @@ import type { ServiceRequestDetail } from '@/modules/service-request/types';
 
 type QuotePanelProps = {
   detail: ServiceRequestDetail;
+  /** Reloads the request and bumps `revision`. */
   onRequestChanged: () => void;
+  /** Changes whenever the quotes must be read again. */
+  revision: number;
 };
 
-export function QuotePanel({ detail, onRequestChanged }: QuotePanelProps) {
+export function QuotePanel({ detail, onRequestChanged, revision }: QuotePanelProps) {
   const [quotes, setQuotes] = useState<QuoteRevision[]>([]);
   const [loading, setLoading] = useState(true);
   const [failure, setFailure] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
+  const loadedRef = useRef(false);
 
   useEffect(() => {
     let current = true;
     void Promise.resolve()
       .then(() => {
         if (!current) return null;
-        setLoading(true);
-        setFailure(null);
+        // Later refreshes are silent so an open quote form is never unmounted.
+        if (!loadedRef.current) {
+          setLoading(true);
+          setFailure(null);
+        }
         return listMyServiceRequestQuotes(detail.request_id);
       })
       .then((loaded) => {
         if (!current || !loaded) return;
+        loadedRef.current = true;
+        setFailure(null);
         const now = Date.now();
         setQuotes(loaded.map((quote) => quote.quote_status === 'pending'
           && quote.valid_until !== null
@@ -55,19 +64,15 @@ export function QuotePanel({ detail, onRequestChanged }: QuotePanelProps) {
           : quote));
       })
       .catch((cause) => {
-        if (current) setFailure(quoteFailureMessage(cause));
+        if (current && !loadedRef.current) setFailure(quoteFailureMessage(cause));
       })
       .finally(() => {
         if (current) setLoading(false);
       });
     return () => { current = false; };
-  }, [detail.request_id, reloadKey]);
+  }, [detail.request_id, reloadKey, revision]);
 
   const latest = currentQuote(quotes);
-  const refreshAll = () => {
-    setReloadKey((value) => value + 1);
-    onRequestChanged();
-  };
 
   return (
     <View style={styles.stack}>
@@ -93,7 +98,7 @@ export function QuotePanel({ detail, onRequestChanged }: QuotePanelProps) {
       ) : null}
 
       {!loading && !failure && detail.perspective === 'worker' ? (
-        <WorkerQuoteComposer detail={detail} hasQuotes={quotes.length > 0} onCreated={refreshAll} />
+        <WorkerQuoteComposer detail={detail} hasQuotes={quotes.length > 0} onCreated={onRequestChanged} />
       ) : null}
 
       {!loading && !failure && quotes.length === 0 ? (
@@ -105,7 +110,8 @@ export function QuotePanel({ detail, onRequestChanged }: QuotePanelProps) {
       ) : null}
 
       {!loading && !failure && detail.perspective === 'customer' && latest ? (
-        <CustomerAcceptance detail={detail} quote={latest} onAccepted={refreshAll} />
+        // Keyed by quote: a new revision restarts the confirmation with its own amount.
+        <CustomerAcceptance key={latest.quote_id} detail={detail} quote={latest} onAccepted={onRequestChanged} />
       ) : null}
 
       {!loading && !failure ? (

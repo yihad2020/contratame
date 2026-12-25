@@ -1,5 +1,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.118.0';
 
+import { PUSH_NOTIFICATION_TYPES } from './push-types.ts';
+
 type WebhookPayload = {
   type?: unknown;
   table?: unknown;
@@ -14,21 +16,7 @@ type ExpoTicket = {
   details?: { error?: unknown } | null;
 };
 
-const ALLOWED_TYPES = new Set([
-  'service_request_created',
-  'service_request_cancelled',
-  'quote_sent',
-  'quote_accepted',
-  'booking_created',
-  'booking_started',
-  'booking_completion_requested',
-  'booking_completed',
-  'review_received',
-  'message_received',
-  'worker_profile_approved',
-  'worker_profile_rejected',
-  'support_ticket_updated',
-]);
+const ALLOWED_TYPES = new Set<string>(PUSH_NOTIFICATION_TYPES);
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 

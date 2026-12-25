@@ -72,6 +72,12 @@ export class LargeSecureStore {
 }
 
 /**
+ * IMP-073: the PKCE verifier of a pending email link is not a session. It is always
+ * kept (encrypted), because Android may close the app while the user reads the email.
+ */
+const isCodeVerifier = (key: string) => key.endsWith('-code-verifier');
+
+/**
  * IMP-031 / RF-171: the session is persisted only while "Recordar acceso" is on.
  * Otherwise it lives in memory for the current process and any persisted copy
  * is deleted, so closing the app requires signing in again.
@@ -95,6 +101,7 @@ export class RememberAwareAuthStorage implements AuthStorage {
   }
 
   async getItem(key: string) {
+    if (isCodeVerifier(key)) return this.persistent.getItem(key);
     this.knownKeys.add(key);
     if (this.memory.has(key)) return this.memory.get(key) ?? null;
     if (await this.shouldPersist()) return this.persistent.getItem(key);
@@ -104,6 +111,7 @@ export class RememberAwareAuthStorage implements AuthStorage {
   }
 
   async setItem(key: string, value: string) {
+    if (isCodeVerifier(key)) return this.persistent.setItem(key, value);
     this.knownKeys.add(key);
     if (await this.shouldPersist()) {
       this.memory.delete(key);
@@ -114,6 +122,7 @@ export class RememberAwareAuthStorage implements AuthStorage {
   }
 
   async removeItem(key: string) {
+    if (isCodeVerifier(key)) return this.persistent.removeItem(key);
     this.knownKeys.add(key);
     this.memory.delete(key);
     await this.persistent.removeItem(key);

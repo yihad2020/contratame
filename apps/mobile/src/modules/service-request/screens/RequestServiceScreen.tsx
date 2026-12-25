@@ -334,7 +334,7 @@ function RequestForm({ profile, initialServiceId, rebook }: { profile: PublicWor
         <Text style={styles.help}>El trabajador verá la zona general. Las coordenadas y la dirección exacta permanecen privadas antes de un booking.</Text>
         <AppButton label="Usar mi ubicación actual" icon="location" variant="secondary" loading={locating} onPress={() => void selectCurrentLocation()} />
         {notice ? <FeedbackMessage tone="info">{notice}</FeedbackMessage> : null}
-        <RequestLocationPicker key={`${mapCoordinate.latitude}:${mapCoordinate.longitude}:${location !== null}`} coordinate={mapCoordinate} selected={location !== null} onChange={(next) => void chooseLocation(next)} />
+        <RequestLocationPicker coordinate={mapCoordinate} selected={location !== null} onChange={(next) => void chooseLocation(next)} />
         {errors.location ? <Text accessibilityRole="alert" style={styles.error}>{errors.location}</Text> : null}
         <FormField
           label="Zona o referencia"

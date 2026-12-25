@@ -46,6 +46,28 @@ export function signInFailureMessage(error: unknown): string {
   return 'No pudimos iniciar sesión. Inténtalo de nuevo.';
 }
 
+/** IMP-073: explanation on the sign-in screen when an email link could not open a session. */
+export function authLinkFailureMessage(error: unknown, recovery: boolean): string {
+  if (classifyAuthFailure(error).kind === 'network') {
+    return 'No pudimos conectar. Revisa tu conexión y vuelve a abrir el enlace del correo.';
+  }
+  return recovery
+    ? 'El enlace para cambiar tu contraseña venció o no corresponde a este teléfono. Solicita uno nuevo y ábrelo aquí.'
+    : 'No pudimos ingresar desde el enlace. Si ya confirmaste tu correo, inicia sesión con tu contraseña.';
+}
+
+/** IMP-073: failure while saving a new password from the account settings. */
+export function passwordChangeFailureMessage(error: unknown): string {
+  if (error instanceof AuthUserError) return error.message;
+  const code = error && typeof error === 'object' ? (error as { code?: unknown }).code : null;
+  if (code === 'same_password') return 'La contraseña nueva debe ser diferente de la actual.';
+  if (code === 'weak_password') return 'La contraseña nueva es muy fácil de adivinar. Elige otra.';
+  const { kind } = classifyAuthFailure(error);
+  if (kind === 'rateLimit') return 'Hiciste demasiados intentos. Espera unos minutos antes de volver a intentarlo.';
+  if (kind === 'network') return 'No pudimos conectar. Revisa tu conexión a internet e inténtalo de nuevo.';
+  return 'No pudimos cambiar tu contraseña. Inténtalo de nuevo.';
+}
+
 export function classifyAuthFailure(error: unknown): AuthFailureFeedback {
   const detail = error && typeof error === 'object' ? error as { code?: unknown; message?: unknown; status?: unknown } : {};
   const code = typeof detail.code === 'string' ? detail.code : '';

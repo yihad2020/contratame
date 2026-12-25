@@ -25,5 +25,5 @@ Las tablas no aceptan escritura directa desde clientes. Todas las mutaciones pas
 
 ## Consecuencias
 
-La cancelación y la inasistencia confirmada terminalizan un booking como `cancelled`. Una reprogramación solo modifica `scheduled_at` cuando la contraparte acepta. Resolver una disputa no modifica automáticamente booking, pagos, reseñas ni estado de cuenta.
+La cancelación y la inasistencia confirmada terminalizan un booking como `cancelled`. Confirmar la inasistencia de un booking ya cancelado conserva su cancelación original. Una reprogramación solo modifica `scheduled_at` cuando la contraparte acepta. Resolver una disputa no modifica automáticamente booking, pagos, reseñas ni estado de cuenta.
 

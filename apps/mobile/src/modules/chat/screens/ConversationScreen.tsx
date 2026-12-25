@@ -82,6 +82,10 @@ export function ConversationScreen({
   const pendingRef = useRef<{ id: string; content: string } | null>(null);
   const sendingRef = useRef(false);
   const syncingRef = useRef(false);
+  /** Where a failed sync has to resume, even if newer messages arrive meanwhile. */
+  const resumeRef = useRef<ReturnType<typeof newestMessageCursor> | undefined>(undefined);
+  /** Last state reported by the realtime channel itself, not by a manual sync. */
+  const channelRef = useRef<ChatConnectionState>('connecting');
   const listRef = useRef<FlatList<ChatMessageView>>(null);
   const scrollAfterChangeRef = useRef(true);
 
@@ -94,15 +98,23 @@ export function ConversationScreen({
     setMessages(next);
   }
 
+  /** IMP-073: the history is complete again, so the failure banners no longer apply. */
+  function recovered() {
+    resumeRef.current = undefined;
+    setHistoryFailure(null);
+    setConnection(channelRef.current);
+  }
+
   async function reconcile(targetConversationId: string) {
     if (syncingRef.current) return;
     syncingRef.current = true;
+    let cursor = resumeRef.current === undefined ? newestMessageCursor(messagesRef.current) : resumeRef.current;
     try {
-      let cursor = newestMessageCursor(messagesRef.current);
       if (!cursor) {
         const page = await listConversationMessages(targetConversationId, null);
         applyMessages(page, true);
         setHasOlder(page.length === CHAT_HISTORY_PAGE_SIZE);
+        recovered();
         return;
       }
       let page: ChatMessage[];
@@ -114,7 +126,9 @@ export function ConversationScreen({
           cursor = { createdAt: newest.created_at, id: newest.message_id };
         }
       } while (page.length === CHAT_SYNC_PAGE_SIZE);
+      recovered();
     } catch (cause) {
+      resumeRef.current = cursor;
       setConnection('error');
       setHistoryFailure(chatFailureMessage(cause));
     } finally {
@@ -126,6 +140,8 @@ export function ConversationScreen({
     let current = true;
     let unsubscribe = () => {};
     messagesRef.current = [];
+    channelRef.current = 'connecting';
+    resumeRef.current = undefined;
 
     async function setup() {
       try {
@@ -147,6 +163,7 @@ export function ConversationScreen({
           },
           (status) => {
             if (!current) return;
+            channelRef.current = status;
             setConnection(status);
             if (status === 'connected') void reconcile(chat.conversation_id);
           },
@@ -156,6 +173,7 @@ export function ConversationScreen({
         applyMessages(page, true);
         setHasOlder(page.length === CHAT_HISTORY_PAGE_SIZE);
         setLoadingMessages(false);
+        recovered();
       } catch (cause) {
         if (!current) return;
         setContext({ kind: 'error', message: chatFailureMessage(cause) });
@@ -206,6 +224,9 @@ export function ConversationScreen({
     try {
       const message = await sendConversationMessage(context.value.conversation_id, pending.id, pending.content);
       applyMessages([message], true);
+      // The connection works again: fetch whatever the failed sync left out.
+      if (resumeRef.current !== undefined) void reconcile(context.value.conversation_id);
+      else setHistoryFailure(null);
       pendingRef.current = null;
       setDraft('');
     } catch (cause) {

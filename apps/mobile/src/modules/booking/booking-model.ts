@@ -169,7 +169,9 @@ export function normalizeBookingOperations(value: unknown): BookingOperations {
     cancelled_at: typeof row.cancelled_at === 'string' ? row.cancelled_at : null,
     cancellation_reason: typeof row.cancellation_reason === 'string' ? row.cancellation_reason : null,
     pending_proposal: pending,
-    my_cases: Array.isArray(row.my_cases) ? row.my_cases as BookingOperations['my_cases'] : [],
+    my_cases: Array.isArray(row.my_cases)
+      ? (row.my_cases as BookingOperations['my_cases']).map((item) => ({ ...item, reported_by_me: item.reported_by_me === true }))
+      : [],
     schedule_history: Array.isArray(row.schedule_history) ? row.schedule_history as BookingOperations['schedule_history'] : [],
   };
 }
