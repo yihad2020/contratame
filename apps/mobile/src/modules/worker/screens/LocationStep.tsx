@@ -7,6 +7,7 @@ import { AppButton } from '@/components/ui/AppButton';
 import { FormField } from '@/components/ui/FormField';
 import { InlineFeedbackBanner } from '@/components/ui/InlineFeedbackBanner';
 import { colors, spacing, typography } from '@/constants/theme';
+import { deviceLocationMessage, PRECISE_LOCATION, requestDeviceLocation } from '@/lib/device-location';
 import { LocationPicker } from '@/modules/worker/components/LocationPicker';
 import type { MapCoordinate } from '@/modules/worker/components/LocationPicker.types';
 import { OnboardingScaffold } from '@/modules/worker/components/OnboardingScaffold';
@@ -70,15 +71,9 @@ export function LocationStep() {
     locatingRef.current = true; setLocating(true);
     setFailure(null); setNotice(null);
     try {
-      const permission = await Location.requestForegroundPermissionsAsync();
-      if (!permission.granted) {
-        setNotice('No diste permiso de ubicación. Puedes elegir tu base en el mapa cuando esté disponible.');
-        return;
-      }
-      const current = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
-      await describe({ latitude: current.coords.latitude, longitude: current.coords.longitude });
-    } catch (cause) {
-      setNotice(workerFailureMessage(cause, 'No pudimos obtener tu ubicación. Selecciona la base manualmente en el mapa.', 'current location'));
+      const outcome = await requestDeviceLocation(PRECISE_LOCATION);
+      if (outcome.ok) await describe(outcome.coordinate);
+      else setNotice(`${deviceLocationMessage(outcome.reason)} También puedes elegir tu base en el mapa.`);
     } finally {
       locatingRef.current = false; setLocating(false);
     }

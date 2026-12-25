@@ -1,5 +1,5 @@
-import { router } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AppButton } from '@/components/ui/AppButton';
@@ -13,6 +13,7 @@ import { cardSurface } from '@/components/ui/ListCard';
 import { colors, radii, sizing, spacing, typography } from '@/constants/theme';
 import { UserAvatar } from '@/modules/avatar/components/UserAvatar';
 import { useWorkerAvatarPaths } from '@/modules/avatar/use-worker-avatars';
+import { openRebook, useRebookOptions, type RebookOption } from '@/modules/booking/rebook';
 import { favoriteFailureMessage } from '@/modules/favorite/favorite-errors';
 import {
   mergeFavoritePages,
@@ -25,6 +26,10 @@ import {
   removeWorkerFavorite,
 } from '@/modules/favorite/favorite-service';
 import type { FavoriteListItem } from '@/modules/favorite/types';
+import { AvailabilityPill } from '@/modules/worker-summary/components/AvailabilityPill';
+import { TrustBadges } from '@/modules/worker-summary/components/TrustBadges';
+import { useWorkerSummaries } from '@/modules/worker-summary/use-worker-summaries';
+import type { WorkerSummary } from '@/modules/worker-summary/worker-summary-model';
 
 export function FavoritesScreen() {
   const [items, setItems] = useState<FavoriteListItem[]>([]);
@@ -33,64 +38,72 @@ export function FavoritesScreen() {
   const [hasMore, setHasMore] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [removingId, setRemovingId] = useState<string | null>(null);
-  const currentRef = useRef(true);
-  const avatarPaths = useWorkerAvatarPaths(items.filter((item) => item.available).map((item) => item.worker_id));
+  const requestRef = useRef(0);
+  const removingRef = useRef(new Set<string>());
+  const availableIds = items.filter((item) => item.available).map((item) => item.worker_id);
+  const avatarPaths = useWorkerAvatarPaths(availableIds);
+  const summaries = useWorkerSummaries(availableIds);
+  const rebookOptions = useRebookOptions('worker', availableIds);
 
   const loadFirstPage = useCallback(async () => {
+    const request = ++requestRef.current;
     setLoading(true);
+    setLoadingMore(false);
     setFailure(null);
     try {
       const page = await listMyWorkerFavorites(null);
-      if (!currentRef.current) return;
+      if (request !== requestRef.current) return;
       setItems(page);
       setHasMore(page.length === FAVORITE_PAGE_SIZE);
     } catch (cause) {
-      if (currentRef.current) setFailure(favoriteFailureMessage(cause));
+      if (request === requestRef.current) setFailure(favoriteFailureMessage(cause));
     } finally {
-      if (currentRef.current) setLoading(false);
+      if (request === requestRef.current) setLoading(false);
     }
   }, []);
 
-  useEffect(() => {
-    currentRef.current = true;
-    const initialLoad = setTimeout(() => { void loadFirstPage(); }, 0);
-    return () => {
-      clearTimeout(initialLoad);
-      currentRef.current = false;
-    };
-  }, [loadFirstPage]);
+  // On focus, because a heart can change in Explorar or in the profile.
+  useFocusEffect(useCallback(() => {
+    void loadFirstPage();
+    return () => { requestRef.current += 1; };
+  }, [loadFirstPage]));
 
   async function loadMore() {
     if (loadingMore) return;
     const cursor = oldestFavoriteCursor(items);
     if (!cursor) return;
+    const request = ++requestRef.current;
     setLoadingMore(true);
     setNotice(null);
     try {
       const page = await listMyWorkerFavorites(cursor);
-      if (!currentRef.current) return;
+      if (request !== requestRef.current) return;
       setItems((current) => mergeFavoritePages(current, page));
       setHasMore(page.length === FAVORITE_PAGE_SIZE);
     } catch (cause) {
-      if (currentRef.current) setNotice(favoriteFailureMessage(cause));
+      if (request === requestRef.current) setNotice(favoriteFailureMessage(cause));
     } finally {
-      if (currentRef.current) setLoadingMore(false);
+      if (request === requestRef.current) setLoadingMore(false);
     }
   }
 
   async function remove(item: FavoriteListItem) {
-    if (removingId) return;
-    setRemovingId(item.worker_id);
+    if (removingRef.current.has(item.worker_id)) return;
+    removingRef.current.add(item.worker_id);
+    // A list requested before this tap must not bring the worker back.
+    requestRef.current += 1;
+    setLoading(false);
+    setLoadingMore(false);
     setNotice(null);
+    setItems((current) => removeFavoriteLocally(current, item.worker_id));
     try {
       await removeWorkerFavorite(item.worker_id);
-      setItems((current) => removeFavoriteLocally(current, item.worker_id));
       setNotice('El trabajador se eliminó de tus favoritos.');
     } catch (cause) {
+      setItems((current) => mergeFavoritePages(current, [item]));
       setNotice(favoriteFailureMessage(cause));
     } finally {
-      setRemovingId(null);
+      removingRef.current.delete(item.worker_id);
     }
   }
 
@@ -101,7 +114,7 @@ export function FavoritesScreen() {
       header={<MarketplaceHeader back={() => router.back()} eyebrow="TU LISTA" title="Favoritos" subtitle="Trabajadores que guardaste para después." />}
     >
       {notice ? <FeedbackMessage tone={notice.includes('eliminó') ? 'success' : 'info'}>{notice}</FeedbackMessage> : null}
-      {loading ? (
+      {loading && items.length === 0 ? (
         <View accessibilityRole="progressbar" style={styles.state}>
           <ActivityIndicator color={colors.primary} />
           <Text style={styles.muted}>Cargando tus favoritos…</Text>
@@ -117,7 +130,7 @@ export function FavoritesScreen() {
         <View style={styles.empty}>
           <View style={styles.emptyIcon}><AppIcon name="heartOutline" size={sizing.iconLg} /></View>
           <Text style={styles.emptyTitle}>Aún no guardaste trabajadores</Text>
-          <Text style={styles.muted}>Abre un perfil público y toca “Agregar a favoritos”.</Text>
+          <Text style={styles.muted}>Toca el corazón de un trabajador en Explorar para guardarlo aquí.</Text>
           <AppButton label="Explorar trabajadores" onPress={() => router.replace('/(app)/explore' as never)} />
         </View>
       ) : null}
@@ -126,7 +139,9 @@ export function FavoritesScreen() {
           item={item}
           avatarPath={avatarPaths[item.worker_id]}
           key={item.worker_id}
-          removing={removingId === item.worker_id}
+          rebook={rebookOptions.get(item.worker_id)}
+          summary={summaries.get(item.worker_id)}
+          onRequest={() => router.push({ pathname: '/(app)/worker/[workerId]/request', params: { workerId: item.worker_id } } as never)}
           onOpen={() => router.push({ pathname: '/(app)/worker/[workerId]', params: { workerId: item.worker_id } } as never)}
           onRemove={() => void remove(item)}
         />
@@ -136,11 +151,14 @@ export function FavoritesScreen() {
   );
 }
 
-function FavoriteCard({ item, avatarPath, removing, onOpen, onRemove }: {
+function FavoriteCard({ item, avatarPath, rebook, summary, onOpen, onRemove, onRequest }: {
   item: FavoriteListItem;
   avatarPath?: string;
-  removing: boolean;
+  /** Present only after a real completed booking with this worker. */
+  rebook?: RebookOption;
+  summary?: WorkerSummary;
   onOpen: () => void;
+  onRequest: () => void;
   onRemove: () => void;
 }) {
   if (!item.available) {
@@ -153,7 +171,7 @@ function FavoriteCard({ item, avatarPath, removing, onOpen, onRemove }: {
             <Text style={styles.muted}>El perfil dejó de ser público. No mostramos información privada.</Text>
           </View>
         </View>
-        <View style={styles.removeAction}><IconButton accessibilityLabel="Quitar de favoritos" disabled={removing} icon="trash" tone="danger" onPress={onRemove} /></View>
+        <View style={styles.removeAction}><IconButton accessibilityLabel="Quitar de favoritos" icon="trash" tone="danger" onPress={onRemove} /></View>
       </View>
     );
   }
@@ -169,7 +187,27 @@ function FavoriteCard({ item, avatarPath, removing, onOpen, onRemove }: {
         </View>
         <AppIcon name="chevronRight" color={colors.textSecondary} size={sizing.iconSm} />
       </Pressable>
-      <View style={styles.removeAction}><IconButton accessibilityLabel={`Quitar a ${item.display_name} de favoritos`} disabled={removing} icon="heart" tone="danger" onPress={onRemove} /></View>
+      {summary ? (
+        <>
+          <TrustBadges
+            averageRating={summary.averageRating}
+            completedBookingCount={summary.completedBookingCount}
+            // Figures exist only for approved workers, and approval is the verification (ADR-001).
+            isVerified
+            max={2}
+            reviewCount={summary.reviewCount}
+          />
+          <AvailabilityPill summary={summary} />
+        </>
+      ) : null}
+      <View style={styles.actions}>
+        <View style={styles.mainAction}>
+          {rebook
+            ? <AppButton accessibilityLabel={`Volver a contratar a ${item.display_name}`} icon="refresh" label="Volver a contratar" onPress={() => openRebook(rebook)} />
+            : <AppButton accessibilityLabel={`Solicitar servicio a ${item.display_name}`} label="Solicitar servicio" onPress={onRequest} variant="secondary" />}
+        </View>
+        <IconButton accessibilityLabel={`Quitar a ${item.display_name} de favoritos`} active icon="heart" tone="danger" onPress={onRemove} />
+      </View>
     </View>
   );
 }
@@ -187,6 +225,8 @@ const styles = StyleSheet.create({
   cardIcon: { width: sizing.touchTarget, height: sizing.touchTarget, alignItems: 'center', justifyContent: 'center', borderRadius: radii.pill, backgroundColor: colors.primarySoft },
   copy: { flex: 1, gap: spacing.xs },
   removeAction: { alignItems: 'flex-end' },
+  actions: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  mainAction: { flex: 1 },
   cardTitle: { color: colors.text, ...typography.bodyStrong },
   category: { color: colors.primary, ...typography.label },
 });

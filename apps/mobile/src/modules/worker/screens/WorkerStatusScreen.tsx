@@ -129,7 +129,10 @@ export function WorkerStatusScreen() {
       ) : null}
 
       {status === 'approved' ? (
-        <Text style={styles.meta}>Tu información laboral aprobada no se edita desde esta sección. Tus datos de cuenta (nombre, teléfono y foto) se actualizan en Mi perfil.</Text>
+        <>
+          <AppButton icon="image" label="Mis fotos y horario" onPress={() => router.push('/(app)/worker-onboarding/manage' as never)} />
+          <Text style={styles.meta}>Puedes cambiar tus fotos y horario cuando quieras. La biografía, los servicios y la zona aprobados no se editan desde aquí; tu nombre, teléfono y foto de cuenta se actualizan en Mi perfil.</Text>
+        </>
       ) : null}
 
       <View style={styles.summary}>

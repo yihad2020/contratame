@@ -20,6 +20,7 @@ import { publicWorkerFailureMessage } from '@/modules/public-worker/public-worke
 import { normalizePublicWorkerId } from '@/modules/public-worker/public-worker-model';
 import { loadPublicWorkerRequestContext } from '@/modules/public-worker/public-worker-service';
 import type { PublicWorkerProfile } from '@/modules/public-worker/types';
+import { deviceLocationMessage, PRECISE_LOCATION, requestDeviceLocation } from '@/lib/device-location';
 import { RequestLocationPicker } from '@/modules/service-request/components/RequestLocationPicker';
 import { serviceRequestFailureMessage } from '@/modules/service-request/service-request-errors';
 import { formatRequestDate, validateServiceRequest } from '@/modules/service-request/service-request-model';
@@ -34,7 +35,13 @@ type ContextState =
   | { kind: 'error'; message: string }
   | { kind: 'ready'; profile: PublicWorkerProfile };
 
-export function RequestServiceScreen({ workerIdParam }: { workerIdParam: string | string[] | undefined }) {
+export function RequestServiceScreen({ workerIdParam, serviceIdParam, rebook = false }: {
+  workerIdParam: string | string[] | undefined;
+  /** Service to preselect; ignored when the worker no longer offers it. */
+  serviceIdParam?: string;
+  /** True when it comes from «Volver a contratar». */
+  rebook?: boolean;
+}) {
   const workerId = normalizePublicWorkerId(workerIdParam);
   const [context, setContext] = useState<ContextState>(workerId ? { kind: 'loading' } : { kind: 'unavailable' });
   const [retry, setRetry] = useState(0);
@@ -56,12 +63,12 @@ export function RequestServiceScreen({ workerIdParam }: { workerIdParam: string 
     <Screen
       contentStyle={styles.screen}
       footer={<MarketplaceNav active="explore" />}
-      header={<MarketplaceHeader back={() => router.back()} eyebrow="SOLICITUD DIRECTA" title="Solicitar servicio" subtitle="Envía los detalles al trabajador elegido." />}
+      header={<MarketplaceHeader back={() => router.back()} eyebrow="SOLICITUD DIRECTA" title={rebook ? 'Volver a contratar' : 'Solicitar servicio'} subtitle="Envía los detalles al trabajador elegido." />}
     >
       {context.kind === 'loading' ? <LoadingContext /> : null}
       {context.kind === 'unavailable' ? <UnavailableContext /> : null}
       {context.kind === 'error' ? <View style={styles.stateCard}><ErrorMessage>{context.message}</ErrorMessage><AppButton label="Reintentar" onPress={() => { setContext({ kind: 'loading' }); setRetry((value) => value + 1); }} /></View> : null}
-      {context.kind === 'ready' ? <RequestForm key={context.profile.worker_id} profile={context.profile} /> : null}
+      {context.kind === 'ready' ? <RequestForm key={context.profile.worker_id} initialServiceId={serviceIdParam} profile={context.profile} rebook={rebook} /> : null}
     </Screen>
   );
 }
@@ -80,11 +87,14 @@ function UnavailableContext() {
   );
 }
 
-function RequestForm({ profile }: { profile: PublicWorkerProfile }) {
+function RequestForm({ profile, initialServiceId, rebook }: { profile: PublicWorkerProfile; initialServiceId?: string; rebook: boolean }) {
   const avatarPaths = useWorkerAvatarPaths([profile.worker_id]);
   const avatarPath = avatarPaths[profile.worker_id];
   const [phase, setPhase] = useState<'form' | 'review' | 'success'>('form');
-  const [selectedServiceId, setSelectedServiceId] = useState('');
+  const [selectedServiceId, setSelectedServiceId] = useState(() => profile.services.some((service) => service.service_id === initialServiceId) ? initialServiceId ?? '' : '');
+  const [rebookNotice] = useState(() => !rebook ? null : selectedServiceId
+    ? 'Ya elegimos el servicio de tu trabajo anterior. Cuéntale qué necesitas esta vez.'
+    : 'El servicio de tu trabajo anterior ya no está disponible. Elige otro de sus servicios.');
   const [description, setDescription] = useState('');
   const [preferredDate, setPreferredDate] = useState('');
   const [preferredTime, setPreferredTime] = useState('');
@@ -146,15 +156,9 @@ function RequestForm({ profile }: { profile: PublicWorkerProfile }) {
     setLocating(true);
     setNotice(null);
     try {
-      const permission = await Location.requestForegroundPermissionsAsync();
-      if (!permission.granted) {
-        setNotice('No diste permiso de ubicación. Puedes marcar el lugar en el mapa cuando esté disponible.');
-        return;
-      }
-      const current = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
-      await chooseLocation({ latitude: current.coords.latitude, longitude: current.coords.longitude });
-    } catch (cause) {
-      setNotice(serviceRequestFailureMessage(cause));
+      const outcome = await requestDeviceLocation(PRECISE_LOCATION);
+      if (outcome.ok) await chooseLocation(outcome.coordinate);
+      else setNotice(`${deviceLocationMessage(outcome.reason)} También puedes marcar el lugar en el mapa.`);
     } finally {
       locatingRef.current = false;
       setLocating(false);
@@ -246,6 +250,7 @@ function RequestForm({ profile }: { profile: PublicWorkerProfile }) {
           <Text style={styles.muted}>{profile.public_area_label}, {profile.city}</Text>
         </View>
       </View>
+      {rebookNotice ? <FeedbackMessage tone="info">{rebookNotice}</FeedbackMessage> : null}
 
       <FormSection label="Servicio">
         <Text style={styles.help}>Elige uno de los servicios activos de este trabajador.</Text>

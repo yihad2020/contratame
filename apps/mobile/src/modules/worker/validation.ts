@@ -1,3 +1,4 @@
+import { MAX_PORTFOLIO_PHOTOS } from '@/modules/worker/portfolio';
 import type {
   CompletionSection,
   PricingType,
@@ -101,7 +102,7 @@ export function validatePortfolioMetadata(titleValue: string, descriptionValue: 
   const errors: Record<string, string> = {};
   if (characterCount(title) < 3 || characterCount(title) > 80) errors.title = 'Escribe entre 3 y 80 caracteres.';
   if (characterCount(description) > 300) errors.description = 'La descripción no puede superar 300 caracteres.';
-  if (currentCount >= 12) errors.count = 'El portafolio admite hasta 12 trabajos.';
+  if (currentCount >= MAX_PORTFOLIO_PHOTOS) errors.count = `Puedes mostrar hasta ${MAX_PORTFOLIO_PHOTOS} trabajos.`;
   return Object.keys(errors).length ? { ok: false as const, errors } : { ok: true as const, value: { title, description: description || null } };
 }
 

@@ -63,9 +63,10 @@ describe('MOD-02 worker validation', () => {
     expect(validateAvailabilityRange(1, start, end, []).ok).toBe(false);
   });
 
-  test('portfolio is valid at zero items and rejects item thirteen', () => {
+  test('portfolio is valid at zero items and rejects a fifth photo', () => {
     expect(validatePortfolioMetadata('Trabajo', '', 0).ok).toBe(true);
-    expect(validatePortfolioMetadata('Trabajo', '', 12).ok).toBe(false);
+    expect(validatePortfolioMetadata('Trabajo', '', 3).ok).toBe(true);
+    expect(validatePortfolioMetadata('Trabajo', '', 4).ok).toBe(false);
   });
 
   test('maps every worker state to product-specific Home copy', () => {

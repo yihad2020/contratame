@@ -3,17 +3,25 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { AppIcon } from '@/components/ui/AppIcon';
 import { colors, radii, sizing, spacing, typography } from '@/constants/theme';
 import { UserAvatar } from '@/modules/avatar/components/UserAvatar';
+import { FavoriteButton } from '@/modules/favorite/components/FavoriteButton';
 import type { SearchRating } from '@/modules/marketplace/search/search-engine';
 import type { MarketplaceResult } from '@/modules/marketplace/types';
 import { formatMarketplaceDistance, formatMarketplacePrice } from '@/modules/marketplace/validation';
-import { WORKER_VERIFIED_LABEL } from '@/modules/verification/verification-model';
+import { AvailabilityPill } from '@/modules/worker-summary/components/AvailabilityPill';
+import { TrustBadges } from '@/modules/worker-summary/components/TrustBadges';
+import type { WorkerSummary } from '@/modules/worker-summary/worker-summary-model';
 
-export function MarketplaceResultCard({ result, onOpen, avatarPath = null, rating = null }: {
+export function MarketplaceResultCard({ result, onOpen, avatarPath = null, rating = null, summary = null, isFavorite, onToggleFavorite }: {
   result: MarketplaceResult;
   onOpen: () => void;
   avatarPath?: string | null;
   /** Average of real public reviews; hidden when the worker has none. */
   rating?: SearchRating | null;
+  /** Availability and real trust figures; the card works without them. */
+  summary?: WorkerSummary | null;
+  /** Undefined until the real state is known; the heart stays hidden. */
+  isFavorite?: boolean;
+  onToggleFavorite?: (wasFavorite: boolean) => void;
 }) {
   const distance = formatMarketplaceDistance(result.distance_m);
   const location = `${distance ? `${distance} · ` : ''}${result.public_area_label}, ${result.city}`;
@@ -22,7 +30,10 @@ export function MarketplaceResultCard({ result, onOpen, avatarPath = null, ratin
     : `${result.years_experience} años de experiencia`;
   const price = formatMarketplacePrice(result.pricing_type, result.price_bob);
 
+  const showHeart = isFavorite !== undefined && onToggleFavorite !== undefined;
+
   return (
+    <View>
     <Pressable
       accessibilityLabel={`Ver perfil de ${result.display_name}`}
       accessibilityRole="button"
@@ -36,13 +47,14 @@ export function MarketplaceResultCard({ result, onOpen, avatarPath = null, ratin
           <UserAvatar name={result.display_name} path={avatarPath} size={68} />
         </View>
         <View style={styles.identity}>
-          <Text numberOfLines={1} style={styles.name}>{result.display_name}</Text>
-          {result.is_verified ? (
-            <View style={styles.verified}>
-              <AppIcon name="certification" color={colors.success} size={16} />
-              <Text style={styles.verifiedText}>{WORKER_VERIFIED_LABEL}</Text>
-            </View>
-          ) : null}
+          <Text numberOfLines={1} style={[styles.name, showHeart && styles.nameWithHeart]}>{result.display_name}</Text>
+          <TrustBadges
+            averageRating={summary?.averageRating}
+            completedBookingCount={summary?.completedBookingCount}
+            isVerified={result.is_verified}
+            max={2}
+            reviewCount={summary?.reviewCount}
+          />
           {rating ? (
             <View accessibilityLabel={`Calificación ${rating.average.toFixed(1)} de 5, ${rating.count} reseña${rating.count === 1 ? '' : 's'}`} accessible style={styles.verified}>
               <AppIcon name="star" color={colors.ochre} size={16} />
@@ -62,6 +74,7 @@ export function MarketplaceResultCard({ result, onOpen, avatarPath = null, ratin
           </View>
         </View>
       </View>
+      <AvailabilityPill summary={summary} />
       {result.service_description ? <Text numberOfLines={2} style={styles.description}>{result.service_description}</Text> : null}
       <View style={styles.factsRow}>
         <View style={styles.experienceChip}>
@@ -78,6 +91,12 @@ export function MarketplaceResultCard({ result, onOpen, avatarPath = null, ratin
         <AppIcon name="chevronRight" color={colors.white} size={sizing.iconSm} />
       </View>
     </Pressable>
+    {showHeart ? (
+      <View style={styles.heart}>
+        <FavoriteButton isFavorite={isFavorite} onToggle={onToggleFavorite} workerName={result.display_name} />
+      </View>
+    ) : null}
+    </View>
   );
 }
 
@@ -121,7 +140,8 @@ const styles = StyleSheet.create({
   identity: { flex: 1, minWidth: 0, gap: spacing.xs },
   name: { paddingRight: spacing.xl, color: colors.text, ...typography.section },
   verified: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  verifiedText: { flexShrink: 1, color: colors.success, ...typography.caption, fontWeight: '700' },
+  nameWithHeart: { paddingRight: sizing.touchTarget },
+  heart: { position: 'absolute', top: spacing.md, right: spacing.sm },
   ratingText: { color: colors.text, ...typography.caption, fontWeight: '700' },
   ratingCount: { color: colors.textSecondary, ...typography.caption },
   matchCue: { color: colors.textSecondary, ...typography.caption },

@@ -12,6 +12,8 @@ type AppButtonProps = {
   loading?: boolean;
   variant?: ButtonVariant;
   icon?: AppIconName;
+  /** Longer description for screen readers when the visible label is short. */
+  accessibilityLabel?: string;
 };
 
 export function AppButton({
@@ -21,6 +23,7 @@ export function AppButton({
   loading = false,
   variant = 'primary',
   icon,
+  accessibilityLabel = label,
 }: AppButtonProps) {
   const isDisabled = disabled || loading;
   const foreground = variant === 'primary' || variant === 'danger' ? colors.white : colors.primary;
@@ -39,7 +42,7 @@ export function AppButton({
 
   return (
     <Pressable
-      accessibilityLabel={loading ? `${label}, en progreso` : label}
+      accessibilityLabel={loading ? `${accessibilityLabel}, en progreso` : accessibilityLabel}
       accessibilityRole="button"
       accessibilityState={{ busy: loading, disabled: isDisabled }}
       disabled={isDisabled}
@@ -73,8 +76,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     borderWidth: 1,
   },
-  content: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm },
-  label: { ...typography.bodyStrong },
+  // The label shrinks inside the padding, so a long one wraps without pushing the icon to the border.
+  content: { maxWidth: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm },
+  label: { flexShrink: 1, textAlign: 'center', ...typography.bodyStrong },
   primary: { backgroundColor: colors.primary, borderColor: colors.primary },
   primaryPressed: { backgroundColor: colors.primaryPressed, borderColor: colors.primaryPressed },
   primaryDisabled: { backgroundColor: colors.primaryDisabled, borderColor: colors.primaryDisabled },

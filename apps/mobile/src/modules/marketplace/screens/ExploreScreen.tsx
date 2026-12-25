@@ -9,7 +9,9 @@ import { MarketplaceNav } from '@/components/ui/MarketplaceNav';
 import { Screen } from '@/components/ui/Screen';
 import { ErrorMessage, FeedbackMessage } from '@/components/ui/Typography';
 import { colors, radii, sizing, spacing, typography } from '@/constants/theme';
+import { deviceLocationMessage } from '@/lib/device-location';
 import { useWorkerAvatarPaths } from '@/modules/avatar/use-worker-avatars';
+import { useWorkerFavorites } from '@/modules/favorite/use-worker-favorites';
 import { CategoryBannerCarousel, hasMarketplaceCategoryBanner } from '@/modules/marketplace/components/CategoryBannerCarousel';
 import { MarketplaceFilters } from '@/modules/marketplace/components/MarketplaceFilters';
 import {
@@ -54,6 +56,7 @@ import {
 } from '@/modules/marketplace/validation';
 import { useMarketplaceMapPoints } from '@/modules/marketplace/use-marketplace-map-points';
 import { useWorkerRatings } from '@/modules/marketplace/worker-ratings';
+import { useWorkerSummaries } from '@/modules/worker-summary/use-worker-summaries';
 
 const initialFilterCheck = validateMarketplaceFilters(emptyMarketplaceDraft);
 if (!initialFilterCheck.ok) throw new Error('Invalid default marketplace filters');
@@ -81,6 +84,8 @@ export function ExploreScreen() {
   const avatarPaths = useWorkerAvatarPaths(workerIds);
   const mapPoints = useMarketplaceMapPoints(workerIds);
   const ratings = useWorkerRatings(workerIds);
+  const summaries = useWorkerSummaries(workerIds);
+  const favorites = useWorkerFavorites(workerIds);
   const [totalCount, setTotalCount] = useState(0);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [failure, setFailure] = useState<string | null>(null);
@@ -242,27 +247,25 @@ export function ExploreScreen() {
     locatingRef.current = true;
     setLocating(true);
     setLocationNotice(null);
-    try {
-      const location = await requestCustomerLocation();
-      if (!location) {
-        const hadLocation = draftRef.current.location !== null;
-        const next = withoutMarketplaceDraftLocation(draftRef.current);
-        if (hadLocation) runSearch(next); else commitDraft(next);
-        setLocationNotice('No diste permiso de ubicación. Puedes seguir explorando normalmente.');
-        return;
-      }
-      const current = draftRef.current;
+    const outcome = await requestCustomerLocation();
+    locatingRef.current = false;
+    setLocating(false);
+    const current = draftRef.current;
+    if (outcome.ok) {
       runSearch({
         ...current,
-        location,
+        location: outcome.coordinate,
         radiusKm: radiusKm === undefined ? current.radiusKm : String(radiusKm ?? ''),
       });
-    } catch (cause) {
-      setLocationNotice(marketplaceFailureMessage(cause, 'No pudimos obtener tu ubicación. Puedes seguir explorando normalmente.', 'current location'));
-    } finally {
-      locatingRef.current = false;
-      setLocating(false);
+      return;
     }
+    const hadLocation = current.location !== null;
+    if (outcome.reason === 'denied') {
+      const next = withoutMarketplaceDraftLocation(current);
+      if (hadLocation) runSearch(next); else commitDraft(next);
+    }
+    setLocationNotice(`${deviceLocationMessage(outcome.reason)} ${hadLocation && outcome.reason !== 'denied'
+      ? 'Mientras tanto usamos tu ubicación anterior.' : 'Puedes seguir explorando normalmente.'}`);
   }
 
   function changeRadius(radiusKm: SearchRadiusKm) {
@@ -308,7 +311,7 @@ export function ExploreScreen() {
       <Screen
         contentStyle={styles.screen}
         footer={<MarketplaceNav active="explore" />}
-        header={<MarketplaceHeader brand title="Explorar" subtitle="Trabajadores aprobados cerca de ti" />}
+        header={<MarketplaceHeader action={{ label: 'Abrir favoritos', icon: 'heartOutline', onPress: () => router.push('/(app)/favorites' as never) }} brand title="Explorar" subtitle="Trabajadores aprobados cerca de ti" />}
       >
       <View style={styles.searchBlock}>
         <View style={styles.searchRow}>
@@ -351,7 +354,7 @@ export function ExploreScreen() {
       </View>
       <View style={styles.quickActions}>
         <View style={styles.quickAction}><AppButton label="Buscar" icon="search" loading={loading && results.length > 0} onPress={submitSearch} /></View>
-        <View style={styles.quickAction}><AppButton label={draft.location ? 'Actualizar ubicación' : 'Cerca de mí'} icon="location" variant="secondary" loading={locating} onPress={() => void locateCustomer()} /></View>
+        <View style={styles.quickAction}><AppButton accessibilityLabel={draft.location ? 'Actualizar mi ubicación' : undefined} label={draft.location ? 'Ubicación' : 'Cerca de mí'} icon="location" variant="secondary" loading={locating} onPress={() => void locateCustomer()} /></View>
       </View>
       {locationNotice ? <FeedbackMessage tone="info">{locationNotice}</FeedbackMessage> : null}
       {errors.radius ? <Text style={styles.errorText}>{errors.radius}</Text> : null}
@@ -422,7 +425,18 @@ export function ExploreScreen() {
         </EmptyResults>
       ) : null}
       <View style={styles.resultList}>
-        {results.map((result) => <MarketplaceResultCard avatarPath={avatarPaths[result.worker_id]} key={result.worker_id} rating={ratings.get(result.worker_id) ?? null} result={result} onOpen={() => openWorker(result.worker_id)} />)}
+        {results.map((result) => (
+          <MarketplaceResultCard
+            avatarPath={avatarPaths[result.worker_id]}
+            isFavorite={favorites.states.get(result.worker_id)}
+            key={result.worker_id}
+            onOpen={() => openWorker(result.worker_id)}
+            onToggleFavorite={(wasFavorite) => void favorites.toggle(result.worker_id, wasFavorite)}
+            rating={ratings.get(result.worker_id) ?? null}
+            result={result}
+            summary={summaries.get(result.worker_id)}
+          />
+        ))}
       </View>
       {pageFailure ? <View style={styles.state}><ErrorMessage>{pageFailure}</ErrorMessage><AppButton label="Reintentar página" variant="secondary" onPress={loadMore} /></View> : null}
       {hasMore ? <AppButton label="Cargar más" variant="secondary" loading={loadingPage} onPress={loadMore} /> : null}

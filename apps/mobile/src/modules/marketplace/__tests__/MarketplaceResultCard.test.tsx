@@ -54,4 +54,20 @@ describe('MarketplaceResultCard', () => {
     expect(screen.queryByText(/Relacionado con/)).toBeNull();
     expect(screen.queryByLabelText(/Calificación/)).toBeNull();
   }, 15000);
+
+  test('IMP-071 shows availability, at most two badges and a heart that does not open the profile', async () => {
+    const onOpen = jest.fn();
+    const onToggleFavorite = jest.fn();
+    const summary = {
+      workerId: result.worker_id, isAvailableToday: true, availability: [], averageRating: 4.9, reviewCount: 8, completedBookingCount: 20,
+    };
+    const screen = await render(<MarketplaceResultCard isFavorite={false} onOpen={onOpen} onToggleFavorite={onToggleFavorite} result={result} summary={summary} />);
+    expect(screen.getByText('Disponible hoy')).toBeTruthy();
+    expect(screen.getByText('Trabajador verificado')).toBeTruthy();
+    expect(screen.getByText('Mejor valorado')).toBeTruthy();
+    expect(screen.queryByText('20 trabajos completados')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Guardar a Miguel R. en favoritos' }));
+    expect(onToggleFavorite).toHaveBeenCalledWith(false);
+    expect(onOpen).not.toHaveBeenCalled();
+  }, 15000);
 });

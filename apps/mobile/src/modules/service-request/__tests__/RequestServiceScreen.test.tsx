@@ -1,0 +1,54 @@
+import { render, waitFor } from '@testing-library/react-native';
+
+import { RequestServiceScreen } from '@/modules/service-request/screens/RequestServiceScreen';
+
+const mockPush = jest.fn();
+jest.mock('expo-router', () => ({
+  router: { push: (...args: unknown[]) => mockPush(...args), back: jest.fn(), replace: jest.fn() },
+  useFocusEffect: (effect: () => void) => { const React = jest.requireActual('react'); React.useEffect(effect, [effect]); },
+}));
+jest.mock('@/components/ui/Screen', () => {
+  const { View } = jest.requireActual('react-native');
+  return { Screen: ({ children }: { children?: unknown }) => <View>{children as never}</View> };
+});
+jest.mock('@/modules/avatar/use-worker-avatars', () => ({ useWorkerAvatarPaths: () => ({}) }));
+jest.mock('@/modules/avatar/avatar-service', () => ({ getAvatarSignedUrl: jest.fn().mockResolvedValue(null) }));
+jest.mock('@/modules/service-request/components/RequestLocationPicker', () => ({ RequestLocationPicker: () => null }));
+jest.mock('@/modules/service-request/service-request-service', () => ({ createServiceRequest: jest.fn() }));
+const mockLoad = jest.fn();
+jest.mock('@/modules/public-worker/public-worker-service', () => ({ loadPublicWorkerRequestContext: (...args: unknown[]) => mockLoad(...args) }));
+
+const workerId = '41000000-0000-4000-8000-000000000001';
+const service = (service_id: string, title: string) => ({
+  service_id, title, category_id: 'c', category_name: 'Plomería', category_slug: 'plomeria', category_icon_key: null, description: null, pricing_type: 'quote', price_bob: null,
+});
+
+jest.setTimeout(30000);
+beforeEach(() => mockLoad.mockResolvedValue({
+  worker_id: workerId, display_name: 'Ana P.', public_area_label: 'Centro', city: 'Santa Cruz',
+  services: [service('s1', 'Grifería'), service('s2', 'Cañerías')], availability: [], portfolio: [],
+}));
+
+const selected = (screen: Awaited<ReturnType<typeof render>>) => screen.getAllByRole('radio').map((option) => option.props.accessibilityState.selected);
+
+describe('IMP-071 re-booking', () => {
+  test('arrives with the worker and the earlier service chosen', async () => {
+    const screen = await render(<RequestServiceScreen rebook serviceIdParam="s2" workerIdParam={workerId} />);
+    await waitFor(() => expect(screen.getByText('Ana P.')).toBeTruthy());
+    expect(selected(screen)).toEqual([false, true]);
+    expect(screen.getByText(/Ya elegimos el servicio/)).toBeTruthy();
+  });
+
+  test('says so when that service is no longer offered', async () => {
+    const screen = await render(<RequestServiceScreen rebook serviceIdParam="gone" workerIdParam={workerId} />);
+    await waitFor(() => expect(screen.getByText(/ya no está disponible/)).toBeTruthy());
+    expect(selected(screen)).toEqual([false, false]);
+  });
+
+  test('a normal request keeps asking for the service without notices', async () => {
+    const screen = await render(<RequestServiceScreen workerIdParam={workerId} />);
+    await waitFor(() => expect(screen.getByText('Ana P.')).toBeTruthy());
+    expect(selected(screen)).toEqual([false, false]);
+    expect(screen.queryByText(/trabajo anterior/)).toBeNull();
+  });
+});

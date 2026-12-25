@@ -12,6 +12,7 @@ import { OnboardingScaffold } from '@/modules/worker/components/OnboardingScaffo
 import { WorkerSurface } from '@/modules/worker/components/WorkerSurface';
 import { useWorkerOnboarding } from '@/modules/worker/onboarding-context';
 import { workerSteps } from '@/modules/worker/onboarding-steps';
+import { MAX_PORTFOLIO_PHOTOS, nextPortfolioSortOrder } from '@/modules/worker/portfolio';
 import { workerFailureMessage } from '@/modules/worker/worker-errors';
 import type { WorkerPortfolioItem } from '@/modules/worker/types';
 import { validatePortfolioMetadata } from '@/modules/worker/validation';
@@ -39,7 +40,7 @@ export function PortfolioStep() {
         workerId: currentDraft.worker.id,
         title: checked.value.title,
         description: checked.value.description,
-        sortOrder: currentDraft.portfolio.length,
+        sortOrder: nextPortfolioSortOrder(currentDraft.portfolio),
       });
       if (added) { setTitle(''); setDescription(''); await reload(); }
     } catch (cause) { setFailure(workerFailureMessage(cause, 'No se pudo agregar la imagen.', 'upload portfolio image')); }
@@ -81,11 +82,11 @@ export function PortfolioStep() {
         </View>
       ) : <Text style={styles.empty}>No agregaste trabajos. Puedes continuar sin portafolio.</Text>}
 
-      <WorkerSurface title={`Agregar trabajo · ${currentDraft.portfolio.length}/12`}>
+      <WorkerSurface title={`Agregar trabajo · ${currentDraft.portfolio.length} / ${MAX_PORTFOLIO_PHOTOS}`}>
         <FormField label="Título" value={title} onChangeText={setTitle} error={errors.title} maxLength={80} placeholder="Ej. Renovación de cocina" />
         <FormField label="Descripción (opcional)" multiline value={description} onChangeText={setDescription} error={errors.description} maxLength={300} placeholder="Explica brevemente qué realizaste." />
         {errors.count ? <Text style={styles.error}>{errors.count}</Text> : null}
-        <AppButton label="Elegir imagen de la galería" icon="image" loading={saving} disabled={currentDraft.portfolio.length >= 12} onPress={() => void add()} />
+        <AppButton label="Elegir imagen de la galería" icon="image" loading={saving} disabled={currentDraft.portfolio.length >= MAX_PORTFOLIO_PHOTOS} onPress={() => void add()} />
         <Text style={styles.help}>JPEG, PNG o WebP; original de hasta aproximadamente 10 MB. Las imágenes grandes se optimizan antes de subir.</Text>
       </WorkerSurface>
       {failure ? <InlineFeedbackBanner message={failure} title="No se pudo completar" tone="danger" /> : null}

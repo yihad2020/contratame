@@ -15,6 +15,8 @@ import type { MarketplaceLocation, MarketplaceMapPoint, MarketplaceResult } from
 import { formatMarketplaceDistance, formatMarketplacePrice } from '@/modules/marketplace/validation';
 
 const RECENTER_RADIUS_M = 3000;
+/** Google Maps never reports a failure (key rejected, no connection): it only stops answering. */
+const MAP_LOAD_WAIT_MS = 12000;
 
 export function MarketplaceWorkerMap({
   avatarPaths, points, results, onOpen, totalCount, userLocation, radiusKm, onRadiusChange, onLocate,
@@ -180,7 +182,9 @@ function MapCanvas({
   userLocation: MarketplaceLocation | null;
 }) {
   const [ready, setReady] = useState(false);
-  const [mapLoaded, setMapLoaded] = useState(false);
+  const [mapStatus, setMapStatus] = useState<'loading' | 'loaded' | 'failed'>('loading');
+  /** Changing it mounts a new native map. */
+  const [attempt, setAttempt] = useState(0);
   const circle = useMemo(
     () => (userLocation && radiusKm !== null ? { center: userLocation, radius: radiusKm * 1000 } : null),
     [radiusKm, userLocation],
@@ -190,6 +194,19 @@ function MapCanvas({
     ? `circle:${circle.center.latitude}:${circle.center.longitude}:${circle.radius}`
     : `points:${userLocation ? `${userLocation.latitude},${userLocation.longitude}` : ''}|${points.map((point) => `${point.worker_id}:${point.latitude}:${point.longitude}`).join('|')}`;
   const framedKey = useRef<string | null>(initialRegion ? viewportKey : null);
+
+  useEffect(() => {
+    if (mapStatus !== 'loading') return undefined;
+    const timer = setTimeout(() => setMapStatus('failed'), MAP_LOAD_WAIT_MS);
+    return () => clearTimeout(timer);
+  }, [attempt, mapStatus]);
+
+  function retry() {
+    framedKey.current = null;
+    setReady(false);
+    setMapStatus('loading');
+    setAttempt((current) => current + 1);
+  }
 
   useEffect(() => {
     if (!ready || framedKey.current === viewportKey) return;
@@ -209,10 +226,11 @@ function MapCanvas({
   return (
     <>
       <MapView
+        key={attempt}
         initialRegion={initialRegion ?? SANTA_CRUZ_REGION}
         mapPadding={{ top: topPadding, right: 12, bottom: bottomPadding, left: 12 }}
         mapType="standard"
-        onMapLoaded={() => setMapLoaded(true)}
+        onMapLoaded={() => setMapStatus('loaded')}
         onMapReady={() => setReady(true)}
         onRegionChangeComplete={onRegionChange}
         provider={PROVIDER_GOOGLE}
@@ -238,10 +256,17 @@ function MapCanvas({
           />
         ))}
       </MapView>
-      {!mapLoaded ? (
+      {mapStatus === 'failed' ? (
+        <View style={styles.loadingOverlay}>
+          <AppIcon color={colors.textSecondary} name="location" size={sizing.iconLg} />
+          <Text style={styles.failureTitle}>No pudimos cargar el mapa</Text>
+          <Text style={styles.failureCopy}>Los trabajadores siguen disponibles en la lista.</Text>
+          <AppButton label="Reintentar" onPress={retry} variant="secondary" />
+        </View>
+      ) : mapStatus === 'loading' ? (
         <View pointerEvents="none" style={styles.loadingOverlay}>
           <AppIcon color={colors.primary} name="location" size={sizing.iconLg} />
-          <Text style={styles.loadingText}>Cargando ubicaciones...</Text>
+          <Text style={styles.loadingText}>Cargando mapa…</Text>
         </View>
       ) : null}
     </>
@@ -292,6 +317,8 @@ const styles = StyleSheet.create({
   map: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 },
   loadingOverlay: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'center', justifyContent: 'center', gap: spacing.sm, backgroundColor: colors.surface },
   loadingText: { color: colors.textSecondary, ...typography.label },
+  failureTitle: { color: colors.text, textAlign: 'center', ...typography.bodyStrong },
+  failureCopy: { paddingHorizontal: spacing.lg, color: colors.textSecondary, textAlign: 'center', ...typography.caption },
   mapButton: { width: sizing.touchTarget, height: sizing.touchTarget, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radii.lg, backgroundColor: colors.surface },
   expandButton: { position: 'absolute', top: spacing.md, right: spacing.md },
   pressedSurface: { backgroundColor: colors.surfaceMuted },

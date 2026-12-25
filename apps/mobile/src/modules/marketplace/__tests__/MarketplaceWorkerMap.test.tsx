@@ -41,6 +41,28 @@ const userLocation = { latitude: -17.78, longitude: -63.18 };
 beforeEach(() => jest.clearAllMocks());
 
 describe('MarketplaceWorkerMap', () => {
+  test('stops loading with a retry when Google Maps never answers, and recovers', async () => {
+    jest.useFakeTimers();
+    try {
+      const screen = await render(<MarketplaceWorkerMap {...baseProps} onOpen={jest.fn()} />);
+      // A rejected key still reports the map as ready, but never as loaded.
+      await act(async () => { screen.getByTestId('map-view').props.onMapReady(); });
+      expect(screen.getByText('Cargando mapa…')).toBeTruthy();
+      await act(async () => { jest.advanceTimersByTime(12_000); });
+      expect(screen.queryByText('Cargando mapa…')).toBeNull();
+      expect(screen.getByText('No pudimos cargar el mapa')).toBeTruthy();
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Reintentar' }));
+      expect(screen.getByText('Cargando mapa…')).toBeTruthy();
+      await act(async () => { screen.getByTestId('map-view').props.onMapLoaded(); });
+      await act(async () => { jest.advanceTimersByTime(12_000); });
+      expect(screen.queryByText('Cargando mapa…')).toBeNull();
+      expect(screen.queryByText('No pudimos cargar el mapa')).toBeNull();
+    } finally {
+      jest.useRealTimers();
+    }
+  }, 15000);
+
   test('opens a compact worker preview and its profile action from a marker', async () => {
     const onOpen = jest.fn();
     const screen = await render(

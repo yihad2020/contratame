@@ -1,4 +1,4 @@
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { colors, radii, sizing, spacing, typography } from '@/constants/theme';
 import { radiusLabel, radiusOptionsFor, type SearchRadiusKm } from '@/modules/marketplace/search-radius';
@@ -17,7 +17,7 @@ export function SearchRadiusSelector({ radiusKm, onChange, disabled = false, has
         <Text style={styles.label}>Radio de búsqueda</Text>
         {!hasLocation ? <Text style={styles.hint}>Usa tu ubicación</Text> : null}
       </View>
-      <ScrollView contentContainerStyle={styles.options} horizontal keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false}>
+      <View style={styles.options}>
         {radiusOptionsFor(radiusKm).map((option) => {
           const selected = option === radiusKm;
           return (
@@ -34,7 +34,7 @@ export function SearchRadiusSelector({ radiusKm, onChange, disabled = false, has
             </Pressable>
           );
         })}
-      </ScrollView>
+      </View>
     </View>
   );
 }
@@ -44,8 +44,9 @@ const styles = StyleSheet.create({
   heading: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: spacing.sm },
   label: { color: colors.text, ...typography.label },
   hint: { color: colors.textSecondary, ...typography.caption },
-  options: { gap: spacing.sm },
-  option: { minWidth: 60, minHeight: sizing.touchTarget, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.md, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radii.lg, backgroundColor: colors.surface },
+  // Shares the row between all options and wraps when they do not fit, so none is cut off.
+  options: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
+  option: { flexGrow: 1, minWidth: sizing.touchTarget, minHeight: sizing.touchTarget, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.xs, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radii.lg, backgroundColor: colors.surface },
   optionSelected: { borderColor: colors.primary, backgroundColor: colors.primary },
   optionLabel: { color: colors.text, ...typography.label },
   optionLabelSelected: { color: colors.white },

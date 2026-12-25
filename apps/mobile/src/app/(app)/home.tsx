@@ -15,6 +15,9 @@ import { HomeAttentionBanner } from '@/modules/notification/components/HomeAtten
 import { useHomeAttention } from '@/modules/notification/use-home-attention';
 import { PerspectiveSwitch } from '@/modules/perspective/components/PerspectiveSwitch';
 import { usePerspective } from '@/modules/perspective/perspective-context';
+import { ReviewPromptCard } from '@/modules/review/components/ReviewPromptCard';
+import { usePendingReview } from '@/modules/review/pending-review';
+import { AvailabilityTodayCard } from '@/modules/worker/components/AvailabilityTodayCard';
 import type { WorkerProfile } from '@/modules/worker/types';
 import { workerFailureMessage } from '@/modules/worker/worker-errors';
 import { getWorkerCardCopy } from '@/modules/worker/validation';
@@ -29,6 +32,7 @@ export default function HomeScreen() {
   const startingWorkerRef = useRef(false);
   const { perspective, refreshEligibility } = usePerspective();
   const attention = useHomeAttention(user?.id ?? null, perspective);
+  const pendingReview = usePendingReview(perspective === 'customer');
 
   useFocusEffect(useCallback(() => {
     let active = true;
@@ -92,6 +96,10 @@ export default function HomeScreen() {
         onRetry={() => void attention.reload()}
         opening={attention.opening}
       />
+      {pendingReview.review ? <ReviewPromptCard {...pendingReview.review} onDismiss={pendingReview.dismiss} /> : null}
+      {perspective === 'worker' && worker?.approval_status === 'approved' ? (
+        <AvailabilityTodayCard onManage={() => router.push('/(app)/worker-onboarding/manage' as never)} />
+      ) : null}
       <HomeActionBanner
         onExplore={() => router.push('/(app)/explore' as never)}
         onWorkerPress={() => void openWorkerProfile()}

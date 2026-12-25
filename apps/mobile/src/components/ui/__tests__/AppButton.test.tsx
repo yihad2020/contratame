@@ -1,5 +1,7 @@
 import { fireEvent, render } from '@testing-library/react-native';
 
+import { StyleSheet } from 'react-native';
+
 import { AppButton } from '@/components/ui/AppButton';
 
 describe('AppButton accessibility', () => {
@@ -19,5 +21,13 @@ describe('AppButton accessibility', () => {
 
     await fireEvent.press(screen.getByRole('button', { name: 'Continuar' }));
     expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
+  test('a long label shrinks inside the button instead of pushing the icon to the border', async () => {
+    const screen = await render(<AppButton accessibilityLabel="Actualizar mi ubicación" icon="location" label="Actualizar ubicación" onPress={jest.fn()} />);
+    expect(screen.getByRole('button', { name: 'Actualizar mi ubicación' })).toBeTruthy();
+    const label = screen.getByText('Actualizar ubicación');
+    expect(StyleSheet.flatten(label.props.style)).toEqual(expect.objectContaining({ flexShrink: 1 }));
+    expect(StyleSheet.flatten(label.parent?.props.style)).toEqual(expect.objectContaining({ maxWidth: '100%' }));
   });
 });

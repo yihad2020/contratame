@@ -1,5 +1,5 @@
-import { router } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import { AppButton } from '@/components/ui/AppButton';
@@ -23,8 +23,10 @@ import {
   normalizeBookingId,
 } from '@/modules/booking/booking-model';
 import { getMyBooking, getMyBookingOperations, transitionBooking } from '@/modules/booking/booking-service';
+import { openRebook, useRebookOptions } from '@/modules/booking/rebook';
 import type { BookingAction, BookingDetail, BookingOperations, BookingStatus } from '@/modules/booking/types';
 import { ReviewCard } from '@/modules/review/components/ReviewCard';
+import { ReviewPromptCard } from '@/modules/review/components/ReviewPromptCard';
 import { canCreateBookingReview } from '@/modules/review/review-model';
 import { getMyBookingReview } from '@/modules/review/review-service';
 import type { BookingReview } from '@/modules/review/types';
@@ -38,20 +40,25 @@ type DetailState =
 export function BookingDetailScreen({ bookingIdParam }: { bookingIdParam: string | string[] | undefined }) {
   const bookingId = normalizeBookingId(bookingIdParam);
   const [state, setState] = useState<DetailState>(bookingId ? { kind: 'loading' } : { kind: 'unavailable' });
-  const [attempt, setAttempt] = useState(0);
+  const requestRef = useRef(0);
 
-  useEffect(() => {
+  const load = useCallback(() => {
     if (!bookingId) return;
-    let current = true;
+    const request = ++requestRef.current;
     void Promise.all([getMyBooking(bookingId), getMyBookingReview(bookingId), getMyBookingOperations(bookingId)])
       .then(([detail, review, operations]) => {
-        if (current) setState(detail && operations ? { kind: 'ready', detail, review, operations } : { kind: 'unavailable' });
+        if (request === requestRef.current) setState(detail && operations ? { kind: 'ready', detail, review, operations } : { kind: 'unavailable' });
       })
       .catch((cause) => {
-        if (current) setState({ kind: 'error', message: bookingFailureMessage(cause) });
+        if (request === requestRef.current) setState({ kind: 'error', message: bookingFailureMessage(cause) });
       });
-    return () => { current = false; };
-  }, [attempt, bookingId]);
+  }, [bookingId]);
+
+  // On focus, so coming back from the review shows it instead of asking again.
+  useFocusEffect(useCallback(() => {
+    load();
+    return () => { requestRef.current += 1; };
+  }, [load]));
 
   return (
     <Screen
@@ -69,11 +76,11 @@ export function BookingDetailScreen({ bookingIdParam }: { bookingIdParam: string
       {state.kind === 'error' ? (
         <View style={styles.state}>
           <ErrorMessage>{state.message}</ErrorMessage>
-          <AppButton label="Reintentar" onPress={() => { setState({ kind: 'loading' }); setAttempt((value) => value + 1); }} />
+          <AppButton label="Reintentar" onPress={() => { setState({ kind: 'loading' }); load(); }} />
         </View>
       ) : null}
       {state.kind === 'ready' ? (
-        <ReadyBooking detail={state.detail} review={state.review} operations={state.operations} onChanged={() => setAttempt((value) => value + 1)} />
+        <ReadyBooking detail={state.detail} review={state.review} operations={state.operations} onChanged={load} />
       ) : null}
     </Screen>
   );
@@ -94,6 +101,8 @@ function ReadyBooking({ detail, review, operations, onChanged }: { detail: Booki
     ? detail.worker_display_name
     : detail.customer_display_name;
   const avatarPaths = useContextAvatarPaths('booking', [detail.booking_id]);
+  const canRebook = detail.perspective === 'customer' && detail.booking_status === 'completed';
+  const rebook = useRebookOptions('booking', canRebook ? [detail.booking_id] : []).get(detail.booking_id);
   return (
     <>
       <View style={styles.hero}>
@@ -109,7 +118,12 @@ function ReadyBooking({ detail, review, operations, onChanged }: { detail: Booki
         </View>
         <Text style={styles.price}>{formatBookingAmount(detail.agreed_price_bob)}</Text>
         <Text style={styles.schedule}>Programado: {formatBookingDateTime(detail.scheduled_at)}</Text>
+        {rebook ? <AppButton icon="refresh" label="Volver a contratar" onPress={() => openRebook(rebook)} variant="secondary" /> : null}
       </View>
+
+      {canCreateBookingReview(detail.perspective, detail.booking_status, review) ? (
+        <ReviewPromptCard bookingId={detail.booking_id} serviceTitle={detail.service_title} workerName={detail.worker_display_name} />
+      ) : null}
 
       <DetailSection title="Trabajo acordado">
         <DetailRow label="Descripción de la solicitud" value={detail.job_description} />
@@ -158,15 +172,6 @@ function ReadyBooking({ detail, review, operations, onChanged }: { detail: Booki
         <DetailSection title="Reseña del servicio">
           <ReviewCard review={review} variant={detail.perspective === 'customer' ? 'own' : 'participant'} />
           <FeedbackMessage tone="info">La reseña enviada es de solo lectura.</FeedbackMessage>
-        </DetailSection>
-      ) : canCreateBookingReview(detail.perspective, detail.booking_status, review) ? (
-        <DetailSection title="Reseña del servicio">
-          <Text style={styles.value}>Tu experiencia ayuda a construir una reputación real del trabajador.</Text>
-          <AppButton
-            label="Calificar servicio"
-            icon="edit"
-            onPress={() => router.push({ pathname: '/(app)/booking/[bookingId]/review', params: { bookingId: detail.booking_id } } as never)}
-          />
         </DetailSection>
       ) : null}
       <AppButton

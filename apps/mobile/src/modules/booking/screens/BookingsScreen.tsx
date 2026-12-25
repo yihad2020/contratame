@@ -23,7 +23,10 @@ import {
   mergeBookingPages,
 } from '@/modules/booking/booking-model';
 import { listMyBookings } from '@/modules/booking/booking-service';
+import { openRebook, useRebookOptions, type RebookOption } from '@/modules/booking/rebook';
 import type { BookingListItem, BookingStatus } from '@/modules/booking/types';
+import { ReviewPromptCard } from '@/modules/review/components/ReviewPromptCard';
+import { usePendingReview } from '@/modules/review/pending-review';
 import type { ServiceRequestPerspective } from '@/modules/service-request/types';
 
 export function BookingsScreen() {
@@ -37,6 +40,10 @@ export function BookingsScreen() {
   const [pageFailure, setPageFailure] = useState<string | null>(null);
   const requestRef = useRef(0);
   const avatarPaths = useContextAvatarPaths('booking', items.map((item) => item.booking_id));
+  const rebookOptions = useRebookOptions('booking', items
+    .filter((item) => item.perspective === 'customer' && item.booking_status === 'completed')
+    .map((item) => item.booking_id));
+  const pendingReview = usePendingReview(perspective === 'customer');
 
   const load = useCallback(async (currentPerspective: ServiceRequestPerspective, offset: number, reset: boolean) => {
     const request = ++requestRef.current;
@@ -85,6 +92,7 @@ export function BookingsScreen() {
           <Text style={styles.modeHint}>Cambia el modo desde Inicio.</Text>
         </View>
       ) : null}
+      {pendingReview.review ? <ReviewPromptCard {...pendingReview.review} onDismiss={pendingReview.dismiss} /> : null}
       {!loading && !failure ? <Text style={styles.count}>{totalCount} trabajo{totalCount === 1 ? '' : 's'}</Text> : null}
       {loading && items.length === 0 ? <View accessibilityLabel="Cargando trabajos" accessibilityRole="progressbar" style={styles.loading}><ActivityIndicator color={colors.primary} /><Text style={styles.muted}>Cargando trabajos…</Text></View> : null}
       {failure ? <View style={styles.feedback}><ErrorMessage>{failure}</ErrorMessage><AppButton label="Reintentar" onPress={() => void load(perspective, 0, true)} /></View> : null}
@@ -95,7 +103,7 @@ export function BookingsScreen() {
           <Text style={styles.muted}>Aparecerán aquí después de aceptar una cotización.</Text>
         </View>
       ) : null}
-      <View style={styles.list}>{items.map((item) => <BookingCard avatarPath={avatarPaths[item.booking_id]} key={item.booking_id} item={item} />)}</View>
+      <View style={styles.list}>{items.map((item) => <BookingCard avatarPath={avatarPaths[item.booking_id]} key={item.booking_id} item={item} rebook={rebookOptions.get(item.booking_id)} />)}</View>
       {pageFailure ? <View style={styles.feedback}><ErrorMessage>{pageFailure}</ErrorMessage><AppButton label="Reintentar página" variant="secondary" onPress={() => void load(perspective, items.length, false)} /></View> : null}
       {hasMore ? <AppButton label="Cargar más" variant="secondary" loading={loadingPage} onPress={() => void load(perspective, items.length, false)} /> : null}
     </Screen>
@@ -103,8 +111,9 @@ export function BookingsScreen() {
 }
 
 
-function BookingCard({ item, avatarPath }: { item: BookingListItem; avatarPath?: string }) {
+function BookingCard({ item, avatarPath, rebook }: { item: BookingListItem; avatarPath?: string; rebook?: RebookOption }) {
   return (
+    <View style={styles.cardGroup}>
     <Pressable
       accessibilityLabel={`Ver trabajo ${item.service_title} con ${item.counterpart_display_name}`}
       accessibilityRole="button"
@@ -123,6 +132,8 @@ function BookingCard({ item, avatarPath }: { item: BookingListItem; avatarPath?:
       <View style={styles.metaRow}><AppIcon name="time" color={colors.textSecondary} size={sizing.iconSm} /><Text style={styles.meta}>{formatBookingDateTime(item.scheduled_at)}</Text></View>
       <View style={styles.openRow}><Text style={styles.openLabel}>Ver trabajo</Text><AppIcon name="chevronRight" size={sizing.iconSm} /></View>
     </Pressable>
+    {rebook ? <AppButton accessibilityLabel={`Volver a contratar a ${item.counterpart_display_name}`} icon="refresh" label="Volver a contratar" onPress={() => openRebook(rebook)} variant="secondary" /> : null}
+    </View>
   );
 }
 
@@ -145,6 +156,7 @@ const styles = StyleSheet.create({
   emptyTitle: { color: colors.navy, textAlign: 'center', ...typography.title },
   muted: { color: colors.textSecondary, textAlign: 'center', ...typography.body },
   list: { gap: spacing.md },
+  cardGroup: { gap: spacing.sm },
   card: { gap: spacing.md, ...cardSurface },
   pressed: { opacity: 0.76 },
   cardTop: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },

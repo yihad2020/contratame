@@ -1,5 +1,7 @@
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 
+import { StyleSheet } from 'react-native';
+
 import { ExploreScreen } from '@/modules/marketplace/screens/ExploreScreen';
 import type { MarketplaceFilters, MarketplaceResult } from '@/modules/marketplace/types';
 
@@ -13,6 +15,8 @@ jest.mock('@/modules/avatar/use-worker-avatars', () => ({ useWorkerAvatarPaths: 
 jest.mock('@/modules/avatar/avatar-service', () => ({ getAvatarSignedUrl: jest.fn().mockResolvedValue(null) }));
 jest.mock('@/modules/marketplace/use-marketplace-map-points', () => ({ useMarketplaceMapPoints: () => [] }));
 jest.mock('@/modules/marketplace/worker-ratings', () => ({ useWorkerRatings: () => new Map() }));
+jest.mock('@/modules/worker-summary/use-worker-summaries', () => ({ useWorkerSummaries: () => new Map() }));
+jest.mock('@/modules/favorite/use-worker-favorites', () => ({ useWorkerFavorites: () => ({ states: new Map(), toggle: jest.fn() }) }));
 jest.mock('@/modules/marketplace/components/MarketplaceWorkerMap', () => ({ MarketplaceWorkerMap: () => null }));
 const mockGranted = jest.fn();
 const mockRequest = jest.fn();
@@ -93,7 +97,7 @@ describe('IMP-069 ExploreScreen', () => {
   test('choosing a radius asks for location, filters, and offers to widen it when empty', async () => {
     const screen = await render(<ExploreScreen />);
     await waitFor(() => expect(screen.getByText('Ana P.')).toBeTruthy());
-    mockRequest.mockResolvedValue(here);
+    mockRequest.mockResolvedValue({ ok: true, coordinate: here });
     mockSearch.mockImplementation(async (filters: MarketplaceFilters) => (filters.radiusM === 2000 ? [] : [ana]));
     await fireEvent.press(screen.getByLabelText('Buscar a menos de 2 km'));
     await waitFor(() => expect(screen.getByText('No hay trabajadores a menos de 2 km.')).toBeTruthy());
@@ -103,11 +107,30 @@ describe('IMP-069 ExploreScreen', () => {
   });
 
   test('declining the location keeps the results', async () => {
-    mockRequest.mockResolvedValue(null);
+    mockRequest.mockResolvedValue({ ok: false, reason: 'denied' });
     const screen = await render(<ExploreScreen />);
     await waitFor(() => expect(screen.getByText('Ana P.')).toBeTruthy());
     await fireEvent.press(screen.getByLabelText('Cerca de mí'));
     await waitFor(() => expect(screen.getByText(/No diste permiso/)).toBeTruthy());
     expect(screen.getByText('Ana P.')).toBeTruthy();
+  });
+
+  test('a failed location update keeps the previous location and says why', async () => {
+    mockGranted.mockResolvedValue(here);
+    mockRequest.mockResolvedValue({ ok: false, reason: 'unavailable' });
+    const screen = await render(<ExploreScreen />);
+    await waitFor(() => expect(screen.getByText('Ubicación')).toBeTruthy());
+    await fireEvent.press(screen.getByLabelText('Actualizar mi ubicación'));
+    await waitFor(() => expect(screen.getByText(/no pudo obtener la ubicación.*usamos tu ubicación anterior/)).toBeTruthy());
+    expect(lastFilters().location).toEqual(here);
+    expect(screen.getByLabelText('Actualizar mi ubicación')).toBeTruthy();
+  });
+
+  test('every radius option is laid out in a wrapping row, not in a horizontal scroller', async () => {
+    const screen = await render(<ExploreScreen />);
+    await waitFor(() => expect(screen.getByText('Ana P.')).toBeTruthy());
+    for (const label of ['2 km', '5 km', '10 km', '25 km', 'Sin límite']) expect(screen.getByText(label)).toBeTruthy();
+    const row = screen.getByLabelText('Buscar a menos de 2 km').parent;
+    expect(StyleSheet.flatten(row?.props.style)).toEqual(expect.objectContaining({ flexDirection: 'row', flexWrap: 'wrap' }));
   });
 });

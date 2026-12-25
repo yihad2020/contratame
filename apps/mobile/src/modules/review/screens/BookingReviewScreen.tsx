@@ -17,6 +17,7 @@ import { formatBookingAmount, formatBookingDateTime, normalizeBookingId } from '
 import { getMyBooking } from '@/modules/booking/booking-service';
 import type { BookingDetail } from '@/modules/booking/types';
 import { ReviewCard } from '@/modules/review/components/ReviewCard';
+import { normalizeRatingParam } from '@/modules/review/pending-review';
 import { reviewFailureMessage } from '@/modules/review/review-errors';
 import { canCreateBookingReview, reviewIdentityOptions, validateReviewDraft } from '@/modules/review/review-model';
 import { createBookingReview, getMyBookingReview } from '@/modules/review/review-service';
@@ -28,12 +29,16 @@ type State =
   | { kind: 'error'; message: string }
   | { kind: 'ready'; booking: BookingDetail; review: BookingReview | null };
 
-export function BookingReviewScreen({ bookingIdParam }: { bookingIdParam: string | string[] | undefined }) {
+export function BookingReviewScreen({ bookingIdParam, ratingParam }: {
+  bookingIdParam: string | string[] | undefined;
+  /** Star already tapped in the review prompt; it can still be changed here. */
+  ratingParam?: string | string[];
+}) {
   const bookingId = normalizeBookingId(bookingIdParam);
   const { profile } = useAuth();
   const avatarPaths = useContextAvatarPaths('booking', bookingId ? [bookingId] : []);
   const [state, setState] = useState<State>(bookingId ? { kind: 'loading' } : { kind: 'unavailable' });
-  const [rating, setRating] = useState<number | null>(null);
+  const [rating, setRating] = useState<number | null>(() => normalizeRatingParam(ratingParam));
   const [comment, setComment] = useState('');
   const [identity, setIdentity] = useState<ReviewIdentity>('named');
   const [submitting, setSubmitting] = useState(false);

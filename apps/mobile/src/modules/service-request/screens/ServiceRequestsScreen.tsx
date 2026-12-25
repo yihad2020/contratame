@@ -14,6 +14,8 @@ import { UserAvatar } from '@/modules/avatar/components/UserAvatar';
 import { useContextAvatarPaths } from '@/modules/avatar/use-context-avatars';
 import { usePerspective } from '@/modules/perspective/perspective-context';
 import { perspectiveCopy } from '@/modules/perspective/perspective-model';
+import { ReviewPromptCard } from '@/modules/review/components/ReviewPromptCard';
+import { usePendingReview } from '@/modules/review/pending-review';
 import { serviceRequestFailureMessage } from '@/modules/service-request/service-request-errors';
 import {
   formatRequestDate,
@@ -39,6 +41,7 @@ export function ServiceRequestsScreen() {
   const [failure, setFailure] = useState<string | null>(null);
   const [pageFailure, setPageFailure] = useState<string | null>(null);
   const requestRef = useRef(0);
+  const pendingReview = usePendingReview(perspective === 'customer');
   const avatarPaths = useContextAvatarPaths('request', items.map((item) => item.request_id));
 
   const load = useCallback(async (currentPerspective: ServiceRequestPerspective, offset: number, reset: boolean) => {
@@ -97,6 +100,7 @@ export function ServiceRequestsScreen() {
         <AppIcon name="calendar" color={colors.primary} size={sizing.iconSm} />
         <Text style={styles.jobsLabel}>Ver mis trabajos contratados</Text>
       </Pressable>
+      {pendingReview.review ? <ReviewPromptCard {...pendingReview.review} onDismiss={pendingReview.dismiss} /> : null}
       {!loading && !failure ? <Text style={styles.count}>{totalCount} solicitud{totalCount === 1 ? '' : 'es'}</Text> : null}
       {loading && items.length === 0 ? <View accessibilityLabel="Cargando solicitudes" accessibilityRole="progressbar" style={styles.loading}><ActivityIndicator color={colors.primary} /><Text style={styles.muted}>Cargando solicitudes…</Text></View> : null}
       {failure ? <View style={styles.feedback}><ErrorMessage>{failure}</ErrorMessage><AppButton label="Reintentar" onPress={() => void load(perspective, 0, true)} /></View> : null}

@@ -12,6 +12,26 @@ export async function getWorkerFavoriteState(workerId: string) {
   return data === true;
 }
 
+const FAVORITE_BATCH_SIZE = 50;
+
+/** Which of these workers are favorites of the current account. */
+export async function listFavoriteWorkerIds(workerIds: string[]): Promise<Set<string>> {
+  const ids = [...new Set(workerIds)];
+  const favorites = new Set<string>();
+  for (let index = 0; index < ids.length; index += FAVORITE_BATCH_SIZE) {
+    const { data, error } = await supabase.rpc('list_my_favorite_worker_ids', {
+      p_worker_ids: ids.slice(index, index + FAVORITE_BATCH_SIZE),
+    });
+    if (error) {
+      // A single profile can still ask with the original function if the batch one is not deployed.
+      if (error.code === 'PGRST202' && ids.length === 1) return new Set(await getWorkerFavoriteState(ids[0]) ? ids : []);
+      throw error;
+    }
+    ((data ?? []) as unknown[]).forEach((id) => { if (typeof id === 'string') favorites.add(id); });
+  }
+  return favorites;
+}
+
 export async function addWorkerFavorite(workerId: string): Promise<FavoriteMutation> {
   const { data, error } = await supabase
     .rpc('add_worker_favorite', { p_worker_id: workerId })

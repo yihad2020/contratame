@@ -43,7 +43,7 @@ approved ── futuro admin ──► suspended
 2. Servicios y precios: CRUD de servicios por categoría.
 3. Zona de trabajo: ubicación actual o mapa, etiqueta/categoría administrativa y radio.
 4. Disponibilidad: rangos semanales de 30 minutos sin solapamiento.
-5. Portafolio: hasta 12 imágenes privadas opcionales.
+5. Portafolio: hasta 4 imágenes privadas opcionales (`IMP-071`; antes 12).
 6. Revisar y enviar: completitud explicada y RPC atómica.
 
 Cada etapa guarda datos válidos antes de avanzar y permite volver. El contexto del módulo recarga el borrador desde Supabase; no depende de memoria local como fuente canónica.
