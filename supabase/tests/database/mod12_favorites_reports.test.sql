@@ -176,7 +176,7 @@ reset role;
 select is((select count(*)::integer from public.favorites
   where worker_id = 'c2000000-0000-4000-8000-000000000013'), 0,
   'failed ineligible add leaves no favorite');
-select is((select count(*)::integer from public.notifications), 3,
+select is((select count(*)::integer from public.notifications where type <> 'account_status_changed'), 3,
   'favorites add no notifications beyond the three worker approval decisions');
 
 -- Multiple favorites and cross-user isolation.
@@ -487,9 +487,9 @@ select lives_ok(format('select * from public.transition_user_report(%L::uuid,%L,
 reset role;
 select is((select count(*)::integer from public.audit_logs where action='user_report.dismissed'), 1, 'dismissal appends audit event');
 select ok(
-  (select count(*) = 0 from public.notifications where type like '%report%')
+  (select count(*) >= 1 from public.notifications where type like 'user_report_%')
   and coalesce((select approval_status='approved' from public.worker_profiles where id='c2000000-0000-4000-8000-000000000010'), false),
-  'report moderation creates no automatic notification or sanction and does not alter worker approval'
+  'report moderation notifies the reporter without automatic sanction or altering worker approval'
 );
 
 select * from finish();

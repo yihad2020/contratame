@@ -24,4 +24,12 @@ export const PUSH_NOTIFICATION_TYPES = [
   'worker_profile_approved',
   'worker_profile_rejected',
   'support_ticket_updated',
+  // MOD-11 expanded coverage: reports, certification, account changes, and platform news.
+  'user_report_under_review',
+  'user_report_resolved',
+  'user_report_dismissed',
+  'certification_approved',
+  'certification_rejected',
+  'account_status_changed',
+  'platform_announcement',
 ] as const;

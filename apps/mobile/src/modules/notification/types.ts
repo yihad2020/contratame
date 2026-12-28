@@ -21,14 +21,23 @@ export type KnownNotificationType =
   | 'quote_sent'
   | 'worker_profile_approved'
   | 'worker_profile_rejected'
-  | 'support_ticket_updated';
+  | 'support_ticket_updated'
+  | 'user_report_under_review'
+  | 'user_report_resolved'
+  | 'user_report_dismissed'
+  | 'certification_approved'
+  | 'certification_rejected'
+  | 'account_status_changed'
+  | 'platform_announcement';
 
 export type NotificationTargetType =
   | 'service_request'
   | 'booking'
   | 'conversation'
   | 'worker_profile'
-  | 'support_ticket';
+  | 'support_ticket'
+  | 'user_report'
+  | 'certification';
 export type NotificationConnectionState = 'connecting' | 'connected' | 'reconnecting' | 'error';
 
 export type AppNotification = {
@@ -51,4 +60,6 @@ export type NotificationRoute =
   | { pathname: '/(app)/booking/[bookingId]'; params: { bookingId: string } }
   | { pathname: '/(app)/chat/[conversationId]'; params: { conversationId: string } }
   | { pathname: '/(app)/worker-onboarding/status' }
-  | { pathname: '/(app)/support/[ticketId]'; params: { ticketId: string } };
+  | { pathname: '/(app)/support/[ticketId]'; params: { ticketId: string } }
+  | { pathname: '/(app)/report/[reportId]'; params: { reportId: string } }
+  | { pathname: '/(app)/certification' };

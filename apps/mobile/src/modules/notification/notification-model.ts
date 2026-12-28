@@ -33,6 +33,13 @@ const eventIcons: Record<KnownNotificationType, AppIconName> = {
   worker_profile_approved: 'certification',
   worker_profile_rejected: 'error',
   support_ticket_updated: 'info',
+  user_report_under_review: 'report',
+  user_report_resolved: 'check',
+  user_report_dismissed: 'info',
+  certification_approved: 'certification',
+  certification_rejected: 'error',
+  account_status_changed: 'info',
+  platform_announcement: 'info',
 };
 
 const TARGET_TYPES: readonly NotificationTargetType[] = [
@@ -41,6 +48,8 @@ const TARGET_TYPES: readonly NotificationTargetType[] = [
   'conversation',
   'worker_profile',
   'support_ticket',
+  'user_report',
+  'certification',
 ];
 
 function isTargetType(value: unknown): value is NotificationTargetType {
@@ -106,6 +115,12 @@ export function notificationRoute(notification: AppNotification): NotificationRo
   if (notification.navigation_target_type === 'support_ticket') {
     // MOD-14: the detail RPC only returns tickets owned by the caller.
     return { pathname: '/(app)/support/[ticketId]', params: { ticketId: id } };
+  }
+  if (notification.navigation_target_type === 'user_report') {
+    return { pathname: '/(app)/report/[reportId]', params: { reportId: id } };
+  }
+  if (notification.navigation_target_type === 'certification') {
+    return { pathname: '/(app)/certification' };
   }
   return null;
 }

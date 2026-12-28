@@ -252,7 +252,7 @@ select is((select count(distinct type)::integer from public.notifications
     'service_request_created','quote_accepted','booking_created','booking_started',
     'booking_completion_requested','booking_completed','review_received','message_received'
   )), 8, 'all eight existing MOD-06 through MOD-10 event types remain available');
-select is((select count(*)::integer from public.notifications), 10,
+select is((select count(*)::integer from public.notifications where type <> 'account_status_changed'), 10,
   'canonical records survive independently of any optional delivery channel');
 select ok(
   to_regprocedure('public.create_service_request(uuid,uuid,text,text,double precision,double precision,date,time,numeric,text)') is not null

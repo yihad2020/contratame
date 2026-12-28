@@ -69,6 +69,23 @@ function managedSecretKeys() {
   return keys;
 }
 
+function configuredLogoUrl() {
+  const raw = (Deno.env.get('PUSH_NOTIFICATION_LOGO_URL') ?? '').trim();
+  if (!raw) return null;
+  try {
+    const parsed = new URL(raw);
+    return parsed.protocol === 'https:' ? parsed.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
+function channelForType(type: string) {
+  if (type === 'message_received') return 'messages';
+  if (type === 'platform_announcement') return 'news';
+  return 'service_updates';
+}
+
 function chunks<T>(items: T[], size: number) {
   const result: T[][] = [];
   for (let index = 0; index < items.length; index += size) result.push(items.slice(index, index + size));
@@ -128,7 +145,8 @@ Deno.serve(async (request) => {
   }
   if (!tokens?.length) return json(200, { delivered: 0, reason: 'no_active_devices' });
 
-  const channelId = notification.type === 'message_received' ? 'messages' : 'service_updates';
+  const channelId = channelForType(notification.type);
+  const logoUrl = configuredLogoUrl();
   let accepted = 0;
   const invalidTokenIds: string[] = [];
 
@@ -140,6 +158,7 @@ Deno.serve(async (request) => {
       sound: 'default',
       priority: notification.type === 'message_received' ? 'high' : 'default',
       channelId,
+      ...(logoUrl ? { richContent: { image: logoUrl } } : {}),
       data: { notificationId: notification.id },
     }));
 

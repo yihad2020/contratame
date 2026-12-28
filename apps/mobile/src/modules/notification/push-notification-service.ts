@@ -29,7 +29,7 @@ export async function ensureAndroidNotificationChannels() {
   await Promise.all([
     Notifications.setNotificationChannelAsync('service_updates', {
       name: 'Servicios y contrataciones',
-      description: 'Solicitudes, cotizaciones, reservas, estados de trabajo y reseñas.',
+      description: 'Solicitudes, cotizaciones, reservas, estados de trabajo, reportes y reseñas.',
       importance: Notifications.AndroidImportance.DEFAULT,
       sound: 'default',
       vibrationPattern: [0, 220, 140, 220],
@@ -43,6 +43,15 @@ export async function ensureAndroidNotificationChannels() {
       sound: 'default',
       vibrationPattern: [0, 180, 100, 180],
       lightColor: '#1A763F',
+      showBadge: true,
+    }),
+    Notifications.setNotificationChannelAsync('news', {
+      name: 'Novedades y anuncios',
+      description: 'Novedades de Contrátame!, mejoras y avisos importantes de la plataforma.',
+      importance: Notifications.AndroidImportance.DEFAULT,
+      sound: 'default',
+      vibrationPattern: [0, 180, 120, 180],
+      lightColor: '#1D60BC',
       showBadge: true,
     }),
   ]);

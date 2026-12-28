@@ -11,5 +11,5 @@ export function pushNotificationId(data: unknown) {
 export function pushPermissionMessage(state: PushPermissionState) {
   if (state === 'granted') return 'Los avisos del dispositivo están activos.';
   if (state === 'denied') return 'Android bloqueó los avisos. Puedes habilitarlos desde los ajustes del dispositivo.';
-  return 'Recibe avisos sobre solicitudes, cotizaciones, mensajes y trabajos aunque la aplicación esté cerrada.';
+  return 'Recibe avisos sobre solicitudes, cotizaciones, mensajes, trabajos y novedades aunque la aplicación esté cerrada.';
 }
