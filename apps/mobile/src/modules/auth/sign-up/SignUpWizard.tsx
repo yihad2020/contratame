@@ -6,6 +6,7 @@ import { ActivityIndicator, BackHandler, Pressable, StyleSheet, View } from 'rea
 import { Text } from '@/components/ui/AppText';
 import { AppButton } from '@/components/ui/AppButton';
 import { AppIcon, type AppIconName } from '@/components/ui/AppIcon';
+import { BoliviaPhoneField } from '@/components/ui/BoliviaPhoneField';
 import { FormField } from '@/components/ui/FormField';
 import { InlineFeedbackBanner } from '@/components/ui/InlineFeedbackBanner';
 import { MascotImage } from '@/components/ui/MascotImage';
@@ -195,7 +196,7 @@ export function SignUpWizard({ initialStep = 'welcome' }: { initialStep?: SignUp
             <StepHeading title={signUpStepTitles.personal} subtitle="Así te verán los trabajadores con los que coordines." />
             <FormField autoComplete="given-name" error={errors.firstName} label="Nombre" onChangeText={(value) => change('firstName', value)} returnKeyType="next" value={form.firstName} />
             <FormField autoComplete="family-name" error={errors.lastName} label="Apellido" onChangeText={(value) => change('lastName', value)} returnKeyType="next" value={form.lastName} />
-            <FormField error={errors.phone} helperText="Opcional. Formato internacional." keyboardType="phone-pad" label="Teléfono (opcional)" onChangeText={(value) => change('phone', value)} onSubmitEditing={advance} placeholder="+591 70000000" returnKeyType="done" value={form.phone} />
+            <BoliviaPhoneField error={errors.phone} onChange={(value) => change('phone', value)} onSubmitEditing={advance} returnKeyType="done" value={form.phone} />
             {failureBanner}
           </StepLayout>
         ) : null}

@@ -9,9 +9,11 @@ type FormFieldProps = Omit<TextInputProps, 'style'> & {
   label: string;
   error?: string;
   helperText?: string;
+  /** Fixed, non-editable text shown before the input (e.g. a country code). */
+  prefix?: string;
 };
 
-export function FormField({ label, error, helperText, secureTextEntry = false, editable = true, multiline = false, onFocus, onBlur, ...inputProps }: FormFieldProps) {
+export function FormField({ label, error, helperText, prefix, secureTextEntry = false, editable = true, multiline = false, onFocus, onBlur, ...inputProps }: FormFieldProps) {
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [focused, setFocused] = useState(false);
   const canTogglePassword = secureTextEntry;
@@ -20,6 +22,11 @@ export function FormField({ label, error, helperText, secureTextEntry = false, e
     <View style={styles.group}>
       <Text style={styles.label}>{label}</Text>
       <View style={[styles.inputShell, focused && styles.inputFocused, !editable && styles.inputDisabled, error && styles.inputError]}>
+        {prefix ? (
+          <View style={styles.prefix}>
+            <Text style={styles.prefixText} testID="form-field-prefix">{prefix}</Text>
+          </View>
+        ) : null}
         <TextInput
           {...inputProps}
           accessibilityLabel={label}
@@ -69,6 +76,8 @@ const styles = StyleSheet.create({
     color: colors.text,
     ...typography.body,
   },
+  prefix: { alignSelf: 'stretch', justifyContent: 'center', paddingHorizontal: spacing.md, borderRightWidth: 1, borderRightColor: colors.borderStrong, borderTopLeftRadius: radii.md - 1, borderBottomLeftRadius: radii.md - 1, backgroundColor: colors.surfaceMuted },
+  prefixText: { color: colors.text, ...typography.bodyStrong },
   multilineInput: { minHeight: 112, paddingTop: spacing.md, textAlignVertical: 'top' },
   trailingAction: {
     width: sizing.touchTarget,

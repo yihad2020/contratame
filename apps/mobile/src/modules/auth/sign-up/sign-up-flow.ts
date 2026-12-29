@@ -1,4 +1,5 @@
 import type { RegistrationInput, ValidationErrors } from '@/modules/auth/validation';
+import { boliviaPhoneError } from '@/modules/auth/bolivia-phone';
 import { normalizePhone, validateProfileInput } from '@/modules/auth/validation';
 
 /**
@@ -51,7 +52,10 @@ export function validateAccessStep(form: Pick<RegistrationInput, 'email' | 'pass
 
 export function validatePersonalStep(form: Pick<RegistrationInput, 'firstName' | 'lastName' | 'phone'>): ValidationErrors {
   const checked = validateProfileInput({ ...form, phone: normalizePhone(form.phone) ?? '' });
-  return checked.ok ? {} : checked.errors;
+  const errors: ValidationErrors = checked.ok ? {} : { ...checked.errors };
+  const phoneError = boliviaPhoneError(form.phone);
+  if (phoneError) errors.phone = phoneError;
+  return errors;
 }
 
 export function validateStep(step: SignUpStep, form: RegistrationInput, accepted: boolean): { errors: ValidationErrors; consent?: string } {

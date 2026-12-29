@@ -71,3 +71,4 @@
 - `IMP-071-portfolio-availability-favorites-trust.md` — Fotos de trabajos, disponibilidad de hoy, favoritos con recontratación e insignias con aviso de reseña.
 - `IMP-072-sign-in-session-search-privacy-self-hire.md` — Errores de inicio de sesión, sesión sin recargas, distancia desde el punto aproximado y bloqueo de la autocontratación.
 - `IMP-073-live-quotes-exceptions-directions-auth.md` — Cotizaciones en vivo, push e incidentes de contratación, cómo llegar, enlaces PKCE, contraseña actual y recuperación del chat.
+- `IMP-074-responsive-ui-bolivia-phone.md` — Íconos y textos adaptables, prefijo +591 fijo y zona de trabajo sin la línea de país.

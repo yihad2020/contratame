@@ -41,6 +41,21 @@ describe('IMP-073 personal information', () => {
     expect(mockReplace).toHaveBeenCalledWith(expect.objectContaining({ first_name: 'Anita' }));
   });
 
+  test('shows the fixed +591 prefix and saves the international value', async () => {
+    mockUpdate.mockResolvedValue({ ...mockProfile, phone: '+59171234567' });
+    const screen = await render(<PersonalInfoScreen />);
+    const input = screen.getByLabelText('Teléfono (opcional)');
+    expect(screen.getByText('+591')).toBeTruthy();
+    expect(input.props.value).toBe('70000000');
+    await fireEvent.changeText(input, '712');
+    await fireEvent.press(screen.getByText('Guardar cambios'));
+    expect(screen.getByText(/Ingresa los 8 dígitos/)).toBeTruthy();
+    expect(mockUpdate).not.toHaveBeenCalled();
+    await fireEvent.changeText(screen.getByLabelText('Teléfono (opcional)'), '71234567');
+    await fireEvent.press(screen.getByText('Guardar cambios'));
+    await waitFor(() => expect(mockUpdate).toHaveBeenCalledWith(expect.objectContaining({ phone: '+59171234567' })));
+  });
+
   test('a server failure is shown in Spanish and keeps the edits', async () => {
     mockUpdate.mockRejectedValue({ code: '22023', message: 'phone is invalid' });
     const screen = await render(<PersonalInfoScreen />);

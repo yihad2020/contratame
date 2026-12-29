@@ -7,7 +7,7 @@ import { Text } from '@/components/ui/AppText';
 import { AppButton } from '@/components/ui/AppButton';
 import { FormField } from '@/components/ui/FormField';
 import { InlineFeedbackBanner } from '@/components/ui/InlineFeedbackBanner';
-import { colors, spacing, typography } from '@/constants/theme';
+import { colors, typography } from '@/constants/theme';
 import { deviceLocationMessage, PRECISE_LOCATION, requestDeviceLocation } from '@/lib/device-location';
 import { LocationPicker } from '@/modules/worker/components/LocationPicker';
 import type { MapCoordinate } from '@/modules/worker/components/LocationPicker.types';
@@ -137,7 +137,6 @@ export function LocationStep() {
         <FormField label="Ciudad" value={city} onChangeText={setCity} error={errors.city} />
         <FormField label="Departamento" value={department} onChangeText={setDepartment} error={errors.department} />
         <FormField label="Radio de servicio (km)" keyboardType="number-pad" value={radius} onChangeText={setRadius} error={errors.radius} helperText="Entre 1 y 50 km, en kilómetros enteros." />
-        <Text style={styles.country}>País: Bolivia (BO)</Text>
       </WorkerSurface>
       {failure ? (
         <InlineFeedbackBanner
@@ -153,5 +152,4 @@ export function LocationStep() {
 
 const styles = StyleSheet.create({
   error: { color: colors.danger, ...typography.caption },
-  country: { color: colors.textSecondary, ...typography.caption, marginTop: spacing.xs },
 });
