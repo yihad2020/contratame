@@ -1,6 +1,7 @@
 import { Fragment } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { Text } from '@/components/ui/AppText';
 import { AppIcon } from '@/components/ui/AppIcon';
 import { colors, radii, spacing, typography } from '@/constants/theme';
 
@@ -48,7 +49,7 @@ export function StepProgress({ current, total, stepTitle, variant = 'segments', 
                 {step > 1 ? <View style={[styles.line, (done || active) && styles.lineDone]} /> : null}
                 <View style={[styles.dot, done && styles.dotDone, active && styles.dotActive]}>
                   {done ? <AppIcon name="check" color={colors.white} size={14} /> : (
-                    <Text style={[styles.dotLabel, active && styles.dotLabelActive]}>{step}</Text>
+                    <Text allowFontScaling={false} style={[styles.dotLabel, active && styles.dotLabelActive]}>{step}</Text>
                   )}
                 </View>
               </Fragment>

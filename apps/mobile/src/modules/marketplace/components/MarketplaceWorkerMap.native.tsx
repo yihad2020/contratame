@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
-import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Modal, Pressable, StyleSheet, View } from 'react-native';
 import MapView, { Circle, Marker, PROVIDER_GOOGLE } from 'react-native-maps';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Text } from '@/components/ui/AppText';
 import { AppButton } from '@/components/ui/AppButton';
 import { AppIcon } from '@/components/ui/AppIcon';
 import { colors, radii, sizing, spacing, typography } from '@/constants/theme';
@@ -311,7 +312,7 @@ const styles = StyleSheet.create({
   headingCopy: { flex: 1, gap: 2 },
   eyebrow: { color: colors.textSecondary, ...typography.overline },
   helper: { color: colors.textSecondary, ...typography.caption },
-  countPill: { minWidth: 54, height: 38, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs, borderRadius: radii.pill, backgroundColor: colors.primarySoft },
+  countPill: { minWidth: 54, minHeight: 38, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs, borderRadius: radii.pill, backgroundColor: colors.primarySoft },
   countText: { color: colors.primary, ...typography.label, fontWeight: '800' },
   mapShell: { height: 330, overflow: 'hidden', borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radii.xl, backgroundColor: colors.surface },
   map: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 },

@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
+import { Text } from '@/components/ui/AppText';
 import { AppButton } from '@/components/ui/AppButton';
 import { DateTimeField } from '@/components/ui/DateTimeField';
 import { IconButton } from '@/components/ui/IconButton';
@@ -104,7 +105,7 @@ export function WeeklyScheduleEditor({ availability, onSaved }: {
 
 const styles = StyleSheet.create({
   dayRow: { minHeight: sizing.touchTarget, flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  dayName: { width: 88, color: colors.text, ...typography.bodyStrong },
+  dayName: { minWidth: 88, color: colors.text, ...typography.bodyStrong },
   hours: { flex: 1, color: colors.text, ...typography.body },
   label: { color: colors.text, ...typography.label },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },

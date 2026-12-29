@@ -1,5 +1,7 @@
 import { SymbolView, type AndroidSymbol, type SFSymbol } from 'expo-symbols';
+import { Platform } from 'react-native';
 
+import { MaterialGlyph, materialGlyphCodes } from '@/components/ui/MaterialGlyph';
 import { colors, sizing } from '@/constants/theme';
 
 export type AppIconName =
@@ -92,5 +94,10 @@ const symbols: Record<AppIconName, { ios: SFSymbol; android: AndroidSymbol; web:
 };
 
 export function AppIcon({ name, color = colors.primary, size = sizing.iconMd }: { name: AppIconName; color?: string; size?: number }) {
+  const code = materialGlyphCodes[symbols[name].android];
+  if (Platform.OS === 'android' && code !== undefined) return <MaterialGlyph code={code} color={color} size={size} />;
   return <SymbolView name={symbols[name]} tintColor={color} size={size} />;
 }
+
+/** Exposed for the test that keeps the Android glyph table complete. */
+export const appIconSymbols = Object.values(symbols).map((symbol) => symbol.android);

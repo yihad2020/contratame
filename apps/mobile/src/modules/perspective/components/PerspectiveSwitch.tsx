@@ -1,5 +1,6 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
+import { Text } from '@/components/ui/AppText';
 import { colors, radii, sizing, spacing, typography } from '@/constants/theme';
 import { usePerspective } from '@/modules/perspective/perspective-context';
 import type { AppPerspective } from '@/modules/perspective/types';
@@ -31,7 +32,7 @@ export function PerspectiveSwitch() {
               onPress={() => void setPerspective(option.value)}
               style={({ pressed }) => [styles.option, checked && styles.optionChecked, pressed && styles.pressed]}
             >
-              <Text style={[styles.optionLabel, checked && styles.optionLabelChecked]}>{option.label}</Text>
+              <Text numberOfLines={1} style={[styles.optionLabel, checked && styles.optionLabelChecked]}>{option.label}</Text>
             </Pressable>
           );
         })}

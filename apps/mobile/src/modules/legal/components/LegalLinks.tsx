@@ -1,6 +1,7 @@
 import { Link } from 'expo-router';
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet } from 'react-native';
 
+import { Text } from '@/components/ui/AppText';
 import { colors, typography } from '@/constants/theme';
 
 /** RF-167: Terms and Privacy are reachable before signing in or creating an account. */

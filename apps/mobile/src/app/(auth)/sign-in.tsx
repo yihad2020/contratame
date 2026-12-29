@@ -1,7 +1,8 @@
 import { Link } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
+import { Text } from '@/components/ui/AppText';
 import { AuthGlassScreen } from '@/components/brand/AuthGlassScreen';
 import { WelcomeBearHeader } from '@/components/brand/WelcomeBearHeader';
 import { AppButton } from '@/components/ui/AppButton';
@@ -127,7 +128,7 @@ function PreferenceToggle({ checked, label, onPress }: { checked: boolean; label
       style={({ pressed }) => [styles.preferenceRow, pressed && styles.preferencePressed]}
     >
       <View style={[styles.checkbox, checked && styles.checkboxChecked]}>
-        {checked ? <Text style={styles.checkmark}>✓</Text> : null}
+        {checked ? <Text allowFontScaling={false} style={styles.checkmark}>✓</Text> : null}
       </View>
       <Text style={styles.preferenceLabel}>{label}</Text>
     </Pressable>

@@ -1,5 +1,6 @@
-import { ActivityIndicator, Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
 
+import { Text } from '@/components/ui/AppText';
 import { AppIcon, type AppIconName } from '@/components/ui/AppIcon';
 import { colors, radii, sizing, spacing, typography } from '@/constants/theme';
 
@@ -74,6 +75,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm,
     borderWidth: 1,
   },
   // The label shrinks inside the padding, so a long one wraps without pushing the icon to the border.

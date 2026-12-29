@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
-import { ActivityIndicator, Alert, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, StyleSheet, View } from 'react-native';
 
+import { Text } from '@/components/ui/AppText';
 import { AppButton } from '@/components/ui/AppButton';
 import { ErrorMessage } from '@/components/ui/Typography';
 import { colors, spacing, typography } from '@/constants/theme';

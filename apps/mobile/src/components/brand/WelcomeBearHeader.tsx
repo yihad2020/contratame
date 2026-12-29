@@ -1,8 +1,9 @@
 import { useFonts } from 'expo-font';
 import { useState } from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import { colors, radii, spacing } from '@/constants/theme';
+import { Text } from '@/components/ui/AppText';
+import { colors, radii, sizing, spacing } from '@/constants/theme';
 
 /**
  * IMP-033: sign-in greeting. The waving Contrátame! bear "says" the title in a
@@ -19,9 +20,16 @@ export function WelcomeBearHeader({ title = 'Bienvenido de nuevo' }: { title?: s
   const [firstWord, ...others] = title.split(' ');
   const rest = others.join(' ');
   // Shrink only when the bubble is too narrow for the longest line (small phones); no ellipsis.
-  const [bubbleTextWidth, setBubbleTextWidth] = useState(0);
+  const { width } = useWindowDimensions();
+  const compact = width < 380;
+  const bearWidth = compact ? BEAR_WIDTH_COMPACT : BEAR_WIDTH;
+  const bubblePadding = compact ? spacing.sm : spacing.md;
+  const [measuredWidth, setMeasuredWidth] = useState(0);
+  // Estimate before the first layout pass so the title never flashes oversized.
+  const estimatedWidth = Math.min(width, sizing.screenMaxWidth) - sizing.screenPadding * 2 - spacing.xl * 2 - bearWidth - TAIL_WIDTH;
+  const bubbleTextWidth = (measuredWidth || estimatedWidth) - bubblePadding * 2 - 2;
   const longest = Math.max(firstWord.length + 1, rest.length + 1);
-  const fontSize = bubbleTextWidth ? Math.min(MAX_FONT_SIZE, Math.floor(bubbleTextWidth / (longest * WIDTH_PER_CHAR))) : MAX_FONT_SIZE;
+  const fontSize = Math.max(MIN_FONT_SIZE, Math.min(MAX_FONT_SIZE, Math.floor(bubbleTextWidth / (longest * WIDTH_PER_CHAR))));
 
   return (
     <View accessibilityRole="header" accessible accessibilityLabel={`¡${title}!`} style={styles.row}>
@@ -29,16 +37,17 @@ export function WelcomeBearHeader({ title = 'Bienvenido de nuevo' }: { title?: s
         accessibilityIgnoresInvertColors
         resizeMode="contain"
         source={require('../../../assets/images/brand/contratame-bear-welcome.png')}
-        style={styles.bear}
+        style={[styles.bear, { width: bearWidth, height: bearWidth * (830 / 1002) }]}
         testID="welcome-bear"
       />
       <View style={styles.bubbleWrap}>
         <View style={styles.tail} />
         <View
-          onLayout={(event) => setBubbleTextWidth(event.nativeEvent.layout.width - spacing.md * 2)}
-          style={styles.bubble}
+          onLayout={(event) => setMeasuredWidth(event.nativeEvent.layout.width)}
+          style={[styles.bubble, { paddingHorizontal: bubblePadding }]}
         >
-          <Text style={[styles.title, fontStyle, { fontSize, lineHeight: Math.round(fontSize * 1.2) }]}>
+          {/* The size is computed from the available width, so the system font scale must not enlarge it. */}
+          <Text allowFontScaling={false} style={[styles.title, fontStyle, { fontSize, lineHeight: Math.round(fontSize * 1.2) }]}>
             <Text style={styles.accent}>¡</Text>
             {firstWord}
             {rest ? `\n${rest}` : null}
@@ -51,9 +60,12 @@ export function WelcomeBearHeader({ title = 'Bienvenido de nuevo' }: { title?: s
 }
 
 const BEAR_WIDTH = 116;
+const BEAR_WIDTH_COMPACT = 96;
+const TAIL_WIDTH = 12;
 const MAX_FONT_SIZE = 22;
+const MIN_FONT_SIZE = 12;
 /** Average Montserrat Black advance per character (in em) for the greeting, measured from the font. */
-const WIDTH_PER_CHAR = 0.58;
+const WIDTH_PER_CHAR = 0.6;
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center' },

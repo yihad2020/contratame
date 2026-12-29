@@ -1,5 +1,6 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { Text } from '@/components/ui/AppText';
 import { AppIcon } from '@/components/ui/AppIcon';
 import { FeedbackMessage } from '@/components/ui/Typography';
 import { colors, radii, spacing, typography } from '@/constants/theme';
@@ -30,7 +31,7 @@ export function ServiceRequestProgress({
                 {step.state === 'complete' ? (
                   <AppIcon name="check" color={colors.white} size={16} />
                 ) : (
-                  <Text style={[styles.stepNumber, step.state === 'current' && styles.stepNumberCurrent]}>
+                  <Text allowFontScaling={false} style={[styles.stepNumber, step.state === 'current' && styles.stepNumberCurrent]}>
                     {index + 1}
                   </Text>
                 )}

@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, View } from 'react-native';
 
+import { Text } from '@/components/ui/AppText';
 import { colors, typography } from '@/constants/theme';
 import { avatarInitials } from '@/modules/avatar/avatar-model';
 import { useAvatarUrl } from '@/modules/avatar/use-avatar-url';
@@ -39,7 +40,7 @@ export function UserAvatar({ path, name, size = 48, previewUri, testID }: Props)
           testID={testID ? `${testID}-image` : undefined}
         />
       ) : (
-        <Text style={[styles.initials, { fontSize: Math.max(12, Math.round(size * 0.36)) }]}>{avatarInitials(name)}</Text>
+        <Text allowFontScaling={false} numberOfLines={1} style={[styles.initials, { fontSize: Math.max(12, Math.round(size * 0.36)), lineHeight: Math.round(Math.max(12, size * 0.36) * 1.3) }]}>{avatarInitials(name)}</Text>
       )}
     </View>
   );

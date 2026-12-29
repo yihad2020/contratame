@@ -1,7 +1,8 @@
 import { router } from 'expo-router';
 import { type PropsWithChildren, useCallback, useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { Text } from '@/components/ui/AppText';
 import { AppButton } from '@/components/ui/AppButton';
 import { InlineFeedbackBanner } from '@/components/ui/InlineFeedbackBanner';
 import { LoadingState } from '@/components/ui/LoadingState';

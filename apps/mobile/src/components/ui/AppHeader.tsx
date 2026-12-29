@@ -1,5 +1,6 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
+import { Text } from '@/components/ui/AppText';
 import { AppIcon, type AppIconName } from '@/components/ui/AppIcon';
 import { BrandLogo } from '@/components/ui/BrandLogo';
 import { colors, radii, sizing, spacing, typography } from '@/constants/theme';

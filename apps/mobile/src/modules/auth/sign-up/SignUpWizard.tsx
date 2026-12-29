@@ -1,8 +1,9 @@
 import { Link, useFocusEffect } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useRef, useState, type PropsWithChildren, type ReactNode } from 'react';
-import { ActivityIndicator, BackHandler, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, BackHandler, Pressable, StyleSheet, View } from 'react-native';
 
+import { Text } from '@/components/ui/AppText';
 import { AppButton } from '@/components/ui/AppButton';
 import { AppIcon, type AppIconName } from '@/components/ui/AppIcon';
 import { FormField } from '@/components/ui/FormField';
@@ -224,7 +225,7 @@ export function SignUpWizard({ initialStep = 'welcome' }: { initialStep?: SignUp
                 onPress={() => { setAccepted((value) => !value); setConsentError(null); }}
                 style={({ pressed }) => [styles.checkRow, consentError && styles.checkRowError, pressed && styles.pressed]}
               >
-                <View style={[styles.checkbox, accepted && styles.checkboxChecked, consentError && styles.checkboxError]}>{accepted ? <Text style={styles.checkmark}>✓</Text> : null}</View>
+                <View style={[styles.checkbox, accepted && styles.checkboxChecked, consentError && styles.checkboxError]}>{accepted ? <Text allowFontScaling={false} style={styles.checkmark}>✓</Text> : null}</View>
                 <Text style={styles.checkLabel}>Leí y acepto los Términos y condiciones y la Política de privacidad.</Text>
               </Pressable>
               {consentError ? <Text accessibilityRole="alert" style={styles.fieldError}>{consentError}</Text> : null}

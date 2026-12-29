@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Image, Modal, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Image, Modal, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Text } from '@/components/ui/AppText';
 import { AppIcon, type AppIconName } from '@/components/ui/AppIcon';
 import { BrandLogo } from '@/components/ui/BrandLogo';
 import { colors, radii, sizing, spacing, typography } from '@/constants/theme';

@@ -1,5 +1,6 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { Text } from '@/components/ui/AppText';
 import { colors, radii, spacing, typography } from '@/constants/theme';
 
 type BadgeTone = 'success' | 'warning' | 'danger' | 'info' | 'neutral';
@@ -23,9 +24,9 @@ export function StatusBadge({ label, tone = 'success' }: { label: string; tone?:
 }
 
 const styles = StyleSheet.create({
-  badge: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderRadius: radii.pill },
+  badge: { maxWidth: '100%', flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderRadius: radii.pill },
   dot: { width: 6, height: 6, borderRadius: radii.pill },
-  label: { ...typography.caption, fontWeight: '700' },
+  label: { flexShrink: 1, ...typography.caption, fontWeight: '700' },
   successBackground: { backgroundColor: colors.successSoft },
   successDot: { backgroundColor: colors.success },
   successText: { color: colors.success },

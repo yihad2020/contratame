@@ -1,7 +1,9 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, useWindowDimensions, View } from 'react-native';
 
+import { Text } from '@/components/ui/AppText';
+import { effectiveFontScale, fitFontSize, screenContentWidth } from '@/lib/responsive';
 import { AppButton } from '@/components/ui/AppButton';
 import { AppIcon } from '@/components/ui/AppIcon';
 import { MarketplaceHeader } from '@/components/ui/MarketplaceHeader';
@@ -190,6 +192,8 @@ function ReadyBooking({ detail, review, operations, onChanged }: { detail: Booki
 const lifecycle: BookingStatus[] = ['scheduled', 'in_progress', 'completion_pending', 'completed'];
 
 function BookingProgress({ status }: { status: BookingStatus }) {
+  const { width, fontScale } = useWindowDimensions();
+  const labelSize = fitFontSize(lifecycle.map((step) => bookingStatusLabels[step]), screenContentWidth(width) / lifecycle.length - 4, { max: 11 * effectiveFontScale(fontScale) });
   if (status === 'cancelled') return <FeedbackMessage tone="info">Esta contratación fue cancelada.</FeedbackMessage>;
   const currentIndex = lifecycle.indexOf(status);
   return (
@@ -200,11 +204,11 @@ function BookingProgress({ status }: { status: BookingStatus }) {
           <View key={step} style={styles.progressItem}>
             <View style={styles.progressRail}>
               <View style={[styles.progressMarker, reached && styles.progressMarkerReached]}>
-                {reached ? <AppIcon name="check" color={colors.white} size={14} /> : <Text style={styles.progressNumber}>{index + 1}</Text>}
+                {reached ? <AppIcon name="check" color={colors.white} size={14} /> : <Text allowFontScaling={false} style={styles.progressNumber}>{index + 1}</Text>}
               </View>
               {index < lifecycle.length - 1 ? <View style={[styles.progressLine, index < currentIndex && styles.progressLineReached]} /> : null}
             </View>
-            <Text style={[styles.progressLabel, reached && styles.progressLabelReached]}>{bookingStatusLabels[step]}</Text>
+            <Text allowFontScaling={false} style={[styles.progressLabel, { fontSize: labelSize }, reached && styles.progressLabelReached]}>{bookingStatusLabels[step]}</Text>
           </View>
         );
       })}

@@ -1,6 +1,7 @@
 import type { PropsWithChildren, ReactNode } from 'react';
-import { Image, Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native';
+import { Image, Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
 
+import { Text } from '@/components/ui/AppText';
 import { AppIcon, type AppIconName } from '@/components/ui/AppIcon';
 import { colors, radii, sizing, spacing, typography } from '@/constants/theme';
 
@@ -146,7 +147,7 @@ const styles = StyleSheet.create({
     borderRadius: radii.md,
     backgroundColor: colors.primary,
   },
-  actionLabel: { color: colors.white, ...typography.label, fontWeight: '700' },
+  actionLabel: { flexShrink: 1, textAlign: 'center', color: colors.white, ...typography.label, fontWeight: '700' },
   banner: { height: BANNER_HEIGHT, backgroundColor: colors.surfaceMuted },
   bannerImage: { width: '100%', height: '100%' },
   badge: {

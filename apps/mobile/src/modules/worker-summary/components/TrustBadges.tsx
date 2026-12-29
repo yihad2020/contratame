@@ -1,5 +1,6 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { Text } from '@/components/ui/AppText';
 import { AppIcon, type AppIconName } from '@/components/ui/AppIcon';
 import { colors, radii, spacing, typography } from '@/constants/theme';
 import { WORKER_VERIFIED_LABEL } from '@/modules/verification/verification-model';

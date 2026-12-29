@@ -1,6 +1,7 @@
 import type { PropsWithChildren } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { Text } from '@/components/ui/AppText';
 import { colors, spacing, typography } from '@/constants/theme';
 
 export function WorkerSurface({ title, children }: PropsWithChildren<{ title?: string }>) {

@@ -1,6 +1,8 @@
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
+import { Text } from '@/components/ui/AppText';
+import { effectiveFontScale, fitFontSize } from '@/lib/responsive';
 import { AppIcon, type AppIconName } from '@/components/ui/AppIcon';
 import { HelpLauncher } from '@/components/ui/HelpLauncher';
 import { colors, radii, sizing, spacing } from '@/constants/theme';
@@ -21,12 +23,15 @@ export function MarketplaceNav({ active }: { active: 'home' | 'explore' | 'reque
 }
 
 function NavItem({ active, label, icon, onPress }: { active: boolean; label: string; icon: AppIconName; onPress: () => void }) {
+  const { width, fontScale } = useWindowDimensions();
+  // Shared by all five tabs so «Solicitudes» stays on one line.
+  const labelSize = fitFontSize(['Solicitudes', 'Mi perfil'], (width - spacing.xs * 2) / 5 - 4, { max: 11 * effectiveFontScale(fontScale), wholeLine: true });
   return (
     <Pressable accessibilityRole="tab" accessibilityState={{ selected: active }} onPress={onPress} style={({ pressed }) => [styles.item, pressed && styles.pressed]}>
       <View style={[styles.iconSurface, active && styles.iconSurfaceActive]}>
         <AppIcon name={icon} size={sizing.iconMd} color={active ? colors.primary : colors.textSecondary} />
       </View>
-      <Text style={[styles.label, active && styles.active]}>{label}</Text>
+      <Text allowFontScaling={false} numberOfLines={1} style={[styles.label, { fontSize: labelSize }, active && styles.active]}>{label}</Text>
     </Pressable>
   );
 }

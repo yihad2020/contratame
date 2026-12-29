@@ -1,7 +1,9 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
+import { Text } from '@/components/ui/AppText';
+import { effectiveFontScale, fitFontSize, screenContentWidth } from '@/lib/responsive';
 import { MarketplaceHeader } from '@/components/ui/MarketplaceHeader';
 import { MarketplaceNav } from '@/components/ui/MarketplaceNav';
 import { Screen } from '@/components/ui/Screen';
@@ -23,6 +25,9 @@ const shortcuts: { label: string; icon: AppIconName; href: string }[] = [
 export default function ProfileScreen() {
   const { profile, user, signOut, rememberAccess, forgetThisDevice } = useAuth();
   const [message, setMessage] = useState<string | null>(null);
+  const { width, fontScale } = useWindowDimensions();
+  const shortcutWidth = (screenContentWidth(width) - spacing.sm * (shortcuts.length - 1)) / shortcuts.length;
+  const shortcutSize = fitFontSize(shortcuts.map((shortcut) => shortcut.label), shortcutWidth - 2, { max: 12 * effectiveFontScale(fontScale) });
   const openPersonalInfo = () => router.push('/(app)/personal-info' as never);
 
   async function forget() {
@@ -62,7 +67,7 @@ export default function ProfileScreen() {
             style={({ pressed }) => [styles.shortcut, pressed && styles.shortcutPressed]}
           >
             <View style={styles.shortcutBox}><AppIcon name={shortcut.icon} color={colors.ink} size={26} /></View>
-            <Text style={styles.shortcutLabel}>{shortcut.label}</Text>
+            <Text allowFontScaling={false} numberOfLines={3} style={[styles.shortcutLabel, { fontSize: shortcutSize, lineHeight: Math.ceil(shortcutSize * 1.35) }]}>{shortcut.label}</Text>
           </Pressable>
         ))}
       </View>

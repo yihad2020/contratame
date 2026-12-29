@@ -1,8 +1,9 @@
 import Constants from 'expo-constants';
 import { useEffect, useRef } from 'react';
 import MapView, { Marker, type MapPressEvent } from 'react-native-maps';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { Text } from '@/components/ui/AppText';
 import { colors, radii, spacing, typography } from '@/constants/theme';
 import { hasGoogleMapsConfiguration } from '@/lib/maps-config';
 import type { RequestLocationPickerProps } from '@/modules/service-request/components/RequestLocationPicker.types';

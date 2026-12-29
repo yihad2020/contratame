@@ -1,7 +1,8 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, View } from 'react-native';
 
+import { Text } from '@/components/ui/AppText';
 import { AppIcon } from '@/components/ui/AppIcon';
 import { HomeActionBanner } from '@/components/ui/HomeActionBanner';
 import { MarketplaceHeader } from '@/components/ui/MarketplaceHeader';
@@ -83,7 +84,7 @@ export default function HomeScreen() {
           style={({ pressed }) => [styles.search, pressed && styles.pressed]}
         >
           <AppIcon name="search" color={colors.textSecondary} size={sizing.iconMd} />
-          <Text style={styles.searchText}>Buscar oficios o servicios</Text>
+          <Text numberOfLines={1} style={styles.searchText}>Buscar oficios o servicios</Text>
           <View style={styles.searchGo}><AppIcon name="search" color={colors.white} size={sizing.iconSm} /></View>
         </Pressable>
       </MarketplaceHeader>}>
@@ -135,7 +136,7 @@ const styles = StyleSheet.create({
   screen: { gap: spacing.lg, paddingTop: spacing.lg },
   pressed: { opacity: 0.85 },
   search: {
-    height: 50,
+    minHeight: 50,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
@@ -148,7 +149,7 @@ const styles = StyleSheet.create({
   searchGo: { width: 40, height: 40, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.green },
   profileSection: { gap: spacing.xs },
   profileHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  profileTitle: { color: colors.ink, fontSize: 21, lineHeight: 26, fontWeight: '800', letterSpacing: -0.3 },
+  profileTitle: { flexShrink: 1, color: colors.ink, fontSize: 21, lineHeight: 26, fontWeight: '800', letterSpacing: -0.3 },
   editAction: { minHeight: sizing.touchTarget, justifyContent: 'center', paddingHorizontal: spacing.sm },
   editLabel: { color: colors.primary, ...typography.label, fontWeight: '700' },
   profileSurface: {

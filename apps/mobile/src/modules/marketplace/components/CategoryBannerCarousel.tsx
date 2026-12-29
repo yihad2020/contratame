@@ -4,13 +4,13 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
   useWindowDimensions,
   View,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from 'react-native';
 
+import { Text } from '@/components/ui/AppText';
 import { AppIcon } from '@/components/ui/AppIcon';
 import { colors, radii, sizing, spacing, typography } from '@/constants/theme';
 import { categoryImageBySlug, hasCategoryImage } from '@/modules/marketplace/category-images';
@@ -86,7 +86,7 @@ export function CategoryBannerCarousel({ categories, selectedCategoryId, onSelec
                   </View>
                   <View style={styles.copy}>
                     <Text style={styles.eyebrow}>{selected ? 'CATEGORÍA ACTIVA' : 'SERVICIO LOCAL'}</Text>
-                    <Text style={styles.title}>{category.name}</Text>
+                    <Text numberOfLines={2} style={styles.title}>{category.name}</Text>
                     <View style={styles.action}>
                       <Text style={styles.actionText}>{selected ? 'Mostrando trabajadores' : 'Ver trabajadores'}</Text>
                       <AppIcon name={selected ? 'check' : 'chevronRight'} color={colors.white} size={sizing.iconSm} />
@@ -111,7 +111,8 @@ const styles = StyleSheet.create({
   root: { gap: spacing.sm },
   track: { alignItems: 'stretch' },
   banner: {
-    height: 204,
+    flexGrow: 1,
+    minHeight: 204,
     borderRadius: radii.xl,
     borderWidth: 1,
     borderColor: colors.borderStrong,
@@ -120,7 +121,7 @@ const styles = StyleSheet.create({
   },
   bannerSelected: { borderWidth: 2, borderColor: colors.green },
   pressed: { opacity: 0.88 },
-  imageBackground: { flex: 1, justifyContent: 'space-between', padding: spacing.lg },
+  imageBackground: { flexGrow: 1, gap: spacing.sm, justifyContent: 'space-between', padding: spacing.lg },
   image: { borderRadius: radii.xl },
   scrim: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(11, 29, 49, 0.12)' },
   signature: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, alignSelf: 'flex-start' },

@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 
+import { Text } from '@/components/ui/AppText';
 import { AppIcon, type AppIconName } from '@/components/ui/AppIcon';
 import { BrandLogo } from '@/components/ui/BrandLogo';
 import { colors, radii, sizing, spacing, typography } from '@/constants/theme';
@@ -36,7 +37,7 @@ export function MarketplaceHeader({ title, eyebrow, subtitle, back, action, bran
         <View style={styles.titleRow}>
           {avatar}
           <View style={styles.titleCopy}>
-            <Text numberOfLines={2} style={styles.title}>{title}</Text>
+            <Text numberOfLines={2} style={[styles.title, avatar ? styles.titleWithAvatar : null]}>{title}</Text>
             {subtitle && avatar ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
           </View>
         </View>
@@ -53,7 +54,7 @@ function HeaderActionButton({ label, icon, onPress, badgeCount }: HeaderAction) 
       <AppIcon name={icon} color={colors.ink} size={sizing.iconMd} />
       {typeof badgeCount === 'number' && badgeCount > 0 ? (
         <View style={styles.badge}>
-          <Text style={styles.badgeText}>{badgeCount > 99 ? '99+' : badgeCount}</Text>
+          <Text allowFontScaling={false} style={styles.badgeText}>{badgeCount > 99 ? '99+' : badgeCount}</Text>
         </View>
       ) : null}
     </Pressable>
@@ -72,7 +73,7 @@ const styles = StyleSheet.create({
   },
   topRow: { minHeight: sizing.touchTarget, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   logoPill: { paddingVertical: 6, paddingLeft: spacing.sm, paddingRight: spacing.md, borderRadius: 14, backgroundColor: colors.white },
-  button: { width: 42, height: 42, alignItems: 'center', justifyContent: 'center', borderRadius: radii.pill, backgroundColor: colors.white },
+  button: { width: 42, height: 42, flexShrink: 0, alignItems: 'center', justifyContent: 'center', borderRadius: radii.pill, backgroundColor: colors.white },
   buttonPressed: { backgroundColor: colors.primarySoft },
   badge: { position: 'absolute', top: -2, right: -2, minWidth: 19, height: 19, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.xs, borderRadius: radii.pill, backgroundColor: colors.danger, borderWidth: 2, borderColor: colors.white },
   badgeText: { color: colors.white, fontSize: 10, lineHeight: 12, fontWeight: '800' },
@@ -81,5 +82,6 @@ const styles = StyleSheet.create({
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   titleCopy: { flex: 1, gap: spacing.xxs },
   title: { color: colors.white, ...typography.display },
+  titleWithAvatar: { fontSize: 24, lineHeight: 29 },
   subtitle: { color: '#DCE8FA', ...typography.body },
 });

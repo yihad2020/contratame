@@ -1,6 +1,7 @@
 import { createElement, type ChangeEvent } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { Text } from '@/components/ui/AppText';
 import type { DateTimeFieldProps } from '@/components/ui/DateTimeField.types';
 import { colors, radii, sizing, spacing, typography } from '@/constants/theme';
 

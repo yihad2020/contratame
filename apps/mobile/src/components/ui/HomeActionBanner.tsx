@@ -4,10 +4,11 @@ import {
   Image,
   Pressable,
   StyleSheet,
-  Text,
+  useWindowDimensions,
   View,
 } from 'react-native';
 
+import { Text } from '@/components/ui/AppText';
 import { AppIcon } from '@/components/ui/AppIcon';
 import { ErrorMessage } from '@/components/ui/Typography';
 import { colors, radii, sizing, spacing, typography } from '@/constants/theme';
@@ -37,6 +38,8 @@ export function HomeActionBanner({
   children,
 }: HomeActionBannerProps) {
   const workerBusy = workerLoading || startingWorker;
+  const { width } = useWindowDimensions();
+  const compact = width < 380;
 
   return (
     <View style={styles.root}>
@@ -47,9 +50,9 @@ export function HomeActionBanner({
           accessible={false}
           resizeMode="contain"
           source={bearImage}
-          style={styles.bear}
+          style={[styles.bear, compact && styles.bearCompact]}
         />
-        <View style={styles.copy}>
+        <View style={[styles.copy, compact && styles.copyCompact]}>
           <Text style={styles.bannerTitle}>Necesito un servicio</Text>
           <Text style={styles.bannerDescription}>Busca por oficio, zona o servicio</Text>
           <Pressable
@@ -97,7 +100,7 @@ export function HomeActionBanner({
 const styles = StyleSheet.create({
   root: { alignSelf: 'stretch', gap: spacing.lg },
   banner: {
-    height: 168,
+    minHeight: 168,
     borderRadius: 22,
     backgroundColor: colors.navy,
     overflow: 'hidden',
@@ -113,9 +116,11 @@ const styles = StyleSheet.create({
     backgroundColor: colors.green,
   },
   bear: { position: 'absolute', right: 2, bottom: 0, width: 150, height: 160 },
-  copy: { paddingLeft: spacing.lg + spacing.xs, width: 210, alignItems: 'flex-start' },
+  bearCompact: { right: -6, width: 124, height: 132 },
+  copy: { paddingLeft: spacing.lg + spacing.xs, paddingVertical: spacing.lg, width: 210, maxWidth: '100%', alignItems: 'flex-start' },
+  copyCompact: { paddingLeft: spacing.lg, width: 196 },
   bannerTitle: { color: colors.white, fontSize: 23, lineHeight: 27, fontWeight: '800', letterSpacing: -0.4 },
-  bannerDescription: { color: colors.textOnDarkMuted, ...typography.caption, fontSize: 14, lineHeight: 19, marginTop: 6, width: 150 },
+  bannerDescription: { color: colors.textOnDarkMuted, ...typography.caption, fontSize: 14, lineHeight: 19, marginTop: 6, maxWidth: 150 },
   cta: {
     minHeight: 40,
     flexDirection: 'row',
@@ -127,7 +132,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.white,
   },
   ctaPressed: { backgroundColor: colors.surfaceMuted },
-  ctaText: { color: colors.navy, ...typography.label, fontWeight: '700' },
+  ctaText: { flexShrink: 1, color: colors.navy, ...typography.label, fontWeight: '700' },
   worker: {
     minHeight: 80,
     flexDirection: 'row',

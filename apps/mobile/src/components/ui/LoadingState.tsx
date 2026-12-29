@@ -1,5 +1,6 @@
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
+import { Text } from '@/components/ui/AppText';
 import { MascotImage } from '@/components/ui/MascotImage';
 import { colors, spacing, typography } from '@/constants/theme';
 

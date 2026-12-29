@@ -1,5 +1,6 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { Text } from '@/components/ui/AppText';
 import { FormField } from '@/components/ui/FormField';
 import { colors, radii, spacing, typography } from '@/constants/theme';
 import type { LocationPickerProps } from '@/modules/worker/components/LocationPicker.types';

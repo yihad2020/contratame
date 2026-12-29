@@ -1,8 +1,9 @@
 import { router } from 'expo-router';
 import * as Location from 'expo-location';
 import { useRef, useState } from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet } from 'react-native';
 
+import { Text } from '@/components/ui/AppText';
 import { AppButton } from '@/components/ui/AppButton';
 import { FormField } from '@/components/ui/FormField';
 import { InlineFeedbackBanner } from '@/components/ui/InlineFeedbackBanner';
